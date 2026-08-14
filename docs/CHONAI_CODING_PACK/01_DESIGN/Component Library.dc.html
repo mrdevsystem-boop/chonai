@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #F7F7F5; }
+    a { color: #6C5CE7; }
+    a:hover { color: #5A4BD1; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+  </style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#171717;background:#F7F7F5">
+  <header style="position:sticky;top:0;z-index:10;height:64px;background:#FFFFFF;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px">
+    <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
+      <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif;letter-spacing:-0.01em;white-space:nowrap">CHỌNAI</span>
+      <span style="font:500 14px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;white-space:nowrap">{{ t.subtitle }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;flex-shrink:0">
+      <span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;white-space:nowrap">Mobile · Web · Admin</span>
+      <div style="display:flex;background:#F7F7F5;border-radius:8px;padding:2px;gap:2px" role="group" aria-label="Language">
+        <button onClick="{{ setLangVi }}" style="border:none;cursor:pointer;padding:6px 14px;border-radius:6px;font:600 13px/1 'Be Vietnam Pro',sans-serif" style-hover="opacity:0.85">VI</button>
+        <button onClick="{{ setLangEn }}" style="border:none;cursor:pointer;padding:6px 14px;border-radius:6px;font:600 13px/1 'Be Vietnam Pro',sans-serif" style-hover="opacity:0.85">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div style="display:flex;flex:1;align-items:flex-start">
+    <nav style="position:sticky;top:64px;width:216px;flex-shrink:0;padding:28px 12px 40px 24px;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 64px);overflow-y:auto">
+      <span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#8A8F98;padding:0 12px 10px">{{ t.nav.tokens }}</span>
+      <a href="#foundations" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.foundations }}</a>
+      <span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#8A8F98;padding:16px 12px 10px">{{ t.nav.components }}</span>
+      <a href="#inputs-actions" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.inputsActions }}</a>
+      <a href="#identity" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.identity }}</a>
+      <a href="#rows-cards" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.rowsCards }}</a>
+      <a href="#overlays" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.overlays }}</a>
+      <a href="#feedback" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.feedback }}</a>
+      <a href="#chonai" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.chonai }}</a>
+      <a href="#ai" style="display:block;padding:8px 12px;border-radius:8px;font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#171717;text-decoration:none" style-hover="background:#EFEBFC;color:#6C5CE7">{{ t.nav.ai }}</a>
+    </nav>
+
+    <main style="flex:1;min-width:0;padding:32px 40px 120px;display:flex;flex-direction:column;gap:56px;max-width:1120px">
+
+      <section id="foundations" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:24px">
+        <div>
+          <h1 style="margin:0 0 6px;font:700 24px/32px 'Be Vietnam Pro',sans-serif">{{ t.nav.foundations }}</h1>
+          <p style="margin:0;font:400 15px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ t.foundationsDesc }}</p>
+        </div>
+
+        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px">
+          <h3 style="margin:0 0 16px;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.colors }}</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px">
+            <div><div style="height:56px;border-radius:8px;background:#FFFFFF;border:1px solid #E5E7EB"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">background.primary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#FFFFFF</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#F7F7F5;border:1px solid #E5E7EB"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">background.secondary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#F7F7F5</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#171717"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">text.primary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#171717</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#5F6368"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">text.secondary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#5F6368</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#8A8F98"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">text.tertiary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#8A8F98</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#E5E7EB"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">border.default</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#E5E7EB</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#6C5CE7"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">action.primary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#6C5CE7</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#EFEBFC;border:1px solid #E5E7EB"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">action.secondary</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#EFEBFC</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#26CC71"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">status.success</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#26CC71</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#F1C40F"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">status.warning</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#F1C40F</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#DC2626"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">status.error</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#DC2626</div></div>
+            <div><div style="height:56px;border-radius:8px;background:#6C5CE7"></div><div style="margin-top:6px;font:600 12px/1.4 ui-monospace,monospace;color:#171717">status.info</div><div style="font:400 12px/1.4 ui-monospace,monospace;color:#8A8F98">#6C5CE7</div></div>
+          </div>
+        </div>
+
+        <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px">
+          <h3 style="margin:0 0 16px;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.typography }}</h3>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;align-items:baseline;gap:16px"><span style="font:700 24px/32px 'Be Vietnam Pro',sans-serif">{{ t.typeSample }}</span><span style="font:400 12px/1 ui-monospace,monospace;color:#8A8F98">title · 700 · 24/32</span></div>
+            <div style="display:flex;align-items:baseline;gap:16px"><span style="font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.typeSample }}</span><span style="font:400 12px/1 ui-monospace,monospace;color:#8A8F98">headline · 700 · 20/28</span></div>
+            <div style="display:flex;align-items:baseline;gap:16px"><span style="font:500 16px/24px 'Be Vietnam Pro',sans-serif">{{ t.typeSample }}</span><span style="font:400 12px/1 ui-monospace,monospace;color:#8A8F98">bodyMedium · 500 · 16/24</span></div>
+            <div style="display:flex;align-items:baseline;gap:16px"><span style="font:400 16px/24px 'Be Vietnam Pro',sans-serif">{{ t.typeSample }}</span><span style="font:400 12px/1 ui-monospace,monospace;color:#8A8F98">body · 400 · 16/24</span></div>
+            <div style="display:flex;align-items:baseline;gap:16px"><span style="font:400 13px/18px 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.typeSample }}</span><span style="font:400 12px/1 ui-monospace,monospace;color:#8A8F98">caption · 400 · 13/18</span></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px">
+          <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px">
+            <h3 style="margin:0 0 14px;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.spacing }}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:4px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">4</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">8</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:16px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">16</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:24px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">24</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">32</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><div style="width:48px;height:14px;background:#6C5CE7;border-radius:2px"></div><span style="font:400 13px/1 ui-monospace,monospace;color:#5F6368">48</span></div>
+            </div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px">
+            <h3 style="margin:0 0 14px;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.radius }}</h3>
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <div style="width:44px;height:44px;background:#EFEBFC;border:1px solid #E5E7EB;border-radius:4px;display:flex;align-items:center;justify-content:center;font:600 10px/1 ui-monospace,monospace;color:#6C5CE7">4</div>
+              <div style="width:44px;height:44px;background:#EFEBFC;border:1px solid #E5E7EB;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 10px/1 ui-monospace,monospace;color:#6C5CE7">8</div>
+              <div style="width:44px;height:44px;background:#EFEBFC;border:1px solid #E5E7EB;border-radius:12px;display:flex;align-items:center;justify-content:center;font:600 10px/1 ui-monospace,monospace;color:#6C5CE7">12</div>
+              <div style="width:44px;height:44px;background:#EFEBFC;border:1px solid #E5E7EB;border-radius:16px;display:flex;align-items:center;justify-content:center;font:600 10px/1 ui-monospace,monospace;color:#6C5CE7">16</div>
+              <div style="width:44px;height:44px;background:#EFEBFC;border:1px solid #E5E7EB;border-radius:24px;display:flex;align-items:center;justify-content:center;font:600 10px/1 ui-monospace,monospace;color:#6C5CE7">24</div>
+            </div>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px">
+            <h3 style="margin:0 0 14px;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.dimensions }}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">
+              <div>{{ t.dimTouch }} <b style="color:#171717">44px</b></div>
+              <div>{{ t.dimRow }} <b style="color:#171717">72px</b></div>
+              <div>{{ t.dimHeader }} <b style="color:#171717">56px</b></div>
+              <div>{{ t.dimNav }} <b style="color:#171717">64px</b></div>
+              <div>{{ t.dimBaseline }} <b style="color:#171717">390px</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:16px 20px">
+          <p style="margin:0;font:400 13px/1.6 'Be Vietnam Pro',sans-serif;color:#946200">{{ t.elevationMotionNote }}</p>
+        </div>
+      </section>
+
+      <section id="inputs-actions" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.inputsActions }}</h2>
+        <div id="button" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.button.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Button</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.button.desc }}</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:20px;background:#F7F7F5;border-radius:8px">
+            <button style="height:44px;padding:0 20px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnPrimary }}</button>
+            <button style="height:44px;padding:0 20px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;color:#171717;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnSecondary }}</button>
+            <button style="height:44px;padding:0 20px;border-radius:8px;border:none;background:transparent;color:#6C5CE7;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnGhost }}</button>
+            <button style="height:44px;padding:0 20px;border-radius:8px;border:none;background:#DC2626;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnDestructive }}</button>
+            <button disabled="{{ true }}" style="height:44px;padding:0 20px;border-radius:8px;border:none;background:#E5E7EB;color:#8A8F98;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:not-allowed">{{ t.btnPrimary }}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;padding-top:4px">
+            <div>
+              <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <sc-for list="{{ meta.button.props }}" as="p" hint-placeholder-count="6">
+                  <span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span>
+                </sc-for>
+              </div>
+            </div>
+            <div>
+              <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <sc-for list="{{ meta.button.variants }}" as="v" hint-placeholder-count="4">
+                  <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span>
+                </sc-for>
+              </div>
+            </div>
+            <div>
+              <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                <sc-for list="{{ meta.button.states }}" as="s" hint-placeholder-count="4">
+                  <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+              <sc-for list="{{ meta.button.a11y }}" as="a" hint-placeholder-count="3">
+                <li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li>
+              </sc-for>
+            </ul>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.button.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.button.flutter }}</b> · Web <b style="color:#171717">{{ meta.button.web }}</b> · Admin <b style="color:#171717">{{ meta.button.admin }}</b></span>
+          </div>
+        </div>
+        <div id="input" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.input.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Input</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.input.desc }}</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.inputLabel }}</label>
+              <div style="height:48px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.inputPlaceholder }}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.inputLabel }}</label>
+              <div style="height:48px;border-radius:8px;border:2px solid #DC2626;background:#FFFFFF;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.taskTitle }}</div>
+              <span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.inputError }}</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.inputLabel }}</label>
+              <div style="height:48px;border-radius:8px;border:1px solid #E5E7EB;background:#F7F7F5;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.taskTitle }}</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.input.props }}" as="p" hint-placeholder-count="6"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.input.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.input.states }}" as="s" hint-placeholder-count="5"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.input.a11y }}" as="a" hint-placeholder-count="3"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.input.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.input.flutter }}</b> · Web <b style="color:#171717">{{ meta.input.web }}</b> · Admin <b style="color:#171717">{{ meta.input.admin }}</b></span>
+          </div>
+        </div>
+        <div id="search-input" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.searchInput.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/SearchInput</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.searchInput.desc }}</p>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="height:44px;min-width:280px;border-radius:24px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;gap:10px;padding:0 16px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <span style="font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.searchPlaceholder }}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.searchInput.props }}" as="p" hint-placeholder-count="5"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.searchInput.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.searchInput.states }}" as="s" hint-placeholder-count="5"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.searchInput.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.searchInput.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.searchInput.flutter }}</b> · Web <b style="color:#171717">{{ meta.searchInput.web }}</b> · Admin <b style="color:#171717">{{ meta.searchInput.admin }}</b></span>
+          </div>
+        </div>
+        <div id="icon-button" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.iconButton.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/IconButton</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.iconButton.desc }}</p>
+          <div style="display:flex;gap:12px;align-items:center;padding:20px;background:#F7F7F5;border-radius:8px">
+            <button aria-label="Edit" style="width:44px;height:44px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button>
+            <button aria-label="Delete" style="width:44px;height:44px;border-radius:8px;border:none;background:#FFF1F0;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg></button>
+            <button aria-label="More" disabled="{{ true }}" style="width:44px;height:44px;border-radius:8px;border:none;background:#F7F7F5;display:flex;align-items:center;justify-content:center;cursor:not-allowed"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg></button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.iconButton.props }}" as="p" hint-placeholder-count="5"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.iconButton.variants }}" as="v" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.iconButton.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.iconButton.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.iconButton.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.iconButton.flutter }}</b> · Web <b style="color:#171717">{{ meta.iconButton.web }}</b> · Admin <b style="color:#171717">{{ meta.iconButton.admin }}</b></span>
+          </div>
+        </div>
+        <div id="checkbox" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.checkbox.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Checkbox</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.checkbox.desc }}</p>
+          <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:20px;background:#F7F7F5;border-radius:8px">
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;background:#FFFFFF;display:inline-block"></span>{{ t.checkboxLabel }}</label>
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:20px;height:20px;border-radius:4px;background:#6C5CE7;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>{{ t.checkboxLabel }}</label>
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98"><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #E5E7EB;background:#F7F7F5;display:inline-block"></span>{{ t.checkboxLabel }}</label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.checkbox.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.checkbox.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.checkbox.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.checkbox.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.checkbox.flutter }}</b> · Web <b style="color:#171717">{{ meta.checkbox.web }}</b> · Admin <b style="color:#171717">{{ meta.checkbox.admin }}</b></span></div>
+        </div>
+        <div id="radio" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.radio.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Radio</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.radio.desc }}</p>
+          <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:20px;background:#F7F7F5;border-radius:8px">
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:20px;height:20px;border-radius:50%;border:1.5px solid #D1D5DB;background:#FFFFFF;display:inline-block"></span>{{ t.radioLabel1 }}</label>
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:20px;height:20px;border-radius:50%;border:1.5px solid #6C5CE7;display:flex;align-items:center;justify-content:center"><span style="width:10px;height:10px;border-radius:50%;background:#6C5CE7;display:block"></span></span>{{ t.radioLabel2 }}</label>
+            <label style="display:flex;align-items:center;gap:8px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98"><span style="width:20px;height:20px;border-radius:50%;border:1.5px solid #E5E7EB;background:#F7F7F5;display:inline-block"></span>{{ t.radioLabel3 }}</label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.radio.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.radio.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.radio.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.radio.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.radio.flutter }}</b> · Web <b style="color:#171717">{{ meta.radio.web }}</b> · Admin <b style="color:#171717">{{ meta.radio.admin }}</b></span></div>
+        </div>
+        <div id="switch" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.switch.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Switch</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.switch.desc }}</p>
+          <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:20px;background:#F7F7F5;border-radius:8px">
+            <label style="display:flex;align-items:center;gap:10px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:44px;height:24px;border-radius:12px;background:#6C5CE7;position:relative;display:inline-block"><span style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#FFFFFF"></span></span>{{ t.switchLabel }}</label>
+            <label style="display:flex;align-items:center;gap:10px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717"><span style="width:44px;height:24px;border-radius:12px;background:#D1D5DB;position:relative;display:inline-block"><span style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#FFFFFF"></span></span>{{ t.switchLabel }}</label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.switch.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.switch.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.switch.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.switch.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.switch.flutter }}</b> · Web <b style="color:#171717">{{ meta.switch.web }}</b> · Admin <b style="color:#171717">{{ meta.switch.admin }}</b></span></div>
+        </div>
+      </section>
+
+      <section id="identity" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.identity }}</h2>
+        <div id="avatar" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.avatar.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Avatar</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.avatar.desc }}</p>
+          <div style="display:flex;gap:16px;align-items:center;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="width:24px;height:24px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 10px/1 'Be Vietnam Pro',sans-serif">M</div>
+            <div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 15px/1 'Be Vietnam Pro',sans-serif">M</div>
+            <div style="width:56px;height:56px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 20px/1 'Be Vietnam Pro',sans-serif">M</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.avatar.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.avatar.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.avatar.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.avatar.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.avatar.flutter }}</b> · Web <b style="color:#171717">{{ meta.avatar.web }}</b> · Admin <b style="color:#171717">{{ meta.avatar.admin }}</b></span></div>
+        </div>
+        <div id="avatar-group" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.avatarGroup.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/AvatarGroup</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.avatarGroup.desc }}</p>
+          <div style="display:flex;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="width:36px;height:36px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;border:2px solid #F7F7F5;display:flex;align-items:center;justify-content:center;font:600 13px/1 'Be Vietnam Pro',sans-serif;margin-right:-10px">M</div>
+            <div style="width:36px;height:36px;border-radius:50%;background:#26CC71;color:#FFFFFF;border:2px solid #F7F7F5;display:flex;align-items:center;justify-content:center;font:600 13px/1 'Be Vietnam Pro',sans-serif;margin-right:-10px">L</div>
+            <div style="width:36px;height:36px;border-radius:50%;background:#F1C40F;color:#FFFFFF;border:2px solid #F7F7F5;display:flex;align-items:center;justify-content:center;font:600 13px/1 'Be Vietnam Pro',sans-serif;margin-right:-10px">A</div>
+            <div style="width:36px;height:36px;border-radius:50%;background:#E5E7EB;color:#5F6368;border:2px solid #F7F7F5;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">+2</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.avatarGroup.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.avatarGroup.states }}" as="s" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.avatarGroup.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.avatarGroup.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.avatarGroup.flutter }}</b> · Web <b style="color:#171717">{{ meta.avatarGroup.web }}</b> · Admin <b style="color:#171717">{{ meta.avatarGroup.admin }}</b></span></div>
+        </div>
+      </section>
+
+      <section id="rows-cards" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.rowsCards }}</h2>
+        <div id="card" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.card.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Card</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.card.desc }}</p>
+          <div style="padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:16px;max-width:280px;display:flex;flex-direction:column;gap:4px">
+              <span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.cardTitle }}</span>
+              <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cardBody }}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.card.props }}" as="p" hint-placeholder-count="2"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.card.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.card.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.card.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.card.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.card.flutter }}</b> · Web <b style="color:#171717">{{ meta.card.web }}</b> · Admin <b style="color:#171717">{{ meta.card.admin }}</b></span>
+          </div>
+        </div>
+        <div id="task-row" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.taskRow.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/TaskRow</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.taskRow.desc }}</p>
+          <div style="display:flex;flex-direction:column;gap:1px;background:#E5E7EB;border-radius:8px;overflow:hidden">
+            <div style="height:72px;background:#FFFFFF;display:flex;align-items:center;gap:12px;padding:0 16px">
+              <span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;flex-shrink:0"></span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span></div>
+              <span style="width:8px;height:8px;border-radius:50%;background:#F1C40F;flex-shrink:0"></span>
+            </div>
+            <div style="height:72px;background:#FFFFFF;display:flex;align-items:center;gap:12px;padding:0 16px">
+              <span style="width:20px;height:20px;border-radius:4px;background:#6C5CE7;flex-shrink:0;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98">Minh</span></div>
+            </div>
+            <div style="height:72px;background:#FFFFFF;display:flex;align-items:center;gap:12px;padding:0 16px">
+              <span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;flex-shrink:0"></span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#DC2626">Minh · overdue</span></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.taskRow.props }}" as="p" hint-placeholder-count="7"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.taskRow.states }}" as="s" hint-placeholder-count="6"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.taskRow.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.taskRow.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.taskRow.flutter }}</b> · Web <b style="color:#171717">{{ meta.taskRow.web }}</b> · Admin <b style="color:#171717">{{ meta.taskRow.admin }}</b></span>
+          </div>
+        </div>
+        <div id="event-row" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.eventRow.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/EventRow</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.eventRow.desc }}</p>
+          <div style="height:72px;background:#F7F7F5;border-radius:8px;display:flex;align-items:center;gap:14px;padding:0 16px">
+            <div style="width:4px;height:40px;background:#6C5CE7;border-radius:2px;flex-shrink:0"></div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.eventTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.eventTime }}</span></div>
+            <div style="display:flex;margin-right:4px"><div style="width:24px;height:24px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 10px/1 'Be Vietnam Pro',sans-serif;border:2px solid #F7F7F5;margin-right:-8px">M</div><div style="width:24px;height:24px;border-radius:50%;background:#26CC71;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 10px/1 'Be Vietnam Pro',sans-serif;border:2px solid #F7F7F5">L</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.eventRow.props }}" as="p" hint-placeholder-count="5"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.eventRow.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.eventRow.states }}" as="s" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.eventRow.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.eventRow.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.eventRow.flutter }}</b> · Web <b style="color:#171717">{{ meta.eventRow.web }}</b> · Admin <b style="color:#171717">{{ meta.eventRow.admin }}</b></span>
+          </div>
+        </div>
+        <div id="checklist-item" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.checklistItem.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/ChecklistItem</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.checklistItem.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:8px 16px;display:flex;flex-direction:column;gap:0">
+            <div style="height:56px;display:flex;align-items:center;gap:12px"><span style="width:18px;height:18px;border-radius:4px;background:#6C5CE7;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.checklistLabel }}</span></div>
+            <div style="height:56px;display:flex;align-items:center;gap:12px;border-top:1px solid #E5E7EB"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.checklistProgress }}</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.checklistItem.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.checklistItem.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.checklistItem.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.checklistItem.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.checklistItem.flutter }}</b> · Web <b style="color:#171717">{{ meta.checklistItem.web }}</b> · Admin <b style="color:#171717">{{ meta.checklistItem.admin }}</b></span></div>
+        </div>
+        <div id="shopping-item" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.shoppingItem.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/ShoppingItem</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.shoppingItem.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:8px 16px;display:flex;flex-direction:column">
+            <div style="height:56px;display:flex;align-items:center;gap:12px"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.shoppingItem }}</span><span style="font:500 11px/1 'Be Vietnam Pro',sans-serif;color:#F1C40F;background:#FEF9E3;padding:3px 8px;border-radius:4px">needed</span></div>
+            <div style="height:56px;display:flex;align-items:center;gap:12px;border-top:1px solid #E5E7EB"><span style="width:18px;height:18px;border-radius:4px;background:#26CC71;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.shoppingItem }}</span><span style="font:500 11px/1 'Be Vietnam Pro',sans-serif;color:#26CC71;background:#E3FBEE;padding:3px 8px;border-radius:4px">purchased</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.shoppingItem.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.shoppingItem.states }}" as="s" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.shoppingItem.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.shoppingItem.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.shoppingItem.flutter }}</b> · Web <b style="color:#171717">{{ meta.shoppingItem.web }}</b> · Admin <b style="color:#171717">{{ meta.shoppingItem.admin }}</b></span></div>
+        </div>
+        <div id="member-row" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.memberRow.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/MemberRow</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.memberRow.desc }}</p>
+          <div style="height:64px;background:#F7F7F5;border-radius:8px;display:flex;align-items:center;gap:12px;padding:0 16px">
+            <div style="width:40px;height:40px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 15px/1 'Be Vietnam Pro',sans-serif;flex-shrink:0">M</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">Minh</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.memberRole }}</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberRow.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberRow.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberRow.states }}" as="s" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.memberRow.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.memberRow.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.memberRow.flutter }}</b> · Web <b style="color:#171717">{{ meta.memberRow.web }}</b> · Admin <b style="color:#171717">{{ meta.memberRow.admin }}</b></span>
+          </div>
+        </div>
+        <div id="notification-row" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.notificationRow.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/NotificationRow</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.notificationRow.desc }}</p>
+          <div style="min-height:64px;background:#EFEBFC;border-radius:8px;display:flex;align-items:center;gap:12px;padding:12px 16px">
+            <span style="width:8px;height:8px;border-radius:50%;background:#6C5CE7;flex-shrink:0"></span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:600 14px/1.3 'Be Vietnam Pro',sans-serif">{{ t.notifTitle }}</span><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.notifBody }}</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.notificationRow.props }}" as="p" hint-placeholder-count="5"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.notificationRow.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.notificationRow.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.notificationRow.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.notificationRow.flutter }}</b> · Web <b style="color:#171717">{{ meta.notificationRow.web }}</b> · Admin <b style="color:#171717">{{ meta.notificationRow.admin }}</b></span></div>
+        </div>
+      </section>
+
+      <section id="overlays" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.overlays }}</h2>
+        <div id="bottom-sheet" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.bottomSheet.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/BottomSheet</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.bottomSheet.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;justify-content:center">
+            <div style="width:320px;background:#FFFFFF;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,0.08);padding:12px 20px 20px;display:flex;flex-direction:column;gap:14px">
+              <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+              <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.sheetTitle }}</span>
+              <div style="height:48px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.inputPlaceholder }}</div>
+              <button style="height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnPrimary }}</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.bottomSheet.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.bottomSheet.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.bottomSheet.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.bottomSheet.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.bottomSheet.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.bottomSheet.flutter }}</b> · Web <b style="color:#171717">{{ meta.bottomSheet.web }}</b> · Admin <b style="color:#171717">{{ meta.bottomSheet.admin }}</b></span>
+          </div>
+        </div>
+        <div id="modal" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.modal.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Modal</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.modal.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;justify-content:center">
+            <div style="width:320px;background:#FFFFFF;border-radius:12px;box-shadow:0 12px 32px rgba(23,23,23,0.16);padding:20px;display:flex;flex-direction:column;gap:14px">
+              <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.modalTitle }}</span>
+              <span style="font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.modalBody }}</span>
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button style="height:44px;padding:0 18px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnSecondary }}</button>
+                <button style="height:44px;padding:0 18px;border-radius:8px;border:none;background:#DC2626;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnDestructive }}</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.modal.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.modal.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.modal.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.modal.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.modal.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.modal.flutter }}</b> · Web <b style="color:#171717">{{ meta.modal.web }}</b> · Admin <b style="color:#171717">{{ meta.modal.admin }}</b></span>
+          </div>
+        </div>
+        <div id="date-picker" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.datePicker.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/DatePicker</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.datePicker.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:16px;max-width:280px;display:flex;flex-direction:column;gap:10px">
+            <span style="font:600 14px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.dateMonth }}</span>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">
+              <sc-for list="{{ calendarDays }}" as="d" hint-placeholder-count="35">
+                <div style="height:32px;display:flex;align-items:center;justify-content:center;font:400 12px/1 'Be Vietnam Pro',sans-serif;color:{{ d.color }};background:{{ d.bg }};border-radius:6px">{{ d.label }}</div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.datePicker.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.datePicker.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.datePicker.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.datePicker.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.datePicker.flutter }}</b> · Web <b style="color:#171717">{{ meta.datePicker.web }}</b> · Admin <b style="color:#171717">{{ meta.datePicker.admin }}</b></span></div>
+        </div>
+        <div id="time-picker" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.timePicker.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/TimePicker</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.timePicker.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:16px;display:flex;justify-content:center">
+            <div style="width:120px;height:44px;background:#FFFFFF;border:1px solid #D1D5DB;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 16px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.timeValue }}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.timePicker.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.timePicker.states }}" as="s" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.timePicker.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.timePicker.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.timePicker.flutter }}</b> · Web <b style="color:#171717">{{ meta.timePicker.web }}</b> · Admin <b style="color:#171717">{{ meta.timePicker.admin }}</b></span></div>
+        </div>
+        <div id="member-picker" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.memberPicker.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/MemberPicker</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.memberPicker.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:12px 16px;max-width:300px;display:flex;flex-direction:column">
+            <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;padding:6px 0">{{ t.memberPickerTitle }}</span>
+            <label style="height:56px;display:flex;align-items:center;gap:10px;border-top:1px solid #E5E7EB"><div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif">Minh</span><span style="width:20px;height:20px;border-radius:4px;background:#6C5CE7;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span></label>
+            <label style="height:56px;display:flex;align-items:center;gap:10px;border-top:1px solid #E5E7EB"><div style="width:32px;height:32px;border-radius:50%;background:#26CC71;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">L</div><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif">Linh</span><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB"></span></label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberPicker.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberPicker.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.memberPicker.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.memberPicker.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.memberPicker.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.memberPicker.flutter }}</b> · Web <b style="color:#171717">{{ meta.memberPicker.web }}</b> · Admin <b style="color:#171717">{{ meta.memberPicker.admin }}</b></span>
+          </div>
+        </div>
+        <div id="priority-picker" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.priorityPicker.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/PriorityPicker</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.priorityPicker.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:16px;display:flex;justify-content:center">
+            <div style="display:flex;background:#FFFFFF;border:1px solid #D1D5DB;border-radius:8px;overflow:hidden">
+              <span style="padding:10px 14px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#8A8F98"></span>{{ t.radioLabel1 }}</span>
+              <span style="padding:10px 14px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;display:flex;align-items:center;gap:6px;border-left:1px solid #E5E7EB"><span style="width:8px;height:8px;border-radius:50%;background:#6C5CE7"></span>{{ t.radioLabel2 }}</span>
+              <span style="padding:10px 14px;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#F1C40F;display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#FFFFFF"></span>{{ t.radioLabel3 }}</span>
+              <span style="padding:10px 14px;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;display:flex;align-items:center;gap:6px;border-left:1px solid #E5E7EB"><span style="width:8px;height:8px;border-radius:50%;background:#DC2626"></span>{{ t.radioLabel4 }}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.priorityPicker.props }}" as="p" hint-placeholder-count="2"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.priorityPicker.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.priorityPicker.states }}" as="s" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.priorityPicker.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.priorityPicker.flutter }}</b> · Web <b style="color:#171717">{{ meta.priorityPicker.web }}</b> · Admin <b style="color:#171717">{{ meta.priorityPicker.admin }}</b></span></div>
+        </div>
+      </section>
+
+      <section id="feedback" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.feedback }}</h2>
+        <div id="toast" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.toast.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Toast</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.toast.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;justify-content:center">
+            <div style="height:48px;background:#171717;color:#FFFFFF;border-radius:8px;display:flex;align-items:center;gap:10px;padding:0 18px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#26CC71" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span style="font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.toastMsg }}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.toast.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.toast.variants }}" as="v" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.toast.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.toast.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.toast.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.toast.flutter }}</b> · Web <b style="color:#171717">{{ meta.toast.web }}</b> · Admin <b style="color:#171717">{{ meta.toast.admin }}</b></span>
+          </div>
+        </div>
+        <div id="snackbar" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.snackbar.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Snackbar</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.snackbar.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;justify-content:center">
+            <div style="height:48px;background:#171717;color:#FFFFFF;border-radius:8px;display:flex;align-items:center;gap:16px;padding:0 10px 0 18px">
+              <span style="font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.snackMsg }}</span>
+              <button style="border:none;background:transparent;color:#93C5FD;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer;height:44px;padding:0 8px">{{ t.snackAction }}</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.snackbar.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.snackbar.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.snackbar.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.snackbar.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.snackbar.flutter }}</b> · Web <b style="color:#171717">{{ meta.snackbar.web }}</b> · Admin <b style="color:#171717">{{ meta.snackbar.admin }}</b></span></div>
+        </div>
+        <div id="empty-state" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.emptyState.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/EmptyState</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.emptyState.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:48px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="1.5"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            <span style="font:600 16px/1.3 'Be Vietnam Pro',sans-serif">{{ t.emptyTitle }}</span>
+            <span style="font:400 14px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:240px">{{ t.emptyDesc }}</span>
+            <button style="margin-top:6px;height:44px;padding:0 20px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.emptyAction }}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.emptyState.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.emptyState.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.emptyState.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.emptyState.flutter }}</b> · Web <b style="color:#171717">{{ meta.emptyState.web }}</b> · Admin <b style="color:#171717">{{ meta.emptyState.admin }}</b></span></div>
+        </div>
+        <div id="error-state" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.errorState.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/ErrorState</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.errorState.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:48px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span style="font:600 16px/1.3 'Be Vietnam Pro',sans-serif">{{ t.errorTitle }}</span>
+            <span style="font:400 14px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:240px">{{ t.errorDesc }}</span>
+            <button style="margin-top:6px;height:44px;padding:0 20px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;color:#171717;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.errorAction }}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.errorState.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.errorState.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.errorState.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.errorState.flutter }}</b> · Web <b style="color:#171717">{{ meta.errorState.web }}</b> · Admin <b style="color:#171717">{{ meta.errorState.admin }}</b></span></div>
+        </div>
+        <div id="skeleton" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.skeleton.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Skeleton</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.skeleton.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;align-items:center;gap:12px">
+            <div style="width:40px;height:40px;border-radius:50%;background:#E5E7EB;flex-shrink:0"></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:60%;background:#E5E7EB;border-radius:4px"></div><div style="height:12px;width:40%;background:#E5E7EB;border-radius:4px"></div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.skeleton.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.skeleton.variants }}" as="v" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.skeleton.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.skeleton.flutter }}</b> · Web <b style="color:#171717">{{ meta.skeleton.web }}</b> · Admin <b style="color:#171717">{{ meta.skeleton.admin }}</b></span></div>
+        </div>
+      </section>
+
+      <section id="ai" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.ai }}</h2>
+        <div id="ai-message" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.aiMessage.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/AIMessage</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.aiMessage.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:10px">
+            <div style="align-self:flex-end;max-width:85%;background:#6C5CE7;color:#FFFFFF;border-radius:14px 14px 2px 14px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif">{{ t.aiUserMsg }}</div>
+            <div style="align-self:flex-start;max-width:85%;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:14px 14px 14px 2px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif">{{ t.aiReplyIntro }}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.aiMessage.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.aiMessage.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.aiMessage.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.aiMessage.flutter }}</b> · Web <b style="color:#171717">{{ meta.aiMessage.web }}</b> · Admin <b style="color:#171717">{{ meta.aiMessage.admin }}</b></span></div>
+        </div>
+        <div id="ai-suggestion" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.aiSuggestion.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/AISuggestion</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.aiSuggestion.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px">
+            <span style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:20px;background:#EFEBFC;color:#6C5CE7;font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.aiSuggestion }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.aiSuggestion.props }}" as="p" hint-placeholder-count="2"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.aiSuggestion.states }}" as="s" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.dimensions }}</div><span style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ meta.aiSuggestion.dims }}</span></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.aiSuggestion.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.aiSuggestion.flutter }}</b> · Web <b style="color:#171717">{{ meta.aiSuggestion.web }}</b> · Admin <b style="color:#171717">{{ meta.aiSuggestion.admin }}</b></span></div>
+        </div>
+        <div id="ai-action-card" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+            <span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.aiActionCard.name }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/AIActionCard</span>
+          </div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.aiActionCard.desc }}</p>
+          <div style="background:#F7F7F5;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:16px">
+            <div style="max-width:340px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;align-self:flex-start;padding:3px 8px;border-radius:4px">proposed</span>
+              <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.aiReplyIntro }}</span>
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <span style="font:600 16px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span>
+                <span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button style="flex:1;height:44px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.btnGhost }}</button>
+                <button style="flex:1;height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;cursor:pointer">{{ t.aiConfirmLabel }}</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ meta.aiActionCard.states }}" as="s" hint-placeholder-count="6">
+                <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#FFFFFF;border:1px solid #E5E7EB;padding:6px 10px;border-radius:6px">{{ s }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.aiActionCard.props }}" as="p" hint-placeholder-count="8"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.aiActionCard.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5">
+            <span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.aiActionCard.dims }}</span>
+            <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.aiActionCard.flutter }}</b> · Web <b style="color:#171717">{{ meta.aiActionCard.web }}</b> · Admin <b style="color:#171717">{{ meta.aiActionCard.admin }}</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="chonai" style="scroll-margin-top:80px;display:flex;flex-direction:column;gap:20px">
+        <h2 style="margin:0;font:700 20px/28px 'Be Vietnam Pro',sans-serif">{{ t.nav.chonai }}</h2>
+        <div id="chip" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.chip.name }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/Chip</span></div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.chip.desc }}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:20px;background:#F7F7F5;border-radius:8px">
+            <span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;border:1px solid #E5E7EB;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.chipDefault }}</span>
+            <span style="height:32px;padding:0 12px;border-radius:9999px;background:#EFEBFC;color:#6C5CE7;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.chipSelected }}</span>
+            <span style="height:32px;padding:0 12px;border-radius:9999px;background:#171717;color:#FFFFFF;font:600 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.chipFilterActive }}</span>
+            <span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#D1D5DB;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.chipDisabled }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.chip.props }}" as="p" hint-placeholder-count="4"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.chip.variants }}" as="v" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.chip.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.chip.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.chip.dims }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.chip.flutter }}</b> · Web <b style="color:#171717">{{ meta.chip.web }}</b> · Admin <b style="color:#171717">{{ meta.chip.admin }}</b></span></div>
+        </div>
+
+        <div id="product-card" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.productCard.name }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/ProductCard</span></div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.productCard.desc }}</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="width:180px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px"><div style="height:64px;background:#F7F7F5;border-radius:8px"></div><span style="font:500 13px/1.3 'Be Vietnam Pro',sans-serif">Samsung 65" CU8000</span><span style="font:700 14px/1 'Be Vietnam Pro',sans-serif">17.490.000đ</span><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:2px 6px;border-radius:9999px;width:fit-content">Deal Score 94</span></div>
+            <div style="width:180px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;opacity:0.6"><div style="height:64px;background:#F7F7F5;border-radius:8px"></div><div style="height:12px;width:70%;background:#E5E7EB;border-radius:4px"></div><div style="height:12px;width:40%;background:#E5E7EB;border-radius:4px"></div><span style="font:400 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cardLoading }}</span></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.productCard.props }}" as="p" hint-placeholder-count="6"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.productCard.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.productCard.states }}" as="s" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.productCard.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.productCard.dims }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.productCard.flutter }}</b> · Web <b style="color:#171717">{{ meta.productCard.web }}</b> · Admin <b style="color:#171717">{{ meta.productCard.admin }}</b></span></div>
+        </div>
+
+        <div id="deal-score-badge" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.dealScoreBadge.name }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/DealScoreBadge</span></div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.dealScoreBadge.desc }}</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:20px;background:#F7F7F5;border-radius:8px">
+            <span style="height:24px;padding:0 8px;border-radius:9999px;background:#FF6B68;color:#FFFFFF;font:600 11px/24px 'Be Vietnam Pro',sans-serif">Deal Score 94</span>
+            <span style="height:24px;padding:0 8px;border-radius:9999px;background:#FF6B68;color:#FFFFFF;font:600 11px/24px 'Be Vietnam Pro',sans-serif">62</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.dealScoreBadge.props }}" as="p" hint-placeholder-count="2"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.dealScoreBadge.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.dealScoreBadge.states }}" as="s" hint-placeholder-count="1"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.dealScoreBadge.a11y }}" as="a" hint-placeholder-count="1"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.dealScoreBadge.dims }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.dealScoreBadge.flutter }}</b> · Web <b style="color:#171717">{{ meta.dealScoreBadge.web }}</b> · Admin <b style="color:#171717">{{ meta.dealScoreBadge.admin }}</b></span></div>
+        </div>
+
+        <div id="comparison-table" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.comparisonTable.name }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/ComparisonTable</span></div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.comparisonTable.desc }}</p>
+          <div style="padding:20px;background:#F7F7F5;border-radius:8px">
+            <table style="width:100%;border-collapse:collapse;font:400 12px/1.3 'Be Vietnam Pro',sans-serif;background:#FFFFFF;border-radius:8px"><thead><tr><th style="padding:6px 10px"></th><th scope="col" style="text-align:left;padding:6px 10px;border-bottom:2px solid #6C5CE7;color:#6C5CE7;font-weight:600">A</th><th scope="col" style="text-align:left;padding:6px 10px;border-bottom:1px solid #E5E7EB">B</th></tr></thead><tbody><tr><th scope="row" style="text-align:left;padding:8px 10px;color:#8A8F98;font-weight:500">{{ t.cmpCriteria }}</th><td style="padding:8px 10px;font-weight:600">95/100</td><td style="padding:8px 10px">80/100</td></tr></tbody></table>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.comparisonTable.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.comparisonTable.variants }}" as="v" hint-placeholder-count="2"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.comparisonTable.states }}" as="s" hint-placeholder-count="3"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.comparisonTable.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.comparisonTable.dims }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.comparisonTable.flutter }}</b> · Web <b style="color:#171717">{{ meta.comparisonTable.web }}</b> · Admin <b style="color:#171717">{{ meta.comparisonTable.admin }}</b></span></div>
+        </div>
+
+        <div id="lead-form" style="scroll-margin-top:80px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font:700 17px/1.3 'Be Vietnam Pro',sans-serif">{{ meta.leadForm.name }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">Components/LeadForm</span></div>
+          <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368;max-width:640px">{{ meta.leadForm.desc }}</p>
+          <div style="display:flex;flex-direction:column;gap:8px;max-width:320px;padding:20px;background:#F7F7F5;border-radius:8px">
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfName }}</div>
+            <div style="height:40px;border-radius:8px;border:1px solid #DC2626;background:#FFFFFF;display:flex;flex-direction:column;justify-content:center;padding:4px 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.lfPhone }}<span style="font:400 11px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.lfPhoneErr }}</span></div>
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfEmail }}</div>
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfCompany }}</div>
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfSize }}<span>▾</span></div>
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfBudget }}<span>▾</span></div>
+            <div style="height:40px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;display:flex;align-items:center;padding:0 12px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.lfNeeds }}</div>
+            <button style="height:40px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut32 }}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.props }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.leadForm.props }}" as="p" hint-placeholder-count="3"><span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ p }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.variants }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.leadForm.variants }}" as="v" hint-placeholder-count="1"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 8px;border-radius:4px">{{ v }}</span></sc-for></div></div>
+            <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div><div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ meta.leadForm.states }}" as="s" hint-placeholder-count="4"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ s }}</span></sc-for></div></div>
+          </div>
+          <div><div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.a11y }}</div><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px"><sc-for list="{{ meta.leadForm.a11y }}" as="a" hint-placeholder-count="2"><li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li></sc-for></ul></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid #F7F7F5"><span style="font:400 12px/1.5 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ meta.leadForm.dims }}</span><span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98">Flutter <b style="color:#171717">{{ meta.leadForm.flutter }}</b> · Web <b style="color:#171717">{{ meta.leadForm.web }}</b> · Admin <b style="color:#171717">{{ meta.leadForm.admin }}</b></span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const RAW = {
+  button:{name:"Button",desc_vi:"Nút thao tác chính. Vùng chạm tối thiểu 44px trên mọi nền tảng.",desc_en:"Primary interactive trigger. Touch target ≥44px on all platforms.",props:["variant","size","loading","disabled","icon","onPress"],variants:["primary","secondary","ghost","destructive"],states:["default","pressed","disabled","loading"],a11y:["role=button, accessible name from label or aria-label","Focus-visible ring on web/admin keyboard nav","Disabled buttons excluded from tab order but announced via aria-disabled where inline"],dims:"Height 44px (sm 36px web-only, never below 44px on mobile). Horizontal padding 16px.",flutter:"Button",web:"Button",admin:"Button"},
+  input:{name:"Input",desc_vi:"Ô nhập một dòng có nhãn, gợi ý và thông báo lỗi.",desc_en:"Single-line text field with label, helper and error text.",props:["label","value","placeholder","helperText","errorText","disabled","onChange"],variants:["default","multiline"],states:["default","focused","filled","error","disabled"],a11y:["Label programmatically associated (for/id or aria-labelledby)","Error text linked via aria-describedby, announced on change","Recoverable errors preserve entered value"],dims:"Height 48px, radius md (8px), border 1px.",flutter:"AppTextField",web:"TextInput",admin:"TextInput"},
+  searchInput:{name:"SearchInput",desc_vi:"Biến thể ô nhập có icon tìm kiếm và nút xoá nhanh.",desc_en:"Input variant with search icon and clear affordance.",props:["value","placeholder","onChange","onClear","loading"],variants:["default","compact"],states:["default","focused","filled","loading","disabled"],a11y:["role=searchbox","Clear button labelled 'Clear search' / 'Xoá tìm kiếm'"],dims:"Height 44px, radius pill (24px).",flutter:"SearchField",web:"SearchInput",admin:"SearchInput"},
+  iconButton:{name:"IconButton",desc_vi:"Nút chỉ chứa icon, luôn có nhãn cho công nghệ hỗ trợ.",desc_en:"Icon-only tap target, always labelled for assistive tech.",props:["icon","label","variant","disabled","onPress"],variants:["default","filled","ghost"],states:["default","pressed","disabled"],a11y:["aria-label required — never icon-only with no accessible name","Touch target 44×44px minimum even if icon is smaller"],dims:"44×44px hit area.",flutter:"IconButton",web:"IconButton",admin:"IconButton"},
+  checkbox:{name:"Checkbox",desc_vi:"Điều khiển chọn nhị phân, dùng độc lập và trong ChecklistItem.",desc_en:"Binary selection control, used standalone and inside ChecklistItem.",props:["checked","label","disabled","onChange"],variants:["default"],states:["unchecked","checked","disabled"],a11y:["role=checkbox with aria-checked","Label click toggles state"],dims:"24×24px control inside 44×44px hit area.",flutter:"Checkbox",web:"Checkbox",admin:"Checkbox"},
+  radio:{name:"Radio",desc_vi:"Chọn một trong nhiều lựa chọn, dùng trong PriorityPicker và biểu mẫu.",desc_en:"Single choice from a set, used in PriorityPicker and forms.",props:["selected","label","disabled","onChange"],variants:["default"],states:["unselected","selected","disabled"],a11y:["role=radio in a radiogroup with arrow-key navigation on web"],dims:"24×24px control inside 44×44px hit area.",flutter:"RadioButton",web:"Radio",admin:"Radio"},
+  switch:{name:"Switch",desc_vi:"Công tắc bật/tắt dùng trong Settings.",desc_en:"On/off toggle for settings.",props:["checked","label","disabled","onChange"],variants:["default"],states:["off","on","disabled"],a11y:["role=switch with aria-checked, not aria-pressed"],dims:"Track 44×24px, thumb 20px.",flutter:"Switch",web:"Switch",admin:"Switch"},
+  avatar:{name:"Avatar",desc_vi:"Ảnh hoặc chữ cái viết tắt của thành viên, dùng trong rows và pickers.",desc_en:"Member photo or initials, used across rows and pickers.",props:["src","initials","size","presenceStatus"],variants:["photo","initials"],states:["default","loading","fallback"],a11y:["alt text = member name, decorative when redundant with adjacent text"],dims:"Sizes: 24 / 32 / 40 / 56px.",flutter:"Avatar",web:"Avatar",admin:"Avatar"},
+  avatarGroup:{name:"AvatarGroup",desc_vi:"Chồng các avatar, hiển thị +N khi vượt quá số lượng hiển thị.",desc_en:"Overlapping stack of avatars with a +N overflow indicator.",props:["members","max","size"],variants:["default"],states:["default","overflow"],a11y:["Group has aria-label listing names or count, e.g. '4 members'"],dims:"Overlap −8px, size inherits Avatar sizes.",flutter:"AvatarGroup",web:"AvatarGroup",admin:"AvatarGroup"},
+  card:{name:"Card",desc_vi:"Khối chứa nội dung nhóm lại, dùng chung.",desc_en:"Generic surface container for grouped content.",props:["padding","onPress"],variants:["default","interactive"],states:["default","pressed","disabled"],a11y:["role=button only when interactive and pressable"],dims:"Radius lg (12px), padding 16px.",flutter:"Card",web:"Card",admin:"Card"},
+  taskRow:{name:"TaskRow",desc_vi:"Hàng tóm tắt công việc: tiêu đề, người nhận, hạn, độ ưu tiên, trạng thái.",desc_en:"Task summary row: title, assignee, due date, priority, status.",props:["title","assignee","dueAt","status","priority","onPress","onToggle"],variants:["default"],states:["default","pressed","completed","overdue","loading","disabled"],a11y:["Checkbox toggle has its own 44px target separate from row press","API calls stay outside the component (per handoff spec)"],dims:"Height 72px.",flutter:"TaskRow",web:"TaskRow",admin:"AdminTaskRow"},
+  eventRow:{name:"EventRow",desc_vi:"Hàng tóm tắt sự kiện lịch: thời gian, tiêu đề, người tham gia.",desc_en:"Calendar event summary row: time, title, attendees.",props:["title","startAt","endAt","attendees","onPress"],variants:["timed","all-day"],states:["default","pressed","past","disabled"],a11y:["Time range read as a single accessible label, not two separate fragments"],dims:"Height 72px.",flutter:"EventRow",web:"EventRow",admin:"EventRow"},
+  checklistItem:{name:"ChecklistItem",desc_vi:"Hàng mục checklist có thứ tự với checkbox hoàn thành.",desc_en:"Ordered checklist row with completion checkbox.",props:["label","checked","order","onToggle"],variants:["default"],states:["default","checked","disabled"],a11y:["Checked state announced via aria-checked, strikethrough is a visual reinforcement, not the only signal"],dims:"Height 56px.",flutter:"ChecklistItem",web:"ChecklistItem",admin:"ChecklistItem"},
+  shoppingItem:{name:"ShoppingItem",desc_vi:"Hàng mục mua sắm: cần mua / trong giỏ / đã mua.",desc_en:"Shopping list row: needed / in-cart / purchased.",props:["name","quantity","status","onToggle"],variants:["default"],states:["needed","in-cart","purchased","disabled"],a11y:["Status conveyed by text label in addition to color/icon"],dims:"Height 56px.",flutter:"ShoppingItem",web:"ShoppingItem",admin:"ShoppingItem"},
+  memberRow:{name:"MemberRow",desc_vi:"Hàng thành viên gia đình với avatar, tên, vai trò. Hành động (đổi vai trò/xoá) hiển thị theo vai trò người xem — Owner quản lý mọi người, Admin chỉ quản lý Member, Member không thấy hành động nào (đã duyệt C7/C14). Backend luôn kiểm tra quyền độc lập.",desc_en:"Family member row with avatar, name, role. Manage actions (change role/remove) render per the viewer's role — Owner manages everyone, Admin manages Members only, Member sees no actions (approved C7/C14). Backend independently re-checks authorization regardless of UI.",props:["name","role","avatar","canManage","onPress","onChangeRole","onRemove"],variants:["default","pending-invite"],states:["default","pressed","pending","disabled"],a11y:["Role announced as part of the row's accessible name"],dims:"Height 64px.",flutter:"MemberRow",web:"MemberRow",admin:"MemberRow"},
+  notificationRow:{name:"NotificationRow",desc_vi:"Hàng thông báo có liên kết tới nội dung nguồn.",desc_en:"Notification row with deep link to source content.",props:["title","body","timestamp","read","onPress"],variants:["default"],states:["unread","read","pressed"],a11y:["Unread state conveyed by text/badge, not color alone"],dims:"Min height 64px.",flutter:"NotificationRow",web:"NotificationRow",admin:"NotificationRow"},
+  bottomSheet:{name:"BottomSheet",desc_vi:"Bề mặt modal trên di động, trượt lên từ cạnh dưới.",desc_en:"Mobile modal surface sliding from the bottom edge.",props:["title","onClose","snapPoints"],variants:["default","scrollable"],states:["opening","open","closing"],a11y:["Focus trapped while open, Esc/back gesture closes, focus returns to trigger"],dims:"Handle 32×4px, radius xl top corners (16px).",flutter:"BottomSheet",web:"Sheet / Dialog",admin:"Drawer / Modal"},
+  modal:{name:"Modal",desc_vi:"Hộp thoại giữa màn hình cho xác nhận và tác vụ tập trung trên web/admin.",desc_en:"Centered dialog for confirmations and focused tasks on web/admin.",props:["title","onClose","size"],variants:["default","confirmation"],states:["opening","open","closing"],a11y:["role=dialog, aria-modal=true, focus trapped, labelled by title"],dims:"Max width 480px (confirmation), 640px (default).",flutter:"Dialog",web:"Modal",admin:"Modal"},
+  datePicker:{name:"DatePicker",desc_vi:"Chọn ngày dạng lịch cho công việc và sự kiện.",desc_en:"Calendar-based date selection for tasks and events.",props:["value","minDate","onChange"],variants:["default"],states:["default","selected","disabled-date"],a11y:["Grid navigable by arrow keys on web, selected date announced"],dims:"Day cell 44×44px.",flutter:"DatePicker",web:"DatePicker",admin:"DatePicker"},
+  timePicker:{name:"TimePicker",desc_vi:"Chọn giờ cho công việc và sự kiện.",desc_en:"Time selection for tasks and events.",props:["value","onChange","format"],variants:["default"],states:["default","selected"],a11y:["Value announced in full, e.g. '18:00' / '6:00 chiều'"],dims:"Wheel/segment row height 44px.",flutter:"TimePicker",web:"TimePicker",admin:"TimePicker"},
+  memberPicker:{name:"MemberPicker",desc_vi:"Chọn một hoặc nhiều thành viên gia đình làm người nhận.",desc_en:"Select one or more family members as assignees.",props:["members","selected","multiple","onChange"],variants:["single","multiple"],states:["default","selected","empty"],a11y:["Selected members announced as a count and list"],dims:"Row height 56px.",flutter:"MemberPicker",web:"MemberPicker",admin:"MemberPicker"},
+  priorityPicker:{name:"PriorityPicker",desc_vi:"Chọn độ ưu tiên công việc: thấp, bình thường, cao, khẩn cấp (đúng enum DATABASE.md — bản đầu chỉ có 3 mức, đã sửa).",desc_en:"Select task priority: low, normal, high, urgent (matches DATABASE.md enum — first pass had 3 levels, corrected; see OPEN_ISSUES.md B1).",props:["value","onChange"],variants:["segmented","radio-list"],states:["default","selected"],a11y:["Priority conveyed by label, not color alone"],dims:"Segment height 44px.",flutter:"PriorityPicker",web:"PriorityPicker",admin:"PriorityPicker"},
+  toast:{name:"Toast",desc_vi:"Xác nhận ngắn sau một hành động, tự ẩn sau vài giây.",desc_en:"Brief confirmation after a completed action, auto-dismisses.",props:["message","variant","duration"],variants:["success","error","info"],states:["entering","visible","exiting"],a11y:["role=status / aria-live=polite, does not steal focus"],dims:"Height 48px, bottom offset 24px above nav.",flutter:"Toast",web:"Toast",admin:"Toast"},
+  snackbar:{name:"Snackbar",desc_vi:"Biến thể Toast có nút hành động đi kèm, ví dụ Hoàn tác.",desc_en:"Toast variant with an inline action, e.g. Undo.",props:["message","actionLabel","onAction","duration"],variants:["default"],states:["entering","visible","exiting"],a11y:["role=status, action button reachable by keyboard before auto-dismiss"],dims:"Height 48px.",flutter:"Snackbar",web:"Snackbar",admin:"Snackbar"},
+  emptyState:{name:"EmptyState",desc_vi:"Trạng thái thay thế cho danh sách/màn hình chưa có dữ liệu.",desc_en:"Placeholder for lists/screens with no data yet.",props:["title","description","actionLabel","onAction"],variants:["default"],states:["default"],a11y:["Heading level matches surrounding content hierarchy"],dims:"Centered, vertical padding 48px.",flutter:"EmptyState",web:"EmptyState",admin:"EmptyState"},
+  errorState:{name:"ErrorState",desc_vi:"Lỗi toàn khối kèm nút thử lại, dùng khi tải dữ liệu thất bại.",desc_en:"Full-section error with retry, used for failed loads.",props:["title","description","onRetry"],variants:["default","offline"],states:["default"],a11y:["Error text is specific and actionable, not just 'Something went wrong'"],dims:"Centered, vertical padding 48px.",flutter:"ErrorState",web:"ErrorState",admin:"ErrorState"},
+  skeleton:{name:"Skeleton",desc_vi:"Khối chờ tải có hình dạng giống nội dung sắp hiển thị.",desc_en:"Loading placeholder matching the shape of incoming content.",props:["shape","width","height"],variants:["text","row","card","avatar"],states:["loading"],a11y:["aria-hidden=true, container carries aria-busy=true while loading"],dims:"Matches target component dimensions.",flutter:"Skeleton",web:"Skeleton",admin:"Skeleton"},
+  aiMessage:{name:"AIMessage",desc_vi:"Bong bóng hội thoại cho lượt của người dùng hoặc trợ lý.",desc_en:"Conversation bubble for user or assistant turns.",props:["role","text","timestamp"],variants:["user","assistant"],states:["default"],a11y:["Conversation is a log region (aria-live=polite) announcing new messages"],dims:"Max width 85% of conversation column.",flutter:"AIMessage",web:"AIMessage",admin:"AIMessage"},
+  aiSuggestion:{name:"AISuggestion",desc_vi:"Gợi ý chủ động dạng chip nhẹ, chạm để mở AIActionCard.",desc_en:"Lightweight proactive suggestion chip, tap opens AIActionCard.",props:["text","onPress"],variants:["default"],states:["default","pressed"],a11y:["role=button, accessible name is the full suggestion text"],dims:"Height 40px, radius pill.",flutter:"AISuggestion",web:"AISuggestion",admin:"AISuggestion"},
+  aiActionCard:{name:"AIActionCard",desc_vi:"Hành động do AI đề xuất. Không thực hiện thay đổi cho đến khi người dùng xác nhận.",desc_en:"Proposed action from AI. Never mutates until the user confirms.",props:["title","description","actionType","payloadSummary","state","onEdit","onConfirm","onCancel"],variants:["default"],states:["proposed","confirmed","executing","completed","failed","cancelled"],a11y:["State change announced via aria-live=polite","Confirm is the only path to mutation — never automatic (per IMPLEMENTATION_RULES #10)"],dims:"Radius lg (12px), padding 16px.",flutter:"AIActionCard",web:"AIActionCard",admin:"AIActionCard"},
+  chip:{name:"Chip",desc_vi:"[CHỌNAI] Nhãn nhỏ dạng viên thuốc cho bộ lọc, thẻ sở thích, trạng thái.",desc_en:"[CHỌNAI] Small pill-shaped label for filters, interest tags, status.",props:["label","selected","tone","onPress"],variants:["default","selected","filter","tag"],states:["default","selected","disabled"],a11y:["role=button when interactive; aria-pressed for filter chips","44px min hit area even though the visible pill is 32px tall"],dims:"Height 32px, radius.pill (9999px), min 44px tap area via padding.",tokenRequirements:["color.action.primary (selected)","color.background.secondary (default)","radius.pill","typography.caption"],flutter:"Chip",web:"Chip",admin:"Chip"},
+  productCard:{name:"ProductCard",desc_vi:"[CHỌNAI] Thẻ sản phẩm: ảnh, giá, giảm giá, Deal Score, thương hiệu. Dùng trong Product List, Deal Radar.",desc_en:"[CHỌNAI] Product card: image, price, discount, Deal Score, brand. Used in Product List, Deal Radar.",props:["image","name","price","discountPercent","dealScore","brand","rating","onPress"],variants:["default","compact"],states:["default","pressed","loading","error"],a11y:["Price and discount conveyed in text, not color alone","Deal Score exposed as text (e.g. 'Deal Score 94'), not color alone"],dims:"Radius lg (12px).",tokenRequirements:["color.accent.deal (discount/Deal Score badge)","color.action.primary","radius.lg","typography.bodyMedium, caption"],flutter:"ProductCard",web:"ProductCard",admin:"ProductCard"},
+  dealScoreBadge:{name:"DealScoreBadge",desc_vi:"[CHỌNAI] Huy hiệu điểm số 0–100 do AI đánh giá mức độ hời của một giá.",desc_en:"[CHỌNAI] 0–100 AI-scored badge indicating how good a price is.",props:["score","onPress"],variants:["default","compact"],states:["default"],a11y:["Score exposed as text, e.g. 'Deal Score 94 out of 100', not color alone"],dims:"Height 24px, radius.pill.",tokenRequirements:["color.accent.deal","radius.pill","typography.caption"],flutter:"DealScoreBadge",web:"DealScoreBadge",admin:"DealScoreBadge"},
+  comparisonTable:{name:"ComparisonTable",desc_vi:"[CHỌNAI] Bảng so sánh dùng chung cho so sánh sản phẩm (Shopping) và so sánh giải pháp (Business).",desc_en:"[CHỌNAI] Shared comparison table for product comparison (Shopping) and solution comparison (Business).",props:["columns","rows","highlightColumn"],variants:["product","business"],states:["default","loading","empty"],a11y:["Semantic <table> markup with <th scope=col/row> for screen-reader row/column navigation","Highlighted column conveyed via a visible border + label, not color alone"],dims:"Radius md (8px) container.",tokenRequirements:["color.border.default","color.action.primary (highlighted column)","typography.caption, bodyMedium"],flutter:"ComparisonTable",web:"ComparisonTable",admin:"ComparisonTable"},
+  leadForm:{name:"LeadForm",desc_vi:"[CHỌNAI] Mẫu thu thập yêu cầu tư vấn doanh nghiệp (Business) — 7 trường: họ tên, SĐT, email, tên doanh nghiệp, số lượng nhân sự, ngân sách dự kiến, nhu cầu. APPROVED PRODUCT DECISION (xem CHONAI_SOURCE_CONFLICT_DECISIONS.md) — thay thế bộ 4 trường trước đó.",desc_en:"[CHỌNAI] Business consultation lead-capture form — 7 fields: full name, phone, email, company name, company size, expected budget, needs. APPROVED PRODUCT DECISION (see CHONAI_SOURCE_CONFLICT_DECISIONS.md) — supersedes the earlier 4-field set.",props:["fields","onSubmit","loading","error"],variants:["default"],states:["editing","loading","error","success"],a11y:["Standard form labeling/error-association rules apply (see Input)","Submit button disabled state announced via aria-disabled while loading","Company-size and budget dropdowns are native <select>-equivalent, keyboard-operable"],dims:"Uses Input + Checkbox + Button internally.",tokenRequirements:["color.action.primary (submit button)","spacing scale (unchanged)","typography.body"],flutter:"LeadForm",web:"LeadForm",admin:"LeadForm"}
+};
+
+class Component extends DCLogic {
+  state = { lang: 'vi' };
+
+  renderVals() {
+    const isVi = this.state.lang === 'vi';
+    const meta = {};
+    Object.keys(RAW).forEach(id => {
+      const it = RAW[id];
+      meta[id] = Object.assign({}, it, { desc: isVi ? it.desc_vi : it.desc_en });
+    });
+    const t = isVi ? {
+      subtitle: "Component Library",
+      nav: { tokens:"Tokens", foundations:"Nền tảng", components:"Components", inputsActions:"Nhập liệu & Hành động", identity:"Định danh", rowsCards:"Hàng & Thẻ", overlays:"Lớp phủ", feedback:"Phản hồi", ai:"Trí tuệ nhân tạo", chonai:"CHỌNAI (Shopping/Deal/Business)" },
+      chipDefault:"Mặc định", chipSelected:"Đã chọn", chipFilterActive:"Bộ lọc: đang bật", chipDisabled:"Tắt", cardLoading:"Đang tải…", cmpCriteria:"Điểm phù hợp", lfName:"Họ và tên", lfPhone:"Số điện thoại", lfPhoneErr:"Vui lòng nhập số điện thoại hợp lệ", lfEmail:"Email", lfCompany:"Tên doanh nghiệp", lfSize:"Số lượng nhân sự", lfBudget:"Ngân sách dự kiến", lfNeeds:"Nhu cầu", cnaut32:"Gửi yêu cầu",
+      foundationsDesc: "Design tokens dùng chung cho Mobile, Web và Admin. Không hard-code giá trị nếu token đã tồn tại.",
+      colors:"Màu sắc", typography:"Kiểu chữ", spacing:"Khoảng cách (hệ 4pt)", radius:"Bo góc", dimensions:"Kích thước",
+      typeSample:"Gia đình bạn, cùng một nhịp",
+      dimTouch:"Vùng chạm tối thiểu", dimRow:"Chiều cao hàng (Task/Event)", dimHeader:"Chiều cao header", dimNav:"Chiều cao bottom nav", dimBaseline:"Baseline mobile",
+      elevationMotionNote:"Lưu ý: token elevation và motion không có trong bộ handoff gốc. Giá trị dưới đây (xem tokens/elevation.json, tokens/motion.json) là đề xuất, cần được duyệt trước khi coi là chính thức.",
+      props:"Thuộc tính", variants:"Biến thể", states:"Trạng thái", a11y:"Khả năng tiếp cận", mapping:"Design → Code",
+      previewLabel:"Xem trước",
+      btnPrimary:"Lưu", btnSecondary:"Huỷ", btnGhost:"Chỉnh sửa", btnDestructive:"Xoá",
+      inputLabel:"Tiêu đề công việc", inputPlaceholder:"Nhập tiêu đề công việc", inputError:"Vui lòng nhập tiêu đề",
+      searchPlaceholder:"Tìm kiếm công việc, sự kiện...",
+      checkboxLabel:"Đã hoàn thành", radioLabel1:"Thấp", radioLabel2:"Bình thường", radioLabel3:"Cao", radioLabel4:"Khẩn cấp",
+      switchLabel:"Thông báo đẩy",
+      memberRole:"Phụ huynh", memberRoleChild:"Thành viên",
+      cardTitle:"Tổng quan tuần này", cardBody:"3 công việc · 2 sự kiện",
+      taskTitle:"Mua sữa", taskDue:"Ngày mai · 18:00",
+      eventTitle:"Họp gia đình", eventTime:"19:00 – 20:00",
+      checklistLabel:"Đóng gói vali", checklistProgress:"3/5 mục",
+      shoppingItem:"Sữa tươi · 2 hộp",
+      notifTitle:"Nhắc việc", notifBody:"Minh đã hoàn thành “Mua sữa”",
+      sheetTitle:"Tạo công việc", modalTitle:"Xoá công việc?", modalBody:"Hành động này không thể hoàn tác.",
+      dateMonth:"Tháng 8, 2026", timeValue:"18:00",
+      memberPickerTitle:"Chọn người nhận",
+      toastMsg:"Đã lưu công việc", snackMsg:"Đã xoá mục", snackAction:"Hoàn tác",
+      emptyTitle:"Chưa có công việc nào", emptyDesc:"Tạo công việc đầu tiên cho gia đình bạn.", emptyAction:"Tạo công việc",
+      errorTitle:"Không thể tải dữ liệu", errorDesc:"Kiểm tra kết nối và thử lại.", errorAction:"Thử lại",
+      aiUserMsg:"Nhắc Minh mua sữa ngày mai lúc 6 giờ.", aiReplyIntro:"Tôi sẽ tạo:", aiSuggestion:"Bạn có muốn nhắc Minh mua sữa không?", aiConfirmLabel:"Xác nhận"
+    } : {
+      subtitle: "Component Library",
+      nav: { tokens:"Tokens", foundations:"Foundations", components:"Components", inputsActions:"Inputs & Actions", identity:"Identity", rowsCards:"Rows & Cards", overlays:"Overlays", feedback:"Feedback", ai:"AI", chonai:"CHỌNAI (Shopping/Deal/Business)" },
+      chipDefault:"Default", chipSelected:"Selected", chipFilterActive:"Filter: active", chipDisabled:"Disabled", cardLoading:"Loading…", cmpCriteria:"Fit score", lfName:"Full name", lfPhone:"Phone number", lfPhoneErr:"Enter a valid phone number", lfEmail:"Email", lfCompany:"Company name", lfSize:"Company size", lfBudget:"Expected budget", lfNeeds:"Needs", cnaut32:"Submit",
+      foundationsDesc: "Shared design tokens for Mobile, Web and Admin. Do not hard-code a value when a token already exists.",
+      colors:"Colors", typography:"Typography", spacing:"Spacing (4pt scale)", radius:"Radius", dimensions:"Dimensions",
+      typeSample:"Your family, in one rhythm",
+      dimTouch:"Min touch target", dimRow:"Row height (Task/Event)", dimHeader:"Header height", dimNav:"Bottom nav height", dimBaseline:"Mobile baseline",
+      elevationMotionNote:"Note: elevation and motion tokens were not present in the original handoff. The values below (see tokens/elevation.json, tokens/motion.json) are proposed and need sign-off before being treated as final.",
+      props:"Props", variants:"Variants", states:"States", a11y:"Accessibility", mapping:"Design → Code",
+      previewLabel:"Preview",
+      btnPrimary:"Save", btnSecondary:"Cancel", btnGhost:"Edit", btnDestructive:"Delete",
+      inputLabel:"Task title", inputPlaceholder:"Enter task title", inputError:"Please enter a title",
+      searchPlaceholder:"Search tasks, events...",
+      checkboxLabel:"Completed", radioLabel1:"Low", radioLabel2:"Normal", radioLabel3:"High", radioLabel4:"Urgent",
+      switchLabel:"Push notifications",
+      memberRole:"Parent", memberRoleChild:"Member",
+      cardTitle:"This week at a glance", cardBody:"3 tasks · 2 events",
+      taskTitle:"Buy milk", taskDue:"Tomorrow · 6:00 PM",
+      eventTitle:"Family meeting", eventTime:"7:00 – 8:00 PM",
+      checklistLabel:"Pack the suitcase", checklistProgress:"3/5 items",
+      shoppingItem:"Fresh milk · 2 cartons",
+      notifTitle:"Task reminder", notifBody:"Minh completed “Buy milk”",
+      sheetTitle:"Create task", modalTitle:"Delete task?", modalBody:"This action cannot be undone.",
+      dateMonth:"August 2026", timeValue:"6:00 PM",
+      memberPickerTitle:"Assign to",
+      toastMsg:"Task saved", snackMsg:"Item deleted", snackAction:"Undo",
+      emptyTitle:"No tasks yet", emptyDesc:"Create your family's first task.", emptyAction:"Create task",
+      errorTitle:"Couldn't load data", errorDesc:"Check your connection and try again.", errorAction:"Retry",
+      aiUserMsg:"Remind Minh to buy milk tomorrow at 6pm.", aiReplyIntro:"I'll create:", aiSuggestion:"Want me to remind Minh to buy milk?", aiConfirmLabel:"Confirm"
+    };
+    const blanks = 5; // leading blanks so day 1 lands under the right weekday
+    const calendarDays = [];
+    for (let i = 0; i < blanks; i++) calendarDays.push({ label: '', color: 'transparent', bg: 'transparent' });
+    for (let d = 1; d <= 31; d++) {
+      const selected = d === 12;
+      calendarDays.push({ label: String(d), color: selected ? '#FFFFFF' : '#171717', bg: selected ? '#6C5CE7' : 'transparent' });
+    }
+    return {
+      isVi, meta, t, calendarDays,
+      setLangVi: () => this.setState({ lang: 'vi' }),
+      setLangEn: () => this.setState({ lang: 'en' })
+    };
+  }
+}
+
+</script>
+</body>
+</html>

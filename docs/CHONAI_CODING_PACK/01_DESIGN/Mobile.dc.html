@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #F7F7F5; }
+    a { color: #6C5CE7; }
+    a:hover { color: #5A4BD1; }
+  </style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:#171717;background:#F7F7F5">
+  <header style="position:sticky;top:0;z-index:10;height:64px;background:#FFFFFF;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px">
+    <div style="display:flex;align-items:baseline;gap:14px;min-width:0">
+      <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif;letter-spacing:-0.01em;white-space:nowrap;color:#6C5CE7">CHỌNAI</span>
+      <span style="font:500 14px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;white-space:nowrap">{{ t.subtitle }}</span>
+      <a href="Component Library.dc.html" style="font:500 13px/1 'Be Vietnam Pro',sans-serif;text-decoration:none;white-space:nowrap">{{ t.backToLib }}</a>
+      <a href="OPEN_ISSUES.md" style="font:500 13px/1 'Be Vietnam Pro',sans-serif;text-decoration:none;white-space:nowrap;color:#F1C40F">{{ t.openIssues }}</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;flex-shrink:0">
+      <span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;white-space:nowrap">390px · Android + iOS</span>
+      <div style="display:flex;background:#F7F7F5;border-radius:8px;padding:2px;gap:2px" role="group" aria-label="Language">
+        <button onClick="{{ setLangVi }}" style="border:none;cursor:pointer;padding:6px 14px;border-radius:6px;font:600 13px/1 'Be Vietnam Pro',sans-serif;background:{{ viBg }};color:{{ viColor }}">VI</button>
+        <button onClick="{{ setLangEn }}" style="border:none;cursor:pointer;padding:6px 14px;border-radius:6px;font:600 13px/1 'Be Vietnam Pro',sans-serif;background:{{ enBg }};color:{{ enColor }}">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div style="display:flex;flex:1;align-items:flex-start">
+    <nav style="position:sticky;top:64px;width:236px;flex-shrink:0;padding:20px 12px 40px 20px;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 64px);overflow-y:auto">
+      <sc-for list="{{ navGroups }}" as="g" hint-placeholder-count="5">
+        <span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;letter-spacing:0.06em;text-transform:uppercase;color:#8A8F98;padding:14px 12px 8px;display:block">{{ g.label }}</span>
+        <sc-for list="{{ g.items }}" as="s" hint-placeholder-count="4">
+          <button onClick="{{ s.onSelect }}" style="text-align:left;border:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;font:500 13px/1.3 'Be Vietnam Pro',sans-serif;background:{{ s.bg }};color:{{ s.color }}">
+            <span style="font:500 11px/1 ui-monospace,monospace;color:{{ s.numColor }};width:16px;flex-shrink:0">{{ s.num }}</span>{{ s.label }}
+          </button>
+        </sc-for>
+      </sc-for>
+    </nav>
+
+    <main style="flex:1;min-width:0;padding:28px 32px 100px;display:flex;gap:28px;align-items:flex-start">
+      <div style="flex-shrink:0;display:flex;flex-direction:column;gap:16px;position:sticky;top:92px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:390px">
+          <sc-for list="{{ stateOptions }}" as="so" hint-placeholder-count="4">
+            <button onClick="{{ so.onSelect }}" style="border:none;cursor:pointer;padding:8px 14px;border-radius:8px;font:600 12px/1 'Be Vietnam Pro',sans-serif;background:{{ so.bg }};color:{{ so.color }}">{{ so.label }}</button>
+          </sc-for>
+        </div>
+        <div style="width:390px;background:#0B0B0C;border-radius:44px;padding:10px;box-shadow:0 20px 50px rgba(23,23,23,0.18)">
+          <div style="background:#FFFFFF;border-radius:36px;overflow:hidden;height:820px;display:flex;flex-direction:column;position:relative;{{ cssVars }}">
+            <div style="height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#171717">
+              <span>9:41</span>
+              <span style="display:flex;gap:4px;align-items:center"><span style="width:16px;height:9px;border:1px solid #171717;border-radius:2px;position:relative"><span style="position:absolute;inset:1px;right:3px;background:#171717"></span></span></span>
+            </div>
+            <sc-if value="{{ is.login }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 28px;gap:20px">
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+                  <span style="font:700 24px/32px 'Be Vietnam Pro',sans-serif;color:#6C5CE7">CHỌNAI</span>
+                  <span style="font:400 15px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ screenPurpose }}</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.phoneLabel }}</label>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.phonePlaceholder }}</div>
+                </div>
+                <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                  <span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.phoneError }}</span>
+                </sc-if>
+                <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.sending }}</sc-if>
+                  <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.sendCode }}</sc-if>
+                </button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.otp }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 28px;gap:20px">
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+                  <span style="font:700 24px/32px 'Be Vietnam Pro',sans-serif">{{ t.otpTitle }}</span>
+                  <span style="font:400 14px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.otpSubtitle }}</span>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:center">
+                  <sc-for list="{{ otpDigits }}" as="d" hint-placeholder-count="6">
+                    <div style="width:44px;height:52px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;justify-content:center;font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ d }}</div>
+                  </sc-for>
+                </div>
+                <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                  <span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626;text-align:center">{{ t.otpError }}</span>
+                </sc-if>
+                <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.verifying }}</sc-if>
+                  <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.verify }}</sc-if>
+                </button>
+                <span style="text-align:center;font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.resend }}</span>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.home }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
+                  <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.homeTitle }}</span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <span style="display:inline-flex;align-self:flex-start;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:#EFEBFC;color:#6C5CE7;font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.aiSuggestionHint }}</span>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.todaySection }}</span>
+                      <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;flex-shrink:0"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span></div></div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em">{{ t.eventsSection }}</span>
+                      <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><div style="width:4px;height:36px;background:#6C5CE7;border-radius:2px"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.eventTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.eventTime }}</span></div></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                    <sc-for list="{{ three }}" as="i" hint-placeholder-count="3"><div style="height:var(--row-lg);background:#F7F7F5;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><div style="width:40px;height:40px;border-radius:50%;background:#E5E7EB"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:60%;background:#E5E7EB;border-radius:4px"></div><div style="height:12px;width:40%;background:#E5E7EB;border-radius:4px"></div></div></div></sc-for>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="1.5"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                      <span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeEmptyTitle }}</span>
+                      <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.homeEmptyDesc }}</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                      <span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span>
+                      <button style="margin-top:4px;height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.retry }}</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ st.offline }}" hint-placeholder-val="{{ false }}">
+                    <div style="background:#171717;color:#FFFFFF;border-radius:var(--r-sm);padding:10px 14px;font:500 13px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.offlineTitle }}</div>
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px">
+                      <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.offlineDesc }}</span>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="flex-shrink:0;height:76px;margin:var(--nav-margin);border-radius:var(--nav-radius);border-top:var(--nav-border-top);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;padding-top:8px;background:#FFFFFF">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.trangchu }}" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.trangchu }}">{{ t.navTrangChu }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.ai }}" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.ai }}">AI</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.deal }}" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.deal }}">{{ t.navDeal }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.giadinh }}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.giadinh }}">{{ t.navGiaDinh }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.toi }}" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a8 8 0 0 1 16 0v1"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.toi }}">{{ t.navToi }}</span></div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.tasks }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
+                  <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.navTasks }}</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+                  <div style="display:flex;gap:8px;padding-bottom:4px">
+                    <span style="height:32px;padding:0 12px;border-radius:16px;background:#171717;color:#FFFFFF;font:600 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.taskFilterAll }}</span>
+                    <span style="height:32px;padding:0 12px;border-radius:16px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.taskFilterTodo }}</span>
+                    <span style="height:32px;padding:0 12px;border-radius:16px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.taskFilterInProgress }}</span>
+                  </div>
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;flex-shrink:0"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span></div><span style="width:8px;height:8px;border-radius:50%;background:#F1C40F"></span></div>
+                    <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><span style="width:20px;height:20px;border-radius:4px;border:1.5px solid #D1D5DB;flex-shrink:0"></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskOverdueTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#DC2626">Linh · {{ t.overdueLabel }}</span></div></div>
+                    <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><span style="width:20px;height:20px;border-radius:4px;background:#6C5CE7;flex-shrink:0;display:flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.taskDoneTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98">Minh</span></div></div>
+                  </sc-if>
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                    <sc-for list="{{ three }}" as="i" hint-placeholder-count="3"><div style="height:var(--row-lg);background:#F7F7F5;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><div style="width:20px;height:20px;border-radius:4px;background:#E5E7EB"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:60%;background:#E5E7EB;border-radius:4px"></div><div style="height:12px;width:40%;background:#E5E7EB;border-radius:4px"></div></div></div></sc-for>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"></rect><polyline points="8 12 11 15 16 9"></polyline></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.tasksEmptyTitle }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span><button style="margin-top:4px;height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.retry }}</button></div>
+                  </sc-if>
+                  <sc-if value="{{ st.offline }}" hint-placeholder-val="{{ false }}">
+                    <div style="background:#171717;color:#FFFFFF;border-radius:var(--r-sm);padding:10px 14px;font:500 13px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.offlineTitle }}</div>
+                  </sc-if>
+                </div>
+                <button style="position:absolute;right:20px;bottom:92px;width:52px;height:52px;border-radius:50%;background:#6C5CE7;border:none;box-shadow:0 8px 20px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                <div style="flex-shrink:0;height:76px;margin:var(--nav-margin);border-radius:var(--nav-radius);border-top:var(--nav-border-top);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;padding-top:8px;background:#FFFFFF">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.trangchu }}" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.trangchu }}">{{ t.navTrangChu }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.ai }}" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.ai }}">AI</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.deal }}" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.deal }}">{{ t.navDeal }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.giadinh }}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.giadinh }}">{{ t.navGiaDinh }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.toi }}" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a8 8 0 0 1 16 0v1"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.toi }}">{{ t.navToi }}</span></div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.calendar }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
+                  <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.dateMonthShort }}</span>
+                  <div style="display:flex;background:#F7F7F5;border-radius:var(--r-sm);padding:2px">
+                    <span style="padding:5px 10px;font:600 11px/1 'Be Vietnam Pro',sans-serif;background:#FFFFFF;border-radius:6px">{{ t.calWeek }}</span>
+                    <span style="padding:5px 10px;font:500 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.calMonth }}</span>
+                  </div>
+                </div>
+                <div style="flex-shrink:0;display:flex;justify-content:space-between;padding:8px 20px 12px">
+                  <sc-for list="{{ weekDays }}" as="wd" hint-placeholder-count="7">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:32px"><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ wd.d }}</span><span style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif;background:{{ wd.bg }};color:{{ wd.color }}">{{ wd.n }}</span></div>
+                  </sc-for>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:14px;padding:0 14px"><div style="width:4px;height:40px;background:#6C5CE7;border-radius:2px"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.eventTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.eventTime }}</span></div></div>
+                    <div style="height:var(--row-lg);background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);display:flex;align-items:center;gap:14px;padding:0 14px"><div style="width:4px;height:40px;background:#26CC71;border-radius:2px"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.calEvent2Title }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">09:00 – 09:30</span></div></div>
+                  </sc-if>
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                    <sc-for list="{{ three }}" as="i" hint-placeholder-count="2"><div style="height:var(--row-lg);background:#F7F7F5;border-radius:var(--r-md);display:flex;align-items:center;gap:12px;padding:0 14px"><div style="width:4px;height:40px;background:#E5E7EB;border-radius:2px"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="height:14px;width:60%;background:#E5E7EB;border-radius:4px"></div><div style="height:12px;width:40%;background:#E5E7EB;border-radius:4px"></div></div></div></sc-for>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.calEmptyTitle }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span><button style="margin-top:4px;height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.retry }}</button></div>
+                  </sc-if>
+                </div>
+                <button style="position:absolute;right:20px;bottom:92px;width:52px;height:52px;border-radius:50%;background:#6C5CE7;border:none;box-shadow:0 8px 20px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                <div style="flex-shrink:0;height:76px;margin:var(--nav-margin);border-radius:var(--nav-radius);border-top:var(--nav-border-top);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;padding-top:8px;background:#FFFFFF">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.trangchu }}" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.trangchu }}">{{ t.navTrangChu }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.ai }}" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.ai }}">AI</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.deal }}" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.deal }}">{{ t.navDeal }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.giadinh }}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.giadinh }}">{{ t.navGiaDinh }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.toi }}" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a8 8 0 0 1 16 0v1"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.toi }}">{{ t.navToi }}</span></div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.ai }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 20px">
+                  <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.aiTitle }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:0 20px 16px;display:flex;flex-direction:column;gap:10px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="align-self:flex-end;max-width:85%;background:#6C5CE7;color:#FFFFFF;border-radius:14px 14px 2px 14px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif">{{ t.aiUserMsg }}</div>
+                    <div style="align-self:flex-start;max-width:85%;background:#F7F7F5;border-radius:14px 14px 14px 2px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif">{{ t.aiReplyDone }}</div>
+                  </sc-if>
+                  <sc-if value="{{ st.proposed }}" hint-placeholder-val="{{ false }}">
+                    <div style="align-self:flex-end;max-width:85%;background:#6C5CE7;color:#FFFFFF;border-radius:14px 14px 2px 14px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif">{{ t.aiUserMsg }}</div>
+                    <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);padding:14px;display:flex;flex-direction:column;gap:10px">
+                      <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;align-self:flex-start;padding:3px 8px;border-radius:4px">proposed</span>
+                      <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.aiProposedIntro }}</span>
+                      <div style="display:flex;flex-direction:column;gap:2px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span><span style="font:400 13px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span></div>
+                      <div style="display:flex;gap:8px"><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.aiEditBtn }}</button><button style="flex:1;height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.aiConfirmBtn }}</button></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                    <div style="align-self:flex-start;background:#F7F7F5;border-radius:14px 14px 14px 2px;padding:10px 14px;display:flex;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#8A8F98"></span><span style="width:6px;height:6px;border-radius:50%;background:#8A8F98"></span><span style="width:6px;height:6px;border-radius:50%;background:#8A8F98"></span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                    <div style="align-self:flex-start;max-width:85%;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:var(--r-md);padding:10px 14px;font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#991B1B">{{ t.aiErrorMsg }}</div>
+                  </sc-if>
+                  <sc-if value="{{ st.offline }}" hint-placeholder-val="{{ false }}">
+                    <div style="background:#171717;color:#FFFFFF;border-radius:var(--r-sm);padding:10px 14px;font:500 13px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.offlineTitle }}</div>
+                  </sc-if>
+                </div>
+                <div style="flex-shrink:0;padding:10px 20px;border-top:1px solid #E5E7EB;display:flex;gap:8px;align-items:center">
+                  <div style="flex:1;height:44px;border-radius:22px;background:#F7F7F5;display:flex;align-items:center;padding:0 16px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.aiComposePlaceholder }}</div>
+                  <button style="width:44px;height:44px;border-radius:50%;background:#6C5CE7;border:none;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+                </div>
+                <div style="flex-shrink:0;height:76px;margin:var(--nav-margin);border-radius:var(--nav-radius);border-top:var(--nav-border-top);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;padding-top:8px;background:#FFFFFF">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.trangchu }}" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.trangchu }}">{{ t.navTrangChu }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.ai }}" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.ai }}">AI</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.deal }}" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.deal }}">{{ t.navDeal }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.giadinh }}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.giadinh }}">{{ t.navGiaDinh }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.toi }}" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a8 8 0 0 1 16 0v1"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.toi }}">{{ t.navToi }}</span></div>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.more }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 20px">
+                  <span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.navMore }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column">
+                  <sc-for list="{{ moreItems }}" as="mi" hint-placeholder-count="5">
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:14px;border-bottom:1px solid #F7F7F5">
+                      <span style="width:32px;height:32px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;justify-content:center;font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ mi.icon }}</span>
+                      <span style="flex:1;font:500 15px/1 'Be Vietnam Pro',sans-serif">{{ mi.label }}</span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="flex-shrink:0;height:76px;margin:var(--nav-margin);border-radius:var(--nav-radius);border-top:var(--nav-border-top);box-shadow:var(--nav-shadow);display:flex;align-items:flex-start;padding-top:8px;background:#FFFFFF">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.trangchu }}" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V21h14V9.5"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.trangchu }}">{{ t.navTrangChu }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.ai }}" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.ai }}">AI</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.deal }}" stroke-width="2"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.deal }}">{{ t.navDeal }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.giadinh }}" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.giadinh }}">{{ t.navGiaDinh }}</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ navColor.toi }}" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-1a8 8 0 0 1 16 0v1"></path></svg><span style="font:500 10px/1 'Be Vietnam Pro',sans-serif;color:{{ navColor.toi }}">{{ t.navToi }}</span></div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.taskDetail }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto1 }}</span>
+                </div>
+                <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;padding:20px;display:flex;flex-direction:column;gap:12px"><div style="height:20px;width:60%;background:#E5E7EB;border-radius:4px"></div><div style="height:14px;width:40%;background:#E5E7EB;border-radius:4px"></div></div>
+                </sc-if>
+                <sc-if value="{{ st.statusTodo }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:18px">
+                    <span style="align-self:flex-start;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#F1C40F;background:#FEF9E3;padding:4px 10px;border-radius:4px">TODO</span>
+                    <span style="font:700 22px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span>
+                    <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">Minh</span></div>
+                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.auto2 }}</span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.taskDue }}</span></div>
+                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.auto3 }}</span><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#F1C40F"><span style="width:8px;height:8px;border-radius:50%;background:#F1C40F"></span>{{ t.auto4 }}</span></div>
+                  </div>
+                  <div style="flex-shrink:0;padding:14px 20px 20px;display:flex;flex-direction:column;gap:8px;border-top:1px solid #E5E7EB">
+                    <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.startTaskBtn }}</button>
+                    <div style="display:flex;gap:8px"><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.auto6 }}</button><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #FCA5A5;background:#FFFFFF;color:#DC2626;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.auto7 }}</button></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.statusInProgress }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:18px">
+                    <span style="align-self:flex-start;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7;background:#EFEBFC;padding:4px 10px;border-radius:4px">IN_PROGRESS</span>
+                    <span style="font:700 22px/1.3 'Be Vietnam Pro',sans-serif">{{ t.taskTitle }}</span>
+                    <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">Minh</span></div>
+                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.auto2 }}</span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.taskDue }}</span></div>
+                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.auto3 }}</span><span style="display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#F1C40F"><span style="width:8px;height:8px;border-radius:50%;background:#F1C40F"></span>{{ t.auto4 }}</span></div>
+                  </div>
+                  <div style="flex-shrink:0;padding:14px 20px 20px;display:flex;flex-direction:column;gap:8px;border-top:1px solid #E5E7EB">
+                    <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto5 }}</button>
+                    <div style="display:flex;gap:8px"><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.auto6 }}</button><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #FCA5A5;background:#FFFFFF;color:#DC2626;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.cancelTaskBtn }} <span style="font:400 11px/1 'Be Vietnam Pro',sans-serif;opacity:0.8">{{ t.cancelConfirmNote }}</span></button></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.statusCompleted }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:18px">
+                    <span style="align-self:flex-start;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#1B8F4F;background:#E3FBEE;padding:4px 10px;border-radius:4px">COMPLETED</span>
+                    <span style="font:700 22px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.taskTitle }}</span>
+                    <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">Minh</span></div>
+                    <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.auto2 }}</span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.taskDue }}</span></div>
+                  </div>
+                  <div style="flex-shrink:0;padding:14px 20px 20px;border-top:1px solid #E5E7EB"><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.readOnlyNote }}</span></div>
+                </sc-if>
+                <sc-if value="{{ st.statusCancelled }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:18px">
+                    <span style="align-self:flex-start;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;background:#F3F4F6;padding:4px 10px;border-radius:4px">CANCELLED</span>
+                    <span style="font:700 22px/1.3 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.taskTitle }}</span>
+                    <div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 12px/1 'Be Vietnam Pro',sans-serif">M</div><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">Minh</span></div>
+                  </div>
+                  <div style="flex-shrink:0;padding:14px 20px 20px;border-top:1px solid #E5E7EB"><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.readOnlyNote }}</span></div>
+                </sc-if>
+                <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span><button style="margin-top:4px;height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.retry }}</button></div>
+                </sc-if>
+                <sc-if value="{{ st.forbidden }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="1.5"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.forbiddenTitle }}</span><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.forbiddenDesc }}</span></div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.checklists }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto8 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:10px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:var(--r-md);padding:16px;display:flex;flex-direction:column;gap:8px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto9 }}</span><div style="height:6px;background:#F7F7F5;border-radius:3px;overflow:hidden"><div style="width:60%;height:100%;background:#6C5CE7"></div></div><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">3/5 {{ t.auto10 }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">
+                    <sc-for list="{{ three }}" as="i" hint-placeholder-count="2"><div style="height:var(--row-sm);background:#F7F7F5;border-radius:var(--r-md)"></div></sc-for>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto11 }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span><button style="margin-top:4px;height:40px;padding:0 16px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.retry }}</button></div>
+                  </sc-if>
+                </div>
+                <button onClick="{{ goToCreateChecklist }}" style="position:absolute;right:20px;bottom:20px;width:52px;height:52px;border-radius:50%;background:#6C5CE7;border:none;box-shadow:0 8px 20px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.checklistDetail }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto9 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;background:#6C5CE7;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.auto12 }}</span></div>
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto13 }}</span></div>
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto14 }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto15 }}</span></div>
+                  </sc-if>
+                </div>
+                <div style="flex-shrink:0;padding:12px 20px 20px;border-top:1px solid #E5E7EB;display:flex;gap:8px">
+                  <div style="flex:1;height:44px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto16 }}</div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.shopping }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto17 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:6px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;padding:8px 0 4px">{{ t.auto18 }}</span>
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.shoppingItem }}</span></div>
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;border:1.5px solid #D1D5DB"></span><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto19 }}</span></div>
+                    <span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;padding:12px 0 4px">{{ t.auto20 }}</span>
+                    <div style="height:var(--row-md);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><span style="width:18px;height:18px;border-radius:4px;background:#26CC71;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span><span style="flex:1;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-decoration:line-through">{{ t.auto21 }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto22 }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ st.offline }}" hint-placeholder-val="{{ false }}">
+                    <div style="background:#171717;color:#FFFFFF;border-radius:var(--r-sm);padding:10px 14px;font:500 13px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.offlineTitle }}</div>
+                  </sc-if>
+                </div>
+                <button style="position:absolute;right:20px;bottom:20px;width:52px;height:52px;border-radius:50%;background:#6C5CE7;border:none;box-shadow:0 8px 20px rgba(37,99,235,0.35);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.notifications }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 20px">
+                  <div style="display:flex;align-items:center;gap:12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto23 }}</span></div>
+                  <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.auto24 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:8px">
+                  <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                    <div style="background:#EFEBFC;border-radius:10px;padding:12px 14px;display:flex;gap:10px"><span style="width:8px;height:8px;border-radius:50%;background:#6C5CE7;flex-shrink:0;margin-top:4px"></span><div style="display:flex;flex-direction:column;gap:2px"><span style="font:600 14px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto25 }}</span><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">Minh · {{ t.taskDue }}</span></div></div>
+                    <div style="padding:12px 14px;display:flex;gap:10px"><span style="width:8px;flex-shrink:0"></span><div style="display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.auto26 }}</span><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto27 }}</span></div></div>
+                  </sc-if>
+                  <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:40px 20px"><span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.auto28 }}</span></div>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.family }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto29 }}</span>
+                </div>
+                <div style="flex-shrink:0;padding:0 20px 10px;display:flex;align-items:center;gap:8px">
+                  <span style="font:500 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase">{{ t.viewingAsLabel }}</span>
+                  <div style="display:flex;background:#F7F7F5;border-radius:8px;padding:2px;gap:2px">
+                    <button onClick="{{ setRoleOwner }}" style="border:none;cursor:pointer;padding:5px 10px;border-radius:6px;font:600 11px/1 'Be Vietnam Pro',sans-serif;background:{{ roleBg.owner }};color:{{ roleColor.owner }}">{{ t.roleOwner }}</button>
+                    <button onClick="{{ setRoleAdmin }}" style="border:none;cursor:pointer;padding:5px 10px;border-radius:6px;font:600 11px/1 'Be Vietnam Pro',sans-serif;background:{{ roleBg.admin }};color:{{ roleColor.admin }}">{{ t.roleAdmin }}</button>
+                    <button onClick="{{ setRoleMember }}" style="border:none;cursor:pointer;padding:5px 10px;border-radius:6px;font:600 11px/1 'Be Vietnam Pro',sans-serif;background:{{ roleBg.member }};color:{{ roleColor.member }}">{{ t.roleMember }}</button>
+                  </div>
+                </div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column">
+                    <div style="height:var(--row-sm);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><div style="width:40px;height:40px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 14px/1 'Be Vietnam Pro',sans-serif">M</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">Minh</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.roleOwner }}</span></div></div>
+                    <div style="height:var(--row-sm);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><div style="width:40px;height:40px;border-radius:50%;background:#26CC71;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 14px/1 'Be Vietnam Pro',sans-serif">L</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">Linh</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.roleAdmin }}</span></div><sc-if value="{{ canManageAdmin }}" hint-placeholder-val="{{ true }}"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.removeBtn }}</span></sc-if></div>
+                    <div style="height:var(--row-sm);display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5"><div style="width:40px;height:40px;border-radius:50%;background:#F1C40F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 14px/1 'Be Vietnam Pro',sans-serif">B</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">Bin</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.roleMember }}</span></div><sc-if value="{{ canManageMember }}" hint-placeholder-val="{{ true }}"><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.changeRoleBtn }}</span></sc-if></div>
+                  </div>
+                  <div style="flex-shrink:0;padding:14px 20px 20px;display:flex;flex-direction:column;gap:8px">
+                    <sc-if value="{{ canInvite }}" hint-placeholder-val="{{ true }}"><button style="width:100%;height:44px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.auto32 }}</button></sc-if>
+                    <sc-if value="{{ canFamilySettings }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goToFamilySettings }}" style="width:100%;height:44px;border-radius:var(--r-sm);border:none;background:#F7F7F5;font:600 14px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.familySettingsBtn }}</button></sc-if>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.familySettings }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px;max-height:600px;overflow-y:auto">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.familySettingsTitle }}</span>
+                  <sc-if value="{{ st.notConfirmDelete }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;flex-direction:column;gap:6px"><label style="font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.familyNameLabel }}</label><div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif">{{ t.familyNameValue }}</div></div>
+                    <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.auto50 }}</span></sc-if>
+                    <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">
+                      <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto51 }}</sc-if>
+                      <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.auto45 }}</sc-if>
+                    </button>
+                    <div style="margin-top:10px;padding-top:14px;border-top:1px solid #E5E7EB;display:flex;flex-direction:column;gap:8px">
+                      <span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#DC2626;text-transform:uppercase">{{ t.dangerZoneTitle }}</span>
+                      <button onClick="{{ askConfirmDelete }}" style="height:44px;border-radius:var(--r-sm);border:1px solid #FCA5A5;background:#FFFFFF;color:#DC2626;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.deleteFamilyBtn }}</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ st.confirmDelete }}" hint-placeholder-val="{{ false }}">
+                    <span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.deleteConfirmTitle }}</span>
+                    <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.deleteConfirmDesc }}</span>
+                    <div style="display:flex;gap:8px"><button style="flex:1;height:44px;border-radius:var(--r-sm);border:1px solid #D1D5DB;background:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.keepFamilyBtn }}</button><button style="flex:1;height:44px;border-radius:var(--r-sm);border:none;background:#DC2626;color:#FFFFFF;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.confirmDeleteBtn }}</button></div>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.trangChu }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 20px"><span style="font:700 20px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">CHỌNAI</span></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:18px">
+                    <div tabindex="0" style="height:44px;border-radius:22px;background:#F7F7F5;display:flex;align-items:center;padding:0 16px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnHomeSearchPh }}</div>
+                    <div>
+                      <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;display:block;margin-bottom:8px">{{ t.cnDealForYou }}</span>
+                      <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center"><div style="width:56px;height:56px;border-radius:8px;background:#F7F7F5;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">Samsung 65" CU8000</span><span style="font:700 14px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">17.490.000đ</span></div><span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#FF6B68;background:#FFECEB;padding:3px 8px;border-radius:9999px">-15%</span></div>
+                    </div>
+                    <div>
+                      <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;display:block;margin-bottom:8px">{{ t.navGiaDinh }}</span>
+                      <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">{{ t.cnFamilyReminder }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnFamilyReminderTime }}</span></div>
+                    </div>
+                    <div>
+                      <span style="font:600 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;display:block;margin-bottom:8px">{{ t.navToiGroup2 }}</span>
+                      <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">{{ t.cnBizReminder }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnBizReminderTime }}</span></div>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;display:flex;flex-direction:column;gap:12px"><div style="height:80px;background:#F7F7F5;border-radius:12px"></div><div style="height:80px;background:#F7F7F5;border-radius:12px"></div></div></sc-if>
+                <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:flex;align-items:center;justify-content:center"><span style="font:600 15px/1 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span></div></sc-if>
+                <!--BOTTOMNAV-->
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.dealRadar }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 20px"><span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">Deal Radar</span></div>
+                <div style="flex-shrink:0;padding:0 20px 10px;display:flex;gap:8px"><span style="height:32px;padding:0 12px;border-radius:9999px;background:#171717;color:#FFFFFF;font:600 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnDealActive }}</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnDealWatching }}</span></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+                    <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:8px;background:#F7F7F5;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">MacBook Air M3 13"</span><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnTargetPrice }}: 24.490.000đ</span><div style="height:5px;background:#F7F7F5;border-radius:3px;margin-top:2px"><div style="width:78%;height:100%;background:#26CC71;border-radius:3px"></div></div></div><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:3px 7px;border-radius:9999px">92</span></div>
+                    <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center"><div style="width:48px;height:48px;border-radius:8px;background:#F7F7F5;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">iPhone 15 128GB</span><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnTargetPrice }}: 17.000.000đ</span><div style="height:5px;background:#F7F7F5;border-radius:3px;margin-top:2px"><div style="width:72%;height:100%;background:#26CC71;border-radius:3px"></div></div></div><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:3px 7px;border-radius:9999px">90</span></div>
+                    <button style="height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif;margin-top:6px">{{ t.cnAiPickForMe }}</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px"><span style="font:600 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnDealEmpty }}</span></div></sc-if>
+                <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:flex;align-items:center;justify-content:center"><span style="font:600 15px/1 'Be Vietnam Pro',sans-serif">{{ t.homeErrorTitle }}</span></div></sc-if>
+                <!--BOTTOMNAV-->
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.toi }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;padding:0 20px"><span style="font:700 20px/1 'Be Vietnam Pro',sans-serif">{{ t.navToi }}</span></div>
+                <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:16px">
+                  <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 16px/1 'Be Vietnam Pro',sans-serif">H</div><div style="display:flex;flex-direction:column;gap:2px"><span style="font:600 16px/1.3 'Be Vietnam Pro',sans-serif">Hằng</span><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">CHỌNAI Pro</span></div></div>
+                  <div style="display:flex;flex-direction:column">
+                    <div onClick="{{ goToAiMemory }}" style="height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">AI Memory</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                    <div onClick="{{ goToPreferences }}" style="height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut1 }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                    <div onClick="{{ goToFamily }}" style="height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.navGiaDinh }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                    <div onClick="{{ goToBusiness }}" style="height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut2 }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                    <div onClick="{{ goToNotifications }}" style="height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F7F7F5;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut3 }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                    <div onClick="{{ goToSettings }}" style="height:52px;display:flex;align-items:center;gap:12px;cursor:pointer"><span style="flex:1;font:500 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut4 }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                  </div>
+                </div>
+                <!--BOTTOMNAV-->
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.aiMemory }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">AI Memory</span></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px">
+                    <div style="background:#EFEBFC;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font:600 14px/1.3 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.cnAiUnderstands }}</span><span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnAiUnderstandsDesc }}</span></div>
+                    <div style="display:flex;flex-direction:column"><div style="height:48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnPrefHabits }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">12 {{ t.cnaut5 }}</span></div><div style="height:48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnProductsOfInterest }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">28 {{ t.cnaut5 }}</span></div><div style="height:48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.navGiaDinh }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">4 {{ t.cnaut6 }}</span></div><div style="height:48px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut2 }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">1 {{ t.cnaut7 }}</span></div></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.privacy }}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px">
+                    <span style="font:600 15px/1.3 'Be Vietnam Pro',sans-serif">{{ t.cnDataRights }}</span>
+                    <div style="display:flex;flex-direction:column;gap:2px"><div style="height:44px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif">{{ t.cnPersonalizationToggle }}</span><span style="width:40px;height:22px;border-radius:11px;background:#6C5CE7;position:relative;display:inline-block"><span style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#FFFFFF"></span></span></div><div style="height:44px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif">{{ t.cnPurchaseHistoryToggle }}</span><span style="width:40px;height:22px;border-radius:11px;background:#6C5CE7;position:relative;display:inline-block"><span style="position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#FFFFFF"></span></span></div></div>
+                    <button style="height:40px;border-radius:8px;border:1px solid #FCA5A5;background:#FFFFFF;color:#DC2626;font:600 13px/1 'Be Vietnam Pro',sans-serif">{{ t.cnDeleteAllData }}</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.preferences }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut1 }}</span></div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px">
+                  <div style="display:flex;flex-wrap:wrap;gap:6px"><span style="height:32px;padding:0 12px;border-radius:9999px;background:#EFEBFC;color:#6C5CE7;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnaut8 }}</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#EFEBFC;color:#6C5CE7;font:500 12px/32px 'Be Vietnam Pro',sans-serif">Laptop</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnaut9 }}</span></div>
+                  <div style="display:flex;flex-direction:column"><div style="height:48px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut10 }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">5–20 {{ t.cnaut11 }}</span></div><div style="height:48px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut12 }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">Shopee, Tiki</span></div></div>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.business }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">AI {{ t.cnaut2 }}</span></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 16px;display:flex;flex-direction:column;gap:10px">
+                    <div style="background:#F7F7F5;border-radius:14px 14px 14px 2px;padding:10px 14px;font:400 14px/1.4 'Be Vietnam Pro',sans-serif;max-width:85%">{{ t.cnBizIntro }}</div>
+                    <div style="background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px"><span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">1. MISA AMIS</span><div style="height:6px;background:#F7F7F5;border-radius:3px"><div style="width:95%;height:100%;background:#6C5CE7;border-radius:3px"></div></div><span style="font:400 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">95/100</span><div style="display:flex;gap:8px"><button onClick="{{ goToBusinessLead }}" style="flex:1;height:36px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 12px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut13 }}</button><button style="flex:1;height:36px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;font:600 12px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut14 }}</button></div></div>
+                  </div>
+                </sc-if>
+                <div style="flex-shrink:0;padding:10px 20px;border-top:1px solid #E5E7EB"><div tabindex="0" style="height:44px;border-radius:22px;background:#F7F7F5;display:flex;align-items:center;padding:0 16px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnaut15 }}</div></div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.businessLead }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:12px;max-height:600px;overflow-y:auto">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut16 }}</span>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnaut17 }}</div>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnaut18 }}</div>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnLfEmail }}</div>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnaut19 }}</div>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnLfSize }}<span>▾</span></div>
+                  <div style="height:44px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:400 14px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnLfBudget }}<span>▾</span></div>
+                  <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.cnaut20 }}</span>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap"><span style="height:32px;padding:0 12px;border-radius:9999px;background:#EFEBFC;color:#6C5CE7;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnaut21 }}</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnaut22 }}</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnaut23 }}</span></div>
+                  <button style="height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif;margin-top:6px">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.cnaut24 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.cnaut25 }}</sc-if>
+                  </button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.productList }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut26 }}</span></div>
+                <div style="flex-shrink:0;padding:0 20px 10px"><div tabindex="0" style="height:40px;border-radius:8px;border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">TV 65 inch dưới 20 triệu</div></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:10px">
+                    <div onClick="{{ goToProductDetail }}" style="cursor:pointer;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:12px;display:flex;gap:12px"><div style="width:56px;height:56px;border-radius:8px;background:#F7F7F5;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">Samsung 65" CU8000</span><span style="font:700 14px/1 'Be Vietnam Pro',sans-serif">17.490.000đ</span><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:2px 6px;border-radius:9999px;width:fit-content">Deal Score 94</span></div></div>
+                    <div onClick="{{ goToProductDetail }}" style="cursor:pointer;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:12px;display:flex;gap:12px"><div style="width:56px;height:56px;border-radius:8px;background:#F7F7F5;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px/1.3 'Be Vietnam Pro',sans-serif">LG 65UR8050PSB</span><span style="font:700 14px/1 'Be Vietnam Pro',sans-serif">16.990.000đ</span><span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:2px 6px;border-radius:9999px;width:fit-content">Deal Score 90</span></div></div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ st.empty }}" hint-placeholder-val="{{ false }}"><div style="flex:1;display:flex;align-items:center;justify-content:center"><span style="color:#8A8F98;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut27 }}</span></div></sc-if>
+                <sc-if value="{{ st.noNetwork }}" hint-placeholder-val="{{ false }}"><div style="background:#171717;color:#FFFFFF;border-radius:8px;padding:10px 14px;margin:0 20px;font:500 13px/1 'Be Vietnam Pro',sans-serif;text-align:center">{{ t.offlineTitle }}</div></sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.productDetail }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut28 }}</span></div>
+                <sc-if value="{{ st.success }}" hint-placeholder-val="{{ true }}">
+                  <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px">
+                    <div style="height:160px;background:#F7F7F5;border-radius:12px"></div>
+                    <div><span style="font:700 18px/1.3 'Be Vietnam Pro',sans-serif;display:block">Samsung 65" CU8000</span><span style="font:700 16px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">17.490.000đ</span> <span style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#FF6B68;padding:2px 6px;border-radius:9999px">Deal Score 94/100</span></div>
+                    <div style="background:#EFEBFC;border-radius:10px;padding:12px;font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnVerdict }}</div>
+                    <div>
+                      <span style="font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;display:block;margin-bottom:8px">{{ t.cnPriceHistory }}</span>
+                      <div style="display:flex;align-items:flex-end;gap:6px;height:64px;padding:0 4px">
+                        <div style="flex:1;background:#E5E7EB;border-radius:3px 3px 0 0;height:70%"></div>
+                        <div style="flex:1;background:#E5E7EB;border-radius:3px 3px 0 0;height:85%"></div>
+                        <div style="flex:1;background:#E5E7EB;border-radius:3px 3px 0 0;height:60%"></div>
+                        <div style="flex:1;background:#E5E7EB;border-radius:3px 3px 0 0;height:78%"></div>
+                        <div style="flex:1;background:#E5E7EB;border-radius:3px 3px 0 0;height:45%"></div>
+                        <div style="flex:1;background:#6C5CE7;border-radius:3px 3px 0 0;height:35%"></div>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;font:400 10px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;margin-top:4px"><span>{{ t.cnPh6moAgo }}</span><span>{{ t.cnPhToday }}</span></div>
+                    </div>
+                    <button onClick="{{ goToPriceAlert }}" style="height:44px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut29 }}</button>
+                    <button onClick="{{ goToProductCompare }}" style="height:44px;border-radius:8px;border:1px solid #D1D5DB;background:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnComparePr }}</button>
+                    <button style="height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.cnaut30 }}</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.priceAlert }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.cnPriceAlertTitle }}</span>
+                  <div><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnTargetPrice }}</span><span style="font:700 18px/1 'Be Vietnam Pro',sans-serif;display:block;color:#6C5CE7">15.990.000đ</span><div style="height:6px;background:#F7F7F5;border-radius:3px;margin-top:8px;position:relative"><div style="width:60%;height:100%;background:#6C5CE7;border-radius:3px"></div><div style="position:absolute;left:60%;top:-5px;width:16px;height:16px;border-radius:50%;background:#FFFFFF;border:2px solid #6C5CE7"></div></div></div>
+                  <div><span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;display:block;margin-bottom:8px">{{ t.cnAlertChannel }}</span><div style="display:flex;gap:8px"><span style="height:32px;padding:0 12px;border-radius:9999px;background:#171717;color:#FFFFFF;font:600 12px/32px 'Be Vietnam Pro',sans-serif">{{ t.cnChannelApp }}</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">Email</span><span style="height:32px;padding:0 12px;border-radius:9999px;background:#F7F7F5;color:#5F6368;font:500 12px/32px 'Be Vietnam Pro',sans-serif">SMS</span></div></div>
+                  <button style="height:44px;border-radius:8px;border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif;margin-top:6px">{{ t.cnSaveBtn }}</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.productCompare }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg><span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.cnComparePr }}</span></div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px">
+                  <table style="width:100%;border-collapse:collapse;font:400 12px/1.3 'Be Vietnam Pro',sans-serif">
+                    <thead><tr><th style="text-align:left;padding:6px 4px;border-bottom:1px solid #E5E7EB"></th><th scope="col" style="text-align:left;padding:6px 4px;border-bottom:2px solid #6C5CE7;color:#6C5CE7;font-weight:600">Samsung CU8000</th><th scope="col" style="text-align:left;padding:6px 4px;border-bottom:1px solid #E5E7EB">LG UR8050</th></tr></thead>
+                    <tbody>
+                      <tr><th scope="row" style="text-align:left;padding:8px 4px;color:#8A8F98;font-weight:500">{{ t.cnPriceLbl }}</th><td style="padding:8px 4px;font-weight:600">17.490.000đ</td><td style="padding:8px 4px">16.990.000đ</td></tr>
+                      <tr><th scope="row" style="text-align:left;padding:8px 4px;color:#8A8F98;font-weight:500">Deal Score</th><td style="padding:8px 4px;font-weight:600;color:#FF6B68">94</td><td style="padding:8px 4px;color:#FF6B68">90</td></tr>
+                      <tr><th scope="row" style="text-align:left;padding:8px 4px;color:#8A8F98;font-weight:500">{{ t.cnRatingLbl }}</th><td style="padding:8px 4px">4.6/5</td><td style="padding:8px 4px">4.4/5</td></tr>
+                    </tbody>
+                  </table>
+                  <div style="background:#EFEBFC;border-radius:10px;padding:12px;margin-top:14px;font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.cnVerdict }}</div>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.settings }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto33 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:16px">
+                  <sc-if value="{{ st.permissionDenied }}" hint-placeholder-val="{{ false }}">
+                    <div style="background:#FEF9E3;border:1px solid #FDE68A;border-radius:var(--r-md);padding:14px;display:flex;flex-direction:column;gap:8px">
+                      <span style="font:600 14px/1.3 'Be Vietnam Pro',sans-serif;color:#946200">{{ t.permDeniedTitle }}</span>
+                      <span style="font:400 13px/1.4 'Be Vietnam Pro',sans-serif;color:#946200">{{ t.permDeniedDesc }}</span>
+                      <button style="align-self:flex-start;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid #F1C40F;background:#FFFFFF;color:#946200;font:600 12px/1 'Be Vietnam Pro',sans-serif">{{ t.openSettingsBtn }}</button>
+                    </div>
+                  </sc-if>
+                  <div style="height:var(--row-sm);display:flex;align-items:center;gap:12px;background:#F7F7F5;border-radius:var(--r-md);padding:0 14px"><div style="width:40px;height:40px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 14px/1 'Be Vietnam Pro',sans-serif">M</div><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px/1.3 'Be Vietnam Pro',sans-serif">Minh</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.auto34 }}</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                  <div style="display:flex;flex-direction:column">
+                    <div style="height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto35 }}</span><span style="width:44px;height:24px;border-radius:var(--r-md);background:#6C5CE7;position:relative;display:inline-block"><span style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#FFFFFF"></span></span></div>
+                    <div style="height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto36 }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto37 }}</span></div>
+                    <div style="height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F7F7F5"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto38 }}</span><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto39 }}</span></div>
+                    <div style="height:52px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto40 }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></div>
+                  </div>
+                  <button style="height:44px;border-radius:var(--r-sm);border:1px solid #FCA5A5;background:#FFFFFF;color:#DC2626;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto41 }}</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.profile }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+                <div style="height:48px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 20px">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <span style="font:700 17px/1 'Be Vietnam Pro',sans-serif">{{ t.auto42 }}</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;align-items:center;gap:20px">
+                  <div style="width:80px;height:80px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 28px/1 'Be Vietnam Pro',sans-serif">M</div>
+                  <div style="width:100%;display:flex;flex-direction:column;gap:6px">
+                    <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.auto43 }}</label>
+                    <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif">Minh</div>
+                  </div>
+                  <div style="width:100%;display:flex;flex-direction:column;gap:6px">
+                    <label style="font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto44 }}</label>
+                    <div style="height:48px;border-radius:var(--r-sm);border:1px solid #E5E7EB;background:#F7F7F5;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">+84 90 xxx xx88</div>
+                  </div>
+                  <button style="width:100%;height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 14px/1 'Be Vietnam Pro',sans-serif">{{ t.auto45 }}</button>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ is.createTask }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.auto46 }}</span>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.taskTitle }}</div>
+                  <div style="display:flex;gap:8px">
+                    <div style="flex:1;height:44px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;justify-content:center;gap:6px;font:500 13px/1 'Be Vietnam Pro',sans-serif"><div style="width:20px;height:20px;border-radius:50%;background:#6C5CE7;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font:600 10px/1 'Be Vietnam Pro',sans-serif">M</div>Minh</div>
+                    <div style="flex:1;height:44px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;justify-content:center;font:500 13px/1 'Be Vietnam Pro',sans-serif">{{ t.taskDue }}</div>
+                  </div>
+                  <div style="display:flex;background:#F7F7F5;border-radius:var(--r-sm);overflow:hidden">
+                    <span style="flex:1;text-align:center;padding:9px 0;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ t.auto47 }}</span>
+                    <span style="flex:1;text-align:center;padding:9px 0;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;border-left:1px solid #E5E7EB">{{ t.auto48 }}</span>
+                    <span style="flex:1;text-align:center;padding:9px 0;font:600 12px/1 'Be Vietnam Pro',sans-serif;color:#FFFFFF;background:#F1C40F">{{ t.auto4 }}</span>
+                    <span style="flex:1;text-align:center;padding:9px 0;font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#5F6368;border-left:1px solid #E5E7EB">{{ t.auto49 }}</span>
+                  </div>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.auto50 }}</span></sc-if>
+                  <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto51 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.auto45 }}</sc-if>
+                  </button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.createEvent }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.auto52 }}</span>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#171717">{{ t.eventTitle }}</div>
+                  <div style="display:flex;gap:8px">
+                    <div style="flex:1;height:44px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;justify-content:center;font:500 13px/1 'Be Vietnam Pro',sans-serif">12/08</div>
+                    <div style="flex:1;height:44px;border-radius:var(--r-sm);background:#F7F7F5;display:flex;align-items:center;justify-content:center;font:500 13px/1 'Be Vietnam Pro',sans-serif">19:00</div>
+                  </div>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.auto50 }}</span></sc-if>
+                  <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto51 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.auto45 }}</sc-if>
+                  </button>
+                  <span style="text-align:center;font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.deleteEventLink }}</span>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.createChecklist }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.createChecklistTitle }}</span>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.checklistNamePlaceholder }}</div>
+                  <sc-if value="{{ st.error }}" hint-placeholder-val="{{ false }}"><span style="font:400 13px/1 'Be Vietnam Pro',sans-serif;color:#DC2626">{{ t.auto50 }}</span></sc-if>
+                  <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto51 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.createBtn }}</sc-if>
+                  </button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.addShoppingItem }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.auto53 }}</span>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto54 }}</div>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto55 }}</div>
+                  <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto51 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.auto45 }}</sc-if>
+                  </button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ is.inviteMember }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(23,23,23,0.4)">
+                <div style="background:#FFFFFF;border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -8px 30px rgba(0,0,0,0.12);padding:10px 20px 24px;display:flex;flex-direction:column;gap:14px">
+                  <div style="width:32px;height:4px;border-radius:2px;background:#D1D5DB;margin:0 auto"></div>
+                  <span style="font:700 18px/1 'Be Vietnam Pro',sans-serif">{{ t.auto56 }}</span>
+                  <div style="height:48px;border-radius:var(--r-sm);border:1px solid #D1D5DB;display:flex;align-items:center;padding:0 14px;font:400 15px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.auto57 }}</div>
+                  <button style="height:44px;border-radius:var(--r-sm);border:none;background:#6C5CE7;color:#FFFFFF;font:600 15px/1 'Be Vietnam Pro',sans-serif">
+                    <sc-if value="{{ st.loading }}" hint-placeholder-val="{{ false }}">{{ t.auto58 }}</sc-if>
+                    <sc-if value="{{ st.notLoading }}" hint-placeholder-val="{{ true }}">{{ t.auto59 }}</sc-if>
+                  </button>
+                  <div style="background:#F7F7F5;border-radius:var(--r-sm);padding:10px 12px;display:flex;flex-direction:column;gap:2px">
+                    <span style="font:500 13px/1 ui-monospace,monospace;color:#171717">{{ t.inviteLinkPreview }}</span>
+                    <span style="font:400 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98">{{ t.inviteLinkExpiry }}</span>
+                  </div>
+                  <span style="text-align:center;font:500 13px/1 'Be Vietnam Pro',sans-serif;color:#6C5CE7">{{ t.auto60 }}</span>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:320px;max-width:480px;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:18px;position:sticky;top:92px">
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+          <span style="font:700 20px/1.3 'Be Vietnam Pro',sans-serif">{{ screenName }}</span>
+          <span style="font:500 12px/1 ui-monospace,monospace;color:#8A8F98;background:#F7F7F5;padding:3px 8px;border-radius:4px">{{ scr.route }}</span>
+        </div>
+        <p style="margin:0;font:400 14px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ screenPurpose }}</p>
+        <div>
+          <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.components }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ scr.components }}" as="c" hint-placeholder-count="4">
+              <span style="font:500 12px/1 ui-monospace,monospace;color:#5F6368;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ c }}</span>
+            </sc-for>
+          </div>
+        </div>
+        <div>
+          <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.states }}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ scr.states }}" as="st2" hint-placeholder-count="4">
+              <span style="font:500 12px/1 'Be Vietnam Pro',sans-serif;color:#171717;background:#F7F7F5;padding:4px 8px;border-radius:4px">{{ st2.k }}</span>
+            </sc-for>
+          </div>
+        </div>
+        <div>
+          <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.actions }}</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+            <sc-for list="{{ screenActions }}" as="a" hint-placeholder-count="3">
+              <li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ a }}</li>
+            </sc-for>
+          </ul>
+        </div>
+        <div>
+          <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.navigation }}</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+            <sc-for list="{{ screenNav }}" as="n" hint-placeholder-count="2">
+              <li style="font:400 13px/1.5 'Be Vietnam Pro',sans-serif;color:#5F6368">{{ n }}</li>
+            </sc-for>
+          </ul>
+        </div>
+        <div>
+          <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#8A8F98;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px">{{ t.api }}</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+            <sc-for list="{{ scr.api }}" as="ap" hint-placeholder-count="2">
+              <li style="font:400 13px/1.5 ui-monospace,monospace;color:#5F6368">{{ ap }}</li>
+            </sc-for>
+          </ul>
+        </div>
+        <sc-if value="{{ scr.notes.length }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:12px 14px">
+            <div style="font:600 11px/1 'Be Vietnam Pro',sans-serif;color:#946200;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px">{{ t.notes }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{ scr.notes }}" as="nt" hint-placeholder-count="2">
+                <span style="font:600 12px/1 ui-monospace,monospace;color:#946200">{{ nt }}</span>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </main>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;cornerStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;rounded&quot;,&quot;tsType&quot;:&quot;'rounded'|'sharp'&quot;,&quot;options&quot;:[&quot;rounded&quot;,&quot;sharp&quot;],&quot;section&quot;:&quot;Feel&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;comfortable&quot;,&quot;tsType&quot;:&quot;'comfortable'|'compact'&quot;,&quot;options&quot;:[&quot;comfortable&quot;,&quot;compact&quot;],&quot;section&quot;:&quot;Feel&quot;},&quot;navStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;tabs&quot;,&quot;tsType&quot;:&quot;'tabs'|'floating'&quot;,&quot;options&quot;:[&quot;tabs&quot;,&quot;floating&quot;],&quot;section&quot;:&quot;Feel&quot;}}">
+const SCREENS = {
+  login:{num:"01",route:"/login",chrome:"auth",name_vi:"Đăng nhập",name_en:"Login",
+    purpose_vi:"Xác thực bằng số điện thoại/email trước khi vào ứng dụng.",purpose_en:"Authenticate by phone/email before entering the app.",
+    components:["Input","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang gửi",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập số điện thoại/email","Gửi mã xác thực"],actions_en:["Enter phone/email","Request verification code"],
+    nav_vi:["→ OTP"],nav_en:["→ OTP"],api:["POST /auth/request-otp"],notes:[]},
+  otp:{num:"02",route:"/otp",chrome:"auth",name_vi:"Mã OTP",name_en:"OTP",
+    purpose_vi:"Xác nhận mã OTP gửi tới số điện thoại/email.",purpose_en:"Confirm the OTP sent to phone/email.",
+    components:["Input","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang xác minh",en:"Verifying"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập mã","Gửi lại mã","Xác nhận"],actions_en:["Enter code","Resend code","Verify"],
+    nav_vi:["→ Home (lần đầu)"],nav_en:["→ Home (first time)"],api:["POST /auth/verify-otp"],notes:[]},
+  home:{num:"03",route:"/family",chrome:"tab",name_vi:"Gia đình (Tổng quan)",name_en:"Family (Overview)",
+    purpose_vi:"Trang chủ của mục Gia đình — tổng quan việc hôm nay, sự kiện, gợi ý AI. Không còn là Trang chủ CHỌNAI (đã chuyển sang trangChu).",purpose_en:"The Gia đình tab's landing screen — today's tasks/events/AI suggestion overview. No longer CHỌNAI's own Home (moved to trangChu).",
+    components:["TaskRow","EventRow","AISuggestion","EmptyState","ErrorState","Skeleton"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"},{k:"offline",vi:"Mất mạng",en:"Offline"}],
+    actions_vi:["Chạm việc/sự kiện","Chạm gợi ý AI","Kéo để làm mới"],actions_en:["Tap task/event","Tap AI suggestion","Pull to refresh"],
+    nav_vi:["→ Task Detail","→ Calendar","→ AI"],nav_en:["→ Task Detail","→ Calendar","→ AI"],
+    api:["GET /tasks?due=today","GET /calendar/events?range=today","GET /notifications?unread=true","GET /ai/suggestions"],notes:[]},
+  calendar:{num:"07",route:"/calendar",chrome:"tab",name_vi:"Lịch",name_en:"Calendar",
+    purpose_vi:"Xem sự kiện theo tháng/tuần/ngày, tạo sự kiện mới.",purpose_en:"View events by month/week/day, create new events.",
+    components:["EventRow","IconButton","DatePicker"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Đổi chế độ xem","Chạm sự kiện","Tạo sự kiện (FAB)"],actions_en:["Switch view","Tap event","Create event (FAB)"],
+    nav_vi:["→ Edit Event (Create Event sheet, edit mode)"],nav_en:["→ Edit Event (Create Event sheet, edit mode)"],api:["GET /calendar/events"],notes:[]},
+  tasks:{num:"04",route:"/tasks",chrome:"tab",name_vi:"Công việc",name_en:"Tasks",
+    purpose_vi:"Danh sách công việc gia đình, lọc và tạo mới.",purpose_en:"Family task list, filter and create.",
+    components:["TaskRow","IconButton","PriorityPicker"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"},{k:"offline",vi:"Mất mạng",en:"Offline"}],
+    actions_vi:["Lọc theo trạng thái/ưu tiên","Chạm để mở chi tiết","Bật tắt hoàn thành (optimistic)","Tạo việc (FAB)"],
+    actions_en:["Filter by status/priority","Tap to open detail","Toggle complete (optimistic)","Create task (FAB)"],
+    nav_vi:["→ Task Detail","→ Create Task (sheet)"],nav_en:["→ Task Detail","→ Create Task (sheet)"],
+    api:["GET /tasks","POST /tasks/:id/complete"],notes:[]},
+  ai:{num:"13",route:"/ai",chrome:"tab",name_vi:"Trợ lý AI",name_en:"AI Assistant",
+    purpose_vi:"Trò chuyện với AI; AI đề xuất hành động, chỉ thực thi khi xác nhận. Bao gồm cả màn 14 — Xác nhận hành động AI, hiển thị như một trạng thái của màn này.",
+    purpose_en:"CHỌNAI's cross-domain assistant (Shopping/Deal/Family/Business) — proposes actions, executes only on confirmation. Keeps the approved Suggestion→Review→Confirm→Execute discipline. Screen 14 (AI Action Confirmation) is folded in here as a state — see OPEN_ISSUES C2.",
+    components:["AIMessage","AISuggestion","AIActionCard","Input","IconButton"],
+    states:[{k:"success",vi:"Hội thoại",en:"Conversation"},{k:"proposed",vi:"14 · Đề xuất hành động",en:"14 · Proposed action"},{k:"loading",vi:"AI đang xử lý",en:"AI thinking"},{k:"error",vi:"Lỗi",en:"Error"},{k:"offline",vi:"Mất mạng",en:"Offline"}],
+    actions_vi:["Nhập yêu cầu","Chạm gợi ý","Chỉnh sửa/Xác nhận/Huỷ đề xuất"],actions_en:["Type a prompt","Tap a suggestion","Edit/Confirm/Cancel a proposal"],
+    nav_vi:["Không điều hướng — inline"],nav_en:["No navigation — inline"],
+    api:["POST /ai/conversations/:id/messages","POST /ai/actions/:id/confirm","POST /ai/actions/:id/cancel"],notes:[]},
+  _retired_more:{num:"—",route:"/more",chrome:"tab",name_vi:"Thêm (đã gỡ — xem CHONAI_WEB_DESIGN_REWORK_REVIEW.md §A)",name_en:"More (retired — see CHONAI_WEB_DESIGN_REWORK_REVIEW.md §A)",
+    purpose_vi:"[ĐÃ GỠ] Chức năng đã chuyển vào Gia đình (home) và Tôi (toi) sau khi có 5-tab CHỌNAI. Giữ lại object này chỉ để không phá vỡ template dead-code is.more; không tính vào bộ đếm màn hình, không có đường điều hướng.",purpose_en:"[RETIRED] Superseded by the Gia đình (home) and Tôi (toi) hub screens once the 5-tab CHỌNAI nav shipped. Kept only so the template's harmless is.more dead branch doesn't error; excluded from the screen count and unreachable via navigation.",
+    components:["MemberRow-pattern nav list"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"}],
+    actions_vi:["Chạm một mục để điều hướng"],actions_en:["Tap an item to navigate"],
+    nav_vi:["→ Checklists, Shopping, Notifications, Family, Settings"],nav_en:["→ Checklists, Shopping, Notifications, Family, Settings"],
+    api:[],notes:[]},
+  taskDetail:{num:"06",route:"/tasks/:id",chrome:"stack",name_vi:"Chi tiết công việc",name_en:"Task Detail",
+    purpose_vi:"Xem/sửa/hoàn thành/xoá một công việc.",purpose_en:"View/edit/complete/delete a task.",
+    components:["MemberRow","PriorityPicker","Button","Modal"],
+    states:[{k:"statusTodo",vi:"TODO",en:"TODO"},{k:"statusInProgress",vi:"IN_PROGRESS",en:"IN_PROGRESS"},{k:"statusCompleted",vi:"COMPLETED",en:"COMPLETED"},{k:"statusCancelled",vi:"CANCELLED",en:"CANCELLED"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"error",vi:"Lỗi",en:"Error"},{k:"forbidden",vi:"Không có quyền",en:"Permission denied"}],
+    actions_vi:["Bắt đầu (TODO→IN_PROGRESS)","Hoàn thành (IN_PROGRESS→COMPLETED, optimistic+rollback)","Huỷ (xác nhận, →CANCELLED)","Sửa","Xoá (xác nhận)"],actions_en:["Start (TODO→IN_PROGRESS)","Complete (IN_PROGRESS→COMPLETED, optimistic+rollback)","Cancel (confirm, →CANCELLED)","Edit","Delete (confirm)"],
+    nav_vi:["← Tasks"],nav_en:["← Tasks"],api:["GET /tasks/:id","POST /tasks/:id/start","POST /tasks/:id/complete","POST /tasks/:id/cancel","PATCH /tasks/:id","DELETE /tasks/:id"],notes:[]},
+  checklists:{num:"09",route:"/checklists",chrome:"stack",name_vi:"Danh sách Checklist",name_en:"Checklist List",
+    purpose_vi:"Các checklist của gia đình với tiến độ.",purpose_en:"Family checklists with progress.",
+    components:["Card","IconButton"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Chạm để mở","Tạo checklist (FAB)"],actions_en:["Tap to open","Create checklist (FAB)"],
+    nav_vi:["← More","→ Create Checklist (sheet)","→ Checklist Detail"],nav_en:["← More","→ Create Checklist (sheet)","→ Checklist Detail"],api:["GET /checklists"],notes:[]},
+  checklistDetail:{num:"10",route:"/checklists/:id",chrome:"stack",name_vi:"Chi tiết Checklist",name_en:"Checklist Detail",
+    purpose_vi:"Danh sách mục có thứ tự, đánh dấu hoàn thành.",purpose_en:"Ordered items, mark complete.",
+    components:["ChecklistItem","Input"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Chưa có mục",en:"No items"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Bật tắt hoàn thành","Thêm mục"],actions_en:["Toggle complete","Add item"],
+    nav_vi:["← Checklists"],nav_en:["← Checklists"],api:["GET /checklists/:id","POST /checklists/:id/items","POST .../complete"],notes:[]},
+  shopping:{num:"11",route:"/shopping",chrome:"stack",name_vi:"Danh sách mua sắm",name_en:"Shopping List",
+    purpose_vi:"Mục cần mua/trong giỏ/đã mua.",purpose_en:"Needed/in-cart/purchased items.",
+    components:["ShoppingItem","IconButton"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"},{k:"offline",vi:"Mất mạng",en:"Offline"}],
+    actions_vi:["Bật tắt trạng thái","Thêm mục (sheet)"],actions_en:["Toggle status","Add item (sheet)"],
+    nav_vi:["← More","→ Add Shopping Item (sheet)"],nav_en:["← More","→ Add Shopping Item (sheet)"],api:["GET /shopping/lists/:id"],notes:[]},
+  notifications:{num:"15",route:"/notifications",chrome:"stack",name_vi:"Thông báo",name_en:"Notifications",
+    purpose_vi:"Danh sách thông báo, liên kết sâu tới nội dung.",purpose_en:"Notification list with deep links.",
+    components:["NotificationRow"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Trống",en:"Empty"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Chạm để mở nội dung liên quan","Đánh dấu đã đọc tất cả"],actions_en:["Tap to open related content","Mark all read"],
+    nav_vi:["← More"],nav_en:["← More"],api:["GET /notifications"],notes:[]},
+  family:{num:"16",route:"/family",chrome:"stack",name_vi:"Thành viên gia đình",name_en:"Family Members",
+    purpose_vi:"Danh sách thành viên, mời thêm.",purpose_en:"Member list, invite more.",
+    components:["MemberRow","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Chạm thành viên (quản lý vai trò — theo ma trận Owner/Admin/Member)","Mời thành viên (chỉ Owner/Admin)","Mở Cài đặt gia đình (chỉ Owner)"],actions_en:["Tap member (role mgmt — per Owner/Admin/Member matrix)","Invite member (Owner/Admin only)","Open Family Settings (Owner only)"],
+    nav_vi:["← More","→ Invite Member (sheet)","→ Family Settings (sheet, Owner only)"],nav_en:["← More","→ Invite Member (sheet)","→ Family Settings (sheet, Owner only)"],api:["GET /families/:familyId/members"],notes:[]},
+  familySettings:{num:"16b",route:"/family/settings (sheet)",chrome:"sheet",name_vi:"Cài đặt gia đình",name_en:"Family Settings",
+    purpose_vi:"Sửa tên gia đình và xoá gia đình — chỉ Owner (đã duyệt C13).",purpose_en:"Edit family name and delete the family — Owner only (approved C13).",
+    components:["BottomSheet","Input","Button"],
+    states:[{k:"success",vi:"Đang sửa",en:"Editing"},{k:"loading",vi:"Đang lưu",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"},{k:"confirmDelete",vi:"Xác nhận xoá",en:"Confirm delete"}],
+    actions_vi:["Sửa tên gia đình","Lưu","Xoá gia đình (yêu cầu xác nhận 2 bước)"],actions_en:["Edit family name","Save","Delete family (2-step confirmation required)"],
+    nav_vi:["← Family"],nav_en:["← Family"],api:["PATCH /families/:familyId","DELETE /families/:familyId"],
+    authz:"Owner only — enforced server-side regardless of what the client sends (C13).",notes:[]},
+  settings:{num:"18",route:"/settings",chrome:"stack",name_vi:"Cài đặt",name_en:"Settings",
+    purpose_vi:"Hồ sơ, gia đình, thông báo, ngôn ngữ, AI/quyền riêng tư.",purpose_en:"Profile, family, notifications, language, AI/privacy.",
+    components:["MemberRow","Switch","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"permissionDenied",vi:"Chặn thông báo",en:"Notif. denied"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Mở Hồ sơ","Bật/tắt thông báo","Mở Cài đặt hệ thống nếu quyền bị từ chối","Đăng xuất (xác nhận)"],actions_en:["Open Profile","Toggle notifications","Open OS Settings if permission denied","Log out (confirm)"],
+    nav_vi:["← More","→ Profile"],nav_en:["← More","→ Profile"],api:["GET /auth/me"],notes:[]},
+  profile:{num:"19",route:"/settings/profile",chrome:"stack",name_vi:"Hồ sơ",name_en:"Profile",
+    purpose_vi:"Xem/sửa tên, ảnh đại diện.",purpose_en:"View/edit name, avatar.",
+    components:["Avatar","Input","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"editing",vi:"Đang sửa",en:"Editing"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Sửa tên","Lưu"],actions_en:["Edit name","Save"],
+    nav_vi:["← Settings"],nav_en:["← Settings"],api:["GET /auth/me","PATCH /users/me"],notes:[]},
+  createTask:{num:"05",route:"/tasks/create",chrome:"sheet",name_vi:"Tạo công việc",name_en:"Create Task",
+    purpose_vi:"Tạo công việc mới cho gia đình.",purpose_en:"Create a new family task.",
+    components:["BottomSheet","Input","MemberPicker","DatePicker","TimePicker","PriorityPicker","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang lưu",en:"Submitting"},{k:"error",vi:"Lỗi (giữ dữ liệu)",en:"Error (preserves input)"}],
+    actions_vi:["Nhập tiêu đề, chọn người nhận/hạn/ưu tiên","Huỷ","Lưu"],actions_en:["Enter title, pick assignee/due/priority","Cancel","Save"],
+    nav_vi:["← Tasks/Home"],nav_en:["← Tasks/Home"],api:["POST /tasks"],notes:[]},
+  createEvent:{num:"08",route:"/calendar/create",chrome:"sheet",name_vi:"Tạo sự kiện",name_en:"Create Event",
+    purpose_vi:"Tạo HOẶC sửa sự kiện lịch — cùng một sheet cho cả hai (đã duyệt: không có màn Event Detail riêng).",purpose_en:"Create OR edit a calendar event — the same sheet serves both (approved: no separate Event Detail screen).",
+    components:["BottomSheet","Input","DatePicker","TimePicker","MemberPicker","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang lưu",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập tiêu đề/thời gian/khách mời","Lưu (tạo mới) hoặc Cập nhật (sửa)","Xoá sự kiện (chỉ khi sửa, xác nhận)"],actions_en:["Enter title/time/attendees","Save (create) or Update (edit)","Delete event (edit mode only, confirm)"],
+    nav_vi:["← Calendar"],nav_en:["← Calendar"],api:["POST /calendar/events","PATCH /calendar/events/:id","DELETE /calendar/events/:id"],notes:[]},
+  addShoppingItem:{num:"12",route:"/shopping (sheet)",chrome:"sheet",name_vi:"Thêm mục mua sắm",name_en:"Add Shopping Item",
+    purpose_vi:"Thêm mục vào danh sách mua sắm.",purpose_en:"Add an item to the shopping list.",
+    components:["BottomSheet","Input","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang lưu",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập tên/số lượng","Lưu"],actions_en:["Enter name/quantity","Save"],
+    nav_vi:["← Shopping"],nav_en:["← Shopping"],api:["POST /shopping/lists/:id/items"],notes:[]},
+  createChecklist:{num:"09b",route:"/checklists (sheet)",chrome:"sheet",name_vi:"Tạo Checklist",name_en:"Create Checklist",
+    purpose_vi:"Tạo checklist mới, chỉ cần tên (đã duyệt C5).",purpose_en:"Create a new checklist, name only (approved C5).",
+    components:["BottomSheet","Input","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang tạo",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập tên checklist","Tạo"],actions_en:["Enter checklist name","Create"],
+    nav_vi:["← Checklists","→ Checklist Detail"],nav_en:["← Checklists","→ Checklist Detail"],api:["POST /checklists"],notes:[]},
+  inviteMember:{num:"17",route:"/family (sheet)",chrome:"sheet",name_vi:"Mời thành viên",name_en:"Invite Member",
+    purpose_vi:"Mời thành viên mới vào gia đình.",purpose_en:"Invite a new family member.",
+    components:["BottomSheet","Input","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang gửi",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập email/SĐT","Gửi lời mời","Sao chép liên kết mời (đã duyệt C10)"],actions_en:["Enter email/phone","Send invite","Copy invite link (approved C10)"],
+    nav_vi:["← Family"],nav_en:["← Family"],api:["POST /families/:familyId/invitations"],notes:[]}
+};
+SCREENS.notifications.api = ["GET /notifications", "PATCH /notifications/read-all"];
+
+Object.assign(SCREENS, {
+  trangChu:{num:"CN01",route:"/",chrome:"tab",name_vi:"Trang chủ",name_en:"Home",
+    purpose_vi:"Trang chủ tổng hợp CHỌNAI — điểm vào AI, Deal, Gia đình, Doanh nghiệp và gợi ý cá nhân hoá. Không còn là dashboard riêng của Family (đã duyệt V3/rework).",
+    purpose_en:"CHỌNAI's cross-pillar home — entry point to AI, Deal, Family, Business, and personalized suggestions. No longer a Family-only dashboard (approved V3/rework).",
+    components:["Card","AISuggestion","ProductCard","Chip"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"error",vi:"Lỗi",en:"Error"},{k:"offline",vi:"Mất mạng",en:"Offline"}],
+    actions_vi:["Tìm kiếm/hỏi AI","Chạm Deal dành cho bạn","Chạm mục Gia đình/Doanh nghiệp"],actions_en:["Search/ask AI","Tap a suggested deal","Tap the Family/Business section"],
+    nav_vi:["→ AI","→ Deal Radar","→ Gia đình","→ Doanh nghiệp"],nav_en:["→ AI","→ Deal Radar","→ Gia đình","→ Business"],
+    api:["GET /home/summary (đề xuất, cross-pillar — xem C19/nguồn CHỌNAI)"],authz:"",responsive:"",notes:[]},
+  dealRadar:{num:"CN02",route:"/deal",chrome:"tab",name_vi:"Deal Radar",name_en:"Deal Radar",
+    purpose_vi:"Theo dõi giá và săn deal — sản phẩm đang theo dõi, giá mục tiêu, Deal Score, cảnh báo giá.",purpose_en:"Price tracking & deal hunting — watchlist, target price, Deal Score, price alerts.",
+    components:["ProductCard","DealScoreBadge","Chip"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Chưa theo dõi gì",en:"Nothing tracked yet"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Xem sản phẩm đang có deal/đang theo dõi","Đặt giá mục tiêu","AI chọn giúp tôi"],actions_en:["View deal/watchlist tabs","Set target price","AI pick for me"],
+    nav_vi:["→ Product Detail"],nav_en:["→ Product Detail"],api:["GET /deal-radar/watchlist (nguồn: CHONAI_SOURCE_PACK 04_AI_SHOPPING.png)"],authz:"",responsive:"",notes:[]},
+  toi:{num:"CN03",route:"/toi",chrome:"tab",name_vi:"Tôi",name_en:"Profile (Tôi)",
+    purpose_vi:"Trung tâm cá nhân CHỌNAI — Hồ sơ, AI Memory, Sở thích, Gia đình, Doanh nghiệp, Thông báo, Cài đặt.",purpose_en:"CHỌNAI's personal hub — Profile, AI Memory, Preferences, Family, Business, Notifications, Settings.",
+    components:["Avatar","Card"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"}],
+    actions_vi:["Mở AI Memory/Sở thích/Gia đình/Doanh nghiệp/Thông báo/Cài đặt"],actions_en:["Open AI Memory/Preferences/Family/Business/Notifications/Settings"],
+    nav_vi:["→ AI Memory","→ Preferences","→ Family","→ Business","→ Notifications","→ Settings"],nav_en:["→ AI Memory","→ Preferences","→ Family","→ Business","→ Notifications","→ Settings"],
+    api:["GET /auth/me"],authz:"",responsive:"",notes:[]},
+  aiMemory:{num:"CN04",route:"/toi/ai-memory",chrome:"stack",name_vi:"AI Memory",name_en:"AI Memory",
+    purpose_vi:"CHỌNAI ghi nhớ sở thích, sản phẩm quan tâm, ngân sách, gia đình, doanh nghiệp để cá nhân hoá — người dùng luôn kiểm soát (xem/sửa/xoá).",
+    purpose_en:"CHỌNAI remembers preferences, products of interest, budget, family, business for personalization — user always in control (view/edit/delete).",
+    components:["Card","Chip","Switch"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"privacy",vi:"Quyền dữ liệu",en:"Data rights"}],
+    actions_vi:["Xem theo danh mục (Shopping/Gia đình/Business)","Sửa thói quen","Xem/sửa/xoá dữ liệu"],actions_en:["View by category (Shopping/Family/Business)","Edit habits","View/edit/delete data"],
+    nav_vi:["← Tôi"],nav_en:["← Tôi"],api:["GET /ai-memory (nguồn: CHONAI_SOURCE_PACK 05_PROFILE_AI_MEMORY.png)"],
+    authz:"Chỉ chủ sở hữu dữ liệu mới xem/sửa/xoá được AI Memory của mình.",responsive:"",notes:[]},
+  preferences:{num:"CN05",route:"/toi/preferences",chrome:"stack",name_vi:"Sở thích & thói quen",name_en:"Preferences & habits",
+    purpose_vi:"Sở thích, thói quen mua sắm, kênh mua sắm ưa thích.",purpose_en:"Interests, shopping habits, preferred channels.",
+    components:["Chip","Input"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"}],
+    actions_vi:["Sửa sở thích","Sửa thói quen mua sắm"],actions_en:["Edit interests","Edit shopping habits"],
+    nav_vi:["← AI Memory"],nav_en:["← AI Memory"],api:["PATCH /ai-memory/preferences (nguồn: CHONAI_SOURCE_PACK)"],authz:"",responsive:"",notes:[]},
+  business:{num:"CN06",route:"/toi/business",chrome:"stack",name_vi:"AI Doanh nghiệp",name_en:"AI Business",
+    purpose_vi:"Trợ lý AI tư vấn giải pháp doanh nghiệp — đề xuất và so sánh giải pháp phù hợp.",purpose_en:"AI business advisor — recommends and compares fitting solutions.",
+    components:["AIMessage","ComparisonTable","Card"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"AI đang tìm",en:"AI searching"},{k:"empty",vi:"Chưa có nhu cầu",en:"No needs yet"}],
+    actions_vi:["Nhập nhu cầu doanh nghiệp","Xem đề xuất","So sánh giải pháp","Nhận tư vấn miễn phí"],actions_en:["Enter business needs","View recommendation","Compare solutions","Get free consultation"],
+    nav_vi:["→ Business Lead Form"],nav_en:["→ Business Lead Form"],api:["POST /business/advisor/query (nguồn: CHONAI_SOURCE_PACK)"],authz:"",responsive:"",notes:[]},
+  businessLead:{num:"CN07",route:"/toi/business/lead",chrome:"sheet",name_vi:"Nhận tư vấn miễn phí",name_en:"Get Free Consultation",
+    purpose_vi:"Form thu thập yêu cầu tư vấn doanh nghiệp — 7 trường theo LeadForm đã được duyệt (Product Decision, xem CHONAI_SOURCE_CONFLICT_DECISIONS.md).",purpose_en:"Business consultation lead-capture form — 7-field LeadForm per approved Product Decision (see CHONAI_SOURCE_CONFLICT_DECISIONS.md).he approved LeadForm fields.",
+    components:["LeadForm","Input","Checkbox","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang gửi",en:"Submitting"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Nhập họ tên/SĐT/tên doanh nghiệp","Chọn nhu cầu","Gửi yêu cầu"],actions_en:["Enter name/phone/company","Select needs","Submit"],
+    nav_vi:["← AI Doanh nghiệp"],nav_en:["← AI Business"],api:["POST /business/leads (nguồn: CHONAI_SOURCE_PACK — trường: họ tên, SĐT, tên doanh nghiệp, nhu cầu)"],authz:"",responsive:"",notes:[]},
+  productList:{num:"CN08",route:"/shopping/search",chrome:"stack",name_vi:"Danh sách sản phẩm (Shopping)",name_en:"Product List (Shopping)",
+    purpose_vi:"AI Shopping — tìm kiếm, lọc, danh sách sản phẩm với Deal Score. Khác với Family Shopping List.",purpose_en:"AI Shopping — search, filter, product list with Deal Score. Distinct from the Family Shopping List.",
+    components:["ProductCard","DealScoreBadge","SearchInput","Chip"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Không có sản phẩm",en:"No products"},{k:"noNetwork",vi:"Mất kết nối",en:"No network"}],
+    actions_vi:["Tìm kiếm bằng AI","Lọc theo giá/thương hiệu","Nhấp sản phẩm"],actions_en:["AI search","Filter by price/brand","Tap a product"],
+    nav_vi:["→ Product Detail"],nav_en:["→ Product Detail"],api:["GET /shopping/products?query= (nguồn: CHONAI_SOURCE_PACK 04_AI_SHOPPING.png)"],authz:"",responsive:"",notes:[]},
+  productDetail:{num:"CN09",route:"/shopping/products/[id]",chrome:"stack",name_vi:"Chi tiết sản phẩm",name_en:"Product Detail",
+    purpose_vi:"Chi tiết sản phẩm, Deal Score, đánh giá AI, kết luận, theo dõi giá. Có link tới Lịch sử giá và So sánh sản phẩm.",purpose_en:"Product detail, Deal Score, AI review, verdict, price tracking. Links to Price History and Compare Products.",
+    components:["ProductCard","DealScoreBadge","Button"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"error",vi:"Lỗi",en:"Error"}],
+    actions_vi:["Xem đánh giá AI","Theo dõi giá (→ Price Alert)","So sánh sản phẩm","Mua ngay (qua đối tác)"],actions_en:["View AI review","Track price (→ Price Alert)","Compare products","Buy now (via partner)"],
+    nav_vi:["← Danh sách sản phẩm","→ Đặt cảnh báo giá (sheet)","→ So sánh sản phẩm","→ Deal Radar"],nav_en:["← Product List","→ Set Price Alert (sheet)","→ Compare Products","→ Deal Radar"],api:["GET /shopping/products/:id (nguồn: CHONAI_SOURCE_PACK)"],authz:"",responsive:"",notes:[]},
+  priceAlert:{num:"CN10",route:"/shopping/products/[id]/price-alert",chrome:"sheet",name_vi:"Đặt cảnh báo giá",name_en:"Set Price Alert",
+    purpose_vi:"Đặt giá mục tiêu và kênh nhận cảnh báo (app/email/SMS) cho một sản phẩm — nguồn: 04_AI_SHOPPING.png panel 'Theo dõi giá'.",purpose_en:"Set a target price and alert channel (app/email/SMS) for a product — source: 04_AI_SHOPPING.png 'Theo dõi giá' panel.",
+    components:["Input","Switch","Button"],
+    states:[{k:"success",vi:"Đang nhập",en:"Editing"},{k:"loading",vi:"Đang lưu",en:"Saving"}],
+    actions_vi:["Kéo thanh trượt giá mục tiêu","Chọn kênh nhận cảnh báo","Lưu"],actions_en:["Drag target-price slider","Pick alert channel","Save"],
+    nav_vi:["← Product Detail"],nav_en:["← Product Detail"],api:["POST /deal-radar/alerts (nguồn: CHONAI_SOURCE_PACK)"],authz:"",responsive:"",notes:[]},
+  productCompare:{num:"CN11",route:"/shopping/compare",chrome:"stack",name_vi:"So sánh sản phẩm",name_en:"Compare Products",
+    purpose_vi:"So sánh tối đa 3 sản phẩm theo tiêu chí, có nhận xét AI — nguồn: 04_AI_SHOPPING.png panel 'So sánh sản phẩm'.",purpose_en:"Compare up to 3 products by criteria, with an AI comment — source: 04_AI_SHOPPING.png 'So sánh sản phẩm' panel.",
+    components:["ComparisonTable"],
+    states:[{k:"success",vi:"Mặc định",en:"Default"},{k:"loading",vi:"Đang tải",en:"Loading"},{k:"empty",vi:"Chưa chọn sản phẩm",en:"No products picked"}],
+    actions_vi:["Thêm/xoá sản phẩm so sánh","Xem nhận xét AI"],actions_en:["Add/remove a product","Read the AI comment"],
+    nav_vi:["← Product Detail"],nav_en:["← Product Detail"],api:["GET /shopping/compare?ids= (nguồn: CHONAI_SOURCE_PACK)"],authz:"",responsive:"",notes:[]}
+});
+
+const SECTION_MAP = {
+  trangChu:"trangchu", ai:"ai", dealRadar:"deal",
+  home:"giadinh", calendar:"giadinh", createEvent:"giadinh", tasks:"giadinh", createTask:"giadinh", taskDetail:"giadinh",
+  checklists:"giadinh", createChecklist:"giadinh", checklistDetail:"giadinh", shopping:"giadinh", addShoppingItem:"giadinh",
+  family:"giadinh", inviteMember:"giadinh", familySettings:"giadinh",
+  toi:"toi", settings:"toi", profile:"toi", notifications:"toi", aiMemory:"toi", preferences:"toi", business:"toi", businessLead:"toi",
+  productList:"trangchu", productDetail:"trangchu", priceAlert:"trangchu", productCompare:"trangchu"
+};
+const NAV_STRUCTURE = [
+  { key:"auth", labelKey:"navAuth", items:["login","otp"] },
+  { key:"trangchu", labelKey:"navTrangChuGroup", items:["trangChu"] },
+  { key:"ai", labelKey:"navAIGroup", items:["ai"] },
+  { key:"deal", labelKey:"navDealGroup", items:["dealRadar"] },
+  { key:"giadinh", labelKey:"navGiaDinhGroup", items:["home","calendar","tasks","checklists","shopping","family"] },
+  { key:"toi", labelKey:"navToiGroup", items:["toi","profile","aiMemory","preferences","notifications","business","businessLead","settings"] },
+  { key:"shoppingModule", labelKey:"navShoppingModule", items:["productList","productDetail","priceAlert","productCompare"] },
+  { key:"nested", labelKey:"navNested", items:["taskDetail","checklistDetail"] },
+  { key:"sheets", labelKey:"navSheets", items:["createTask","createEvent","createChecklist","addShoppingItem","inviteMember","familySettings"] }
+];
+
+class Component extends DCLogic {
+  state = { lang: 'vi', selected: 'home', stateView: 'success', familyRole: 'owner' };
+
+  select(id) { this.setState({ selected: id, stateView: 'success' }); }
+  setRoleOwner() { this.setState({ familyRole: 'owner' }); }
+  setRoleAdmin() { this.setState({ familyRole: 'admin' }); }
+  setRoleMember() { this.setState({ familyRole: 'member' }); }
+
+  renderVals() {
+    const isVi = this.state.lang === 'vi';
+    const sel = this.state.selected;
+    const sv = this.state.stateView;
+    const scr = SCREENS[sel];
+
+    const t = isVi ? {
+      subtitle:"Mobile Screens · CHỌNAI (AI Shopping · Family · Business · Deal Radar)", backToLib:"← Component Library", openIssues:"⚠ Open Issues",
+      navAuth:"Xác thực", navMain:"Điều hướng chính", navNested:"Màn hình lồng", navSheets:"Bottom sheet",
+      navTrangChuGroup:"Trang chủ", navAIGroup:"AI", navDealGroup:"Deal", navGiaDinhGroup:"Gia đình", navToiGroup:"Tôi", navShoppingModule:"Shopping (qua AI/Trang chủ)",
+      navTrangChu:"Trang chủ", navDeal:"Deal", navGiaDinh:"Gia đình", navToi:"Tôi", navToiGroup2:"Doanh nghiệp",
+      cnHomeSearchPh:"Bạn cần gì hôm nay?", cnDealForYou:"Deal dành cho bạn", cnFamilyReminder:"Minh có trận bóng thứ 7 tuần này", cnFamilyReminderTime:"Thứ 7 · 16:00",
+      cnBizReminder:"Chữ ký số sắp hết hạn", cnBizReminderTime:"Còn 15 ngày",
+      cnDealActive:"Đang có deal", cnDealWatching:"Đang theo dõi", cnTargetPrice:"Giá mục tiêu", cnAiPickForMe:"AI chọn giúp tôi", cnDealEmpty:"Chưa theo dõi sản phẩm nào",
+      cnAiUnderstands:"CHỌNAI đang hiểu bạn", cnAiUnderstandsDesc:"Dựa trên hành vi và thông tin bạn chia sẻ.", cnPrefHabits:"Sở thích & thói quen", cnProductsOfInterest:"Sản phẩm bạn quan tâm",
+      cnDataRights:"Quyền dữ liệu & quyền riêng tư", cnPersonalizationToggle:"Cá nhân hoá gợi ý", cnPurchaseHistoryToggle:"Ghi nhớ lịch sử mua sắm", cnDeleteAllData:"Xoá toàn bộ dữ liệu",
+      cnBizIntro:"Tôi có thể giúp gì cho doanh nghiệp của bạn?", cnVerdict:"Kết luận của CHỌNAI: sản phẩm này phù hợp nhất với nhu cầu và ngân sách của bạn.",
+      cnComparePr:"So sánh sản phẩm", cnTrackPrice:"Theo dõi giá", cnBuyNow:"Mua ngay", cnPriceAlertTitle:"Đặt cảnh báo giá", cnAlertChannel:"Kênh nhận cảnh báo", cnChannelApp:"App", cnSaveBtn:"Lưu", cnPriceLbl:"Giá", cnRatingLbl:"Đánh giá",
+      cnPriceHistory:"Lịch sử giá (6 tháng)", cnPh6moAgo:"6 tháng trước", cnPhToday:"Hôm nay",
+      cnaut1: "Sở thích & thói quen",
+      cnaut2: "Doanh nghiệp",
+      cnaut3: "Thông báo",
+      cnaut4: "Cài đặt",
+      cnaut5: "mục",
+      cnaut6: "thành viên",
+      cnaut7: "công ty",
+      cnaut8: "Công nghệ",
+      cnaut9: "Du lịch",
+      cnaut10: "Ngân sách phổ biến",
+      cnaut11: "triệu",
+      cnaut12: "Kênh mua sắm ưa thích",
+      cnaut13: "Nhận tư vấn",
+      cnaut14: "So sánh",
+      cnaut15: "Bạn cần giải pháp gì?",
+      cnaut16: "Nhận tư vấn miễn phí",
+      cnLfEmail: "Email", cnLfSize: "Số lượng nhân sự", cnLfBudget: "Ngân sách dự kiến",
+      cnaut17: "Họ và tên",
+      cnaut18: "Số điện thoại",
+      cnaut19: "Tên doanh nghiệp",
+      cnaut20: "Nhu cầu",
+      cnaut21: "Kế toán",
+      cnaut22: "Hoá đơn điện tử",
+      cnaut23: "Chữ ký số",
+      cnaut24: "Đang gửi…",
+      cnaut25: "Gửi yêu cầu",
+      cnaut26: "Sản phẩm",
+      cnaut27: "Không có sản phẩm",
+      cnaut28: "Chi tiết sản phẩm",
+      cnaut29: "Theo dõi giá",
+      cnaut30: "Mua ngay",
+      route:"Route", purpose:"Mục đích", components:"Component sử dụng", states:"Trạng thái", actions:"Hành động người dùng",
+      navigation:"Điều hướng", api:"API/Domain", notes:"Ghi chú mở (OPEN_ISSUES.md)",
+      inputPlaceholder:"Nhập tiêu đề công việc", searchPlaceholder:"Tìm kiếm",
+      taskTitle:"Mua sữa", taskDue:"Ngày mai · 18:00", eventTitle:"Họp gia đình", eventTime:"19:00 – 20:00",
+      loadingLabel:"Đang tải…", retry:"Thử lại", offlineTitle:"Không có kết nối", offlineDesc:"Kiểm tra mạng và thử lại.",
+      forbiddenTitle:"Không có quyền", forbiddenDesc:"Bạn không có quyền thực hiện hành động này.",
+      phoneLabel:"Số điện thoại hoặc email", phonePlaceholder:"vd. minh@giadinh.vn", phoneError:"Số điện thoại hoặc email không hợp lệ", sendCode:"Gửi mã xác thực", sending:"Đang gửi…",
+      otpTitle:"Nhập mã xác thực", otpSubtitle:"Mã đã gửi tới +84 90 xxx xx88", otpError:"Mã không đúng, vui lòng thử lại", verifying:"Đang xác minh…", verify:"Xác nhận", resend:"Gửi lại mã",
+      homeTitle:"Trang chủ", todaySection:"Hôm nay", eventsSection:"Sự kiện", homeEmptyTitle:"Không có việc nào hôm nay", homeEmptyDesc:"Tận hưởng ngày rảnh rỗi!", homeErrorTitle:"Không thể tải dữ liệu",
+      aiSuggestionHint:"Bạn có muốn nhắc Minh mua sữa không?",
+      navCalendar:"Lịch", navTasks:"Công việc", navMore:"Thêm", dateMonthShort:"Tháng 8",
+      taskFilterAll:"Tất cả", taskFilterTodo:"Cần làm", taskFilterInProgress:"Đang làm", taskOverdueTitle:"Đón Bin ở trường", overdueLabel:"Quá hạn", taskDoneTitle:"Đóng học phí", tasksEmptyTitle:"Chưa có công việc",
+      calWeek:"Tuần", calMonth:"Tháng", calEvent2Title:"Khám nha khoa - Bin", calEmptyTitle:"Không có sự kiện",
+      aiTitle:"Trợ lý AI", aiReplyDone:'Đã tạo công việc "Mua sữa" cho Minh.', aiProposedIntro:"Tôi sẽ tạo:", aiEditBtn:"Chỉnh sửa", aiConfirmBtn:"Xác nhận", aiErrorMsg:"Không thể xử lý yêu cầu. Thử lại?", aiComposePlaceholder:"Nhắn cho trợ lý…",
+      aiUserMsg:"Nhắc Minh mua sữa ngày mai lúc 6 giờ.", shoppingItem:"Sữa tươi · 2 hộp",
+      auto1: "Chi tiết công việc",
+      auto2: "Hạn",
+      auto3: "Ưu tiên",
+      auto4: "Cao",
+      auto5: "Hoàn thành",
+      auto6: "Sửa",
+      auto7: "Xoá",
+      auto8: "Checklist",
+      auto9: "Đóng gói đi biển",
+      auto10: "mục",
+      auto11: "Chưa có checklist",
+      auto12: "Kem chống nắng",
+      auto13: "Đồ bơi",
+      auto14: "Khăn tắm",
+      auto15: "Chưa có mục nào",
+      auto16: "Thêm mục…",
+      auto17: "Mua sắm",
+      auto18: "Cần mua",
+      auto19: "Trứng gà · 1 chục",
+      auto20: "Đã mua",
+      auto21: "Bánh mì",
+      auto22: "Danh sách trống",
+      auto23: "Thông báo",
+      auto24: "Đọc tất cả",
+      auto25: "Nhắc việc",
+      auto26: "Linh đã hoàn thành \"Đón Bin\"",
+      auto27: "2 giờ trước",
+      auto28: "Không có thông báo",
+      auto29: "Gia đình",
+      auto30: "Phụ huynh",
+      auto31: "Thành viên",
+      auto32: "+ Mời thành viên",
+      auto33: "Cài đặt",
+      auto34: "Xem hồ sơ",
+      auto35: "Thông báo đẩy",
+      auto36: "Ngôn ngữ",
+      auto37: "Tiếng Việt",
+      auto38: "Giao diện",
+      auto39: "Hệ thống",
+      auto40: "AI & Quyền riêng tư",
+      auto41: "Đăng xuất",
+      auto42: "Hồ sơ",
+      auto43: "Tên",
+      auto44: "Số điện thoại",
+      auto45: "Lưu",
+      auto46: "Tạo công việc",
+      auto47: "Thấp",
+      auto48: "Bình thường",
+      auto49: "Khẩn",
+      auto50: "Không thể lưu, thử lại",
+      auto51: "Đang lưu…",
+      auto52: "Tạo sự kiện",
+      auto53: "Thêm mục mua sắm",
+      auto54: "Tên sản phẩm",
+      auto55: "Số lượng",
+      auto56: "Mời thành viên",
+      auto57: "Email hoặc số điện thoại",
+      auto58: "Đang gửi…",
+      auto59: "Gửi lời mời",
+      auto60: "Sao chép liên kết",
+      startTaskBtn:"Bắt đầu", cancelTaskBtn:"Huỷ", cancelConfirmNote:"(yêu cầu xác nhận)",
+      roleOwner:"Chủ gia đình (Owner)", roleAdmin:"Quản trị (Admin)", roleMember:"Thành viên (Member)",
+      permDeniedTitle:"Thông báo đang tắt", permDeniedDesc:"Bật thông báo trong Cài đặt hệ thống để không bỏ lỡ việc và sự kiện.", openSettingsBtn:"Mở Cài đặt",
+      createChecklistTitle:"Tạo Checklist", checklistNamePlaceholder:"Tên checklist", createBtn:"Tạo",
+      deleteEventLink:"Xoá sự kiện", inviteLinkPreview:"family-os.app/invite/AbC123", inviteLinkExpiry:"Hết hạn sau 7 ngày",
+      readOnlyNote:"Trạng thái này không thể chỉnh sửa.",
+      viewingAsLabel:"Xem với vai trò", familySettingsBtn:"Cài đặt gia đình", familySettingsTitle:"Cài đặt gia đình",
+      familyNameLabel:"Tên gia đình", familyNameValue:"Nhà Minh & Linh", dangerZoneTitle:"Vùng nguy hiểm", deleteFamilyBtn:"Xoá gia đình",
+      deleteConfirmTitle:"Xoá gia đình?", deleteConfirmDesc:"Hành động này không thể hoàn tác. Toàn bộ dữ liệu công việc, lịch, checklist và mua sắm của gia đình sẽ bị xoá vĩnh viễn.",
+      keepFamilyBtn:"Giữ lại", confirmDeleteBtn:"Xoá vĩnh viễn", removeBtn:"Xoá", changeRoleBtn:"Đổi vai trò"
+    } : {
+      subtitle:"Mobile Screens · CHỌNAI (AI Shopping · Family · Business · Deal Radar)", backToLib:"← Component Library", openIssues:"⚠ Open Issues",
+      navAuth:"Auth", navMain:"Main nav", navNested:"Nested", navSheets:"Bottom sheets",
+      navTrangChuGroup:"Home", navAIGroup:"AI", navDealGroup:"Deal", navGiaDinhGroup:"Family", navToiGroup:"Profile", navShoppingModule:"Shopping (via AI/Home)",
+      navTrangChu:"Trang chủ", navDeal:"Deal", navGiaDinh:"Gia đình", navToi:"Tôi", navToiGroup2:"Business",
+      cnHomeSearchPh:"What do you need today?", cnDealForYou:"Deals for you", cnFamilyReminder:"Minh has a football match this Saturday", cnFamilyReminderTime:"Saturday · 4:00 PM",
+      cnBizReminder:"Digital signature expiring soon", cnBizReminderTime:"15 days left",
+      cnDealActive:"Active deals", cnDealWatching:"Watching", cnTargetPrice:"Target price", cnAiPickForMe:"AI pick for me", cnDealEmpty:"No products tracked yet",
+      cnAiUnderstands:"CHỌNAI is learning about you", cnAiUnderstandsDesc:"Based on your behavior and shared info.", cnPrefHabits:"Preferences & habits", cnProductsOfInterest:"Products of interest",
+      cnDataRights:"Data rights & privacy", cnPersonalizationToggle:"Personalize suggestions", cnPurchaseHistoryToggle:"Remember purchase history", cnDeleteAllData:"Delete all data",
+      cnBizIntro:"How can I help your business?", cnVerdict:"CHỌNAI's verdict: this product best matches your needs and budget.",
+      cnComparePr:"Compare products", cnTrackPrice:"Track price", cnBuyNow:"Buy now", cnPriceAlertTitle:"Set Price Alert", cnAlertChannel:"Alert channel", cnChannelApp:"App", cnSaveBtn:"Save", cnPriceLbl:"Price", cnRatingLbl:"Rating",
+      cnPriceHistory:"Price history (6 months)", cnPh6moAgo:"6 months ago", cnPhToday:"Today",
+      cnaut1: "Preferences & habits",
+      cnaut2: "Business",
+      cnaut3: "Notifications",
+      cnaut4: "Settings",
+      cnaut5: "items",
+      cnaut6: "members",
+      cnaut7: "company",
+      cnaut8: "Tech",
+      cnaut9: "Travel",
+      cnaut10: "Typical budget",
+      cnaut11: "M VND",
+      cnaut12: "Preferred channels",
+      cnaut13: "Get consultation",
+      cnaut14: "Compare",
+      cnaut15: "What solution do you need?",
+      cnaut16: "Get Free Consultation",
+      cnLfEmail: "Email", cnLfSize: "Company size", cnLfBudget: "Expected budget",
+      cnaut17: "Full name",
+      cnaut18: "Phone number",
+      cnaut19: "Company name",
+      cnaut20: "Needs",
+      cnaut21: "Accounting",
+      cnaut22: "e-Invoice",
+      cnaut23: "Digital signature",
+      cnaut24: "Submitting…",
+      cnaut25: "Submit",
+      cnaut26: "Products",
+      cnaut27: "No products",
+      cnaut28: "Product Detail",
+      cnaut29: "Track price",
+      cnaut30: "Buy now",
+      route:"Route", purpose:"Purpose", components:"Components used", states:"States", actions:"User actions",
+      navigation:"Navigation", api:"API/Domain", notes:"Open notes (OPEN_ISSUES.md)",
+      inputPlaceholder:"Enter task title", searchPlaceholder:"Search",
+      taskTitle:"Buy milk", taskDue:"Tomorrow · 6:00 PM", eventTitle:"Family meeting", eventTime:"7:00 – 8:00 PM",
+      loadingLabel:"Loading…", retry:"Retry", offlineTitle:"No connection", offlineDesc:"Check your connection and try again.",
+      forbiddenTitle:"Permission denied", forbiddenDesc:"You don't have permission to do this.",
+      phoneLabel:"Phone or email", phonePlaceholder:"e.g. minh@family.com", phoneError:"Invalid phone or email", sendCode:"Send verification code", sending:"Sending…",
+      otpTitle:"Enter verification code", otpSubtitle:"Code sent to +1 555-xxx-xx88", otpError:"Incorrect code, please try again", verifying:"Verifying…", verify:"Verify", resend:"Resend code",
+      homeTitle:"Home", todaySection:"Today", eventsSection:"Events", homeEmptyTitle:"Nothing due today", homeEmptyDesc:"Enjoy the free day!", homeErrorTitle:"Couldn't load data",
+      aiSuggestionHint:"Want me to remind Minh to buy milk?",
+      navCalendar:"Calendar", navTasks:"Tasks", navMore:"More", dateMonthShort:"August",
+      taskFilterAll:"All", taskFilterTodo:"Todo", taskFilterInProgress:"In progress", taskOverdueTitle:"Pick up Bin from school", overdueLabel:"Overdue", taskDoneTitle:"Pay school fee", tasksEmptyTitle:"No tasks yet",
+      calWeek:"Week", calMonth:"Month", calEvent2Title:"Bin's dentist appointment", calEmptyTitle:"No events",
+      aiTitle:"AI Assistant", aiReplyDone:'Created the "Buy milk" task for Minh.', aiProposedIntro:"I'll create:", aiEditBtn:"Edit", aiConfirmBtn:"Confirm", aiErrorMsg:"Couldn't process that. Try again?", aiComposePlaceholder:"Message the assistant…",
+      aiUserMsg:"Remind Minh to buy milk tomorrow at 6pm.", shoppingItem:"Fresh milk · 2 cartons",
+      auto1: "Task Detail",
+      auto2: "Due",
+      auto3: "Priority",
+      auto4: "High",
+      auto5: "Complete",
+      auto6: "Edit",
+      auto7: "Delete",
+      auto8: "Checklists",
+      auto9: "Pack for the beach",
+      auto10: "items",
+      auto11: "No checklists yet",
+      auto12: "Sunscreen",
+      auto13: "Swimsuits",
+      auto14: "Towels",
+      auto15: "No items yet",
+      auto16: "Add item…",
+      auto17: "Shopping",
+      auto18: "Needed",
+      auto19: "Eggs · 1 dozen",
+      auto20: "Purchased",
+      auto21: "Bread",
+      auto22: "List is empty",
+      auto23: "Notifications",
+      auto24: "Mark all read",
+      auto25: "Task reminder",
+      auto26: "Linh completed \"Pick up Bin\"",
+      auto27: "2 hours ago",
+      auto28: "No notifications",
+      auto29: "Family",
+      auto30: "Parent",
+      auto31: "Member",
+      auto32: "+ Invite member",
+      auto33: "Settings",
+      auto34: "View profile",
+      auto35: "Push notifications",
+      auto36: "Language",
+      auto37: "English",
+      auto38: "Appearance",
+      auto39: "System",
+      auto40: "AI & Privacy",
+      auto41: "Log out",
+      auto42: "Profile",
+      auto43: "Name",
+      auto44: "Phone",
+      auto45: "Save",
+      auto46: "Create Task",
+      auto47: "Low",
+      auto48: "Normal",
+      auto49: "Urgent",
+      auto50: "Couldn’t save, try again",
+      auto51: "Saving…",
+      auto52: "Create Event",
+      auto53: "Add Shopping Item",
+      auto54: "Item name",
+      auto55: "Quantity",
+      auto56: "Invite Member",
+      auto57: "Email or phone",
+      auto58: "Sending…",
+      auto59: "Send invite",
+      auto60: "Copy link",
+      startTaskBtn:"Start", cancelTaskBtn:"Cancel", cancelConfirmNote:"(requires confirmation)",
+      roleOwner:"Owner", roleAdmin:"Admin", roleMember:"Member",
+      permDeniedTitle:"Notifications are disabled", permDeniedDesc:"Turn on notifications in OS Settings so you don't miss tasks and events.", openSettingsBtn:"Open Settings",
+      createChecklistTitle:"Create Checklist", checklistNamePlaceholder:"Checklist name", createBtn:"Create",
+      deleteEventLink:"Delete event", inviteLinkPreview:"family-os.app/invite/AbC123", inviteLinkExpiry:"Expires in 7 days",
+      readOnlyNote:"This status can't be edited.",
+      viewingAsLabel:"Viewing as", familySettingsBtn:"Family Settings", familySettingsTitle:"Family Settings",
+      familyNameLabel:"Family name", familyNameValue:"The Minh & Linh Family", dangerZoneTitle:"Danger zone", deleteFamilyBtn:"Delete family",
+      deleteConfirmTitle:"Delete this family?", deleteConfirmDesc:"This can't be undone. All family tasks, calendar, checklists, and shopping data will be permanently deleted.",
+      keepFamilyBtn:"Keep family", confirmDeleteBtn:"Delete permanently", removeBtn:"Remove", changeRoleBtn:"Change role"
+    };
+
+    const navGroups = NAV_STRUCTURE.map(g => ({
+      label: t[g.labelKey],
+      items: g.items.map(id => {
+        const s = SCREENS[id];
+        const active = id === sel;
+        return {
+          num: s.num, label: isVi ? s.name_vi : s.name_en,
+          bg: active ? '#EFEBFC' : 'transparent', color: active ? '#6C5CE7' : '#171717',
+          numColor: active ? '#6C5CE7' : '#8A8F98',
+          onSelect: () => this.select(id)
+        };
+      })
+    }));
+
+    const stateLabels = { success:isVi?'Thành công':'Success', loading:isVi?'Đang tải':'Loading', empty:isVi?'Trống':'Empty', error:isVi?'Lỗi':'Error', offline:isVi?'Mất mạng':'Offline', forbidden:isVi?'Không có quyền':'Denied', proposed:isVi?'Đề xuất':'Proposed', editing:isVi?'Nhập liệu':'Editing' };
+    const stateOptions = (scr.states || []).map(s => ({
+      label: s.k === 'success' && scr.states.some(x=>x.k==='proposed') ? (isVi?'Hội thoại':'Conversation') : (isVi ? s.vi : s.en),
+      bg: sv === s.k ? '#171717' : '#FFFFFF', color: sv === s.k ? '#FFFFFF' : '#171717',
+      onSelect: () => this.setState({ stateView: s.k })
+    }));
+
+    const cornerStyle = this.props.cornerStyle ?? 'rounded';
+    const density = this.props.density ?? 'comfortable';
+    const navStyle = this.props.navStyle ?? 'tabs';
+    const sharp = cornerStyle === 'sharp';
+    const compact = density === 'compact';
+    const floatingNav = navStyle === 'floating';
+    const cssVars = [
+      `--r-lg:${sharp ? 6 : 20}px`, `--r-md:${sharp ? 4 : 12}px`, `--r-sm:${sharp ? 3 : 8}px`, `--r-sheet:${sharp ? 6 : 20}px`,
+      `--row-lg:${compact ? 56 : 72}px`, `--row-md:${compact ? 44 : 56}px`, `--row-sm:${compact ? 52 : 64}px`,
+      `--nav-margin:${floatingNav ? '0 16px 16px' : '0'}`, `--nav-radius:${floatingNav ? '28px' : '0px'}`,
+      `--nav-border-top:${floatingNav ? 'none' : '1px solid #E5E7EB'}`, `--nav-shadow:${floatingNav ? '0 10px 30px rgba(23,23,23,0.18)' : 'none'}`
+    ].join(';');
+    const st = Object.assign(Object.fromEntries(['success','loading','empty','error','offline','forbidden','proposed','editing','statusTodo','statusInProgress','statusCompleted','statusCancelled','permissionDenied','confirmDelete'].map(k => [k, sv === k])), { notLoading: sv !== 'loading', notConfirmDelete: sv !== 'confirmDelete' });
+    return {
+      isVi, t, sel, sv, scr, st,
+      navGroups, stateOptions,
+      viBg: isVi ? '#FFFFFF' : 'transparent', viColor: isVi ? '#171717' : '#8A8F98',
+      enBg: !isVi ? '#FFFFFF' : 'transparent', enColor: !isVi ? '#171717' : '#8A8F98',
+      setLangVi: () => this.setState({ lang: 'vi' }),
+      setLangEn: () => this.setState({ lang: 'en' }),
+      goToCreateChecklist: () => this.select('createChecklist'),
+      goToAiMemory: () => this.select('aiMemory'), goToPreferences: () => this.select('preferences'),
+      goToFamily: () => this.select('family'), goToBusiness: () => this.select('business'),
+      goToNotifications: () => this.select('notifications'), goToSettings: () => this.select('settings'),
+      goToBusinessLead: () => this.select('businessLead'), goToProductDetail: () => this.select('productDetail'),
+      goToPriceAlert: () => this.select('priceAlert'), goToProductCompare: () => this.select('productCompare'),
+      goToFamilySettings: () => this.select('familySettings'),
+      askConfirmDelete: () => this.setState({ stateView: 'confirmDelete' }),
+      setRoleOwner: () => this.setRoleOwner(), setRoleAdmin: () => this.setRoleAdmin(), setRoleMember: () => this.setRoleMember(),
+      canInvite: this.state.familyRole === 'owner' || this.state.familyRole === 'admin',
+      canManageAdmin: this.state.familyRole === 'owner',
+      canManageMember: this.state.familyRole === 'owner' || this.state.familyRole === 'admin',
+      canFamilySettings: this.state.familyRole === 'owner',
+      roleBg: { owner: this.state.familyRole==='owner'?'#FFFFFF':'transparent', admin: this.state.familyRole==='admin'?'#FFFFFF':'transparent', member: this.state.familyRole==='member'?'#FFFFFF':'transparent' },
+      roleColor: { owner: this.state.familyRole==='owner'?'#171717':'#8A8F98', admin: this.state.familyRole==='admin'?'#171717':'#8A8F98', member: this.state.familyRole==='member'?'#171717':'#8A8F98' },
+      screenName: isVi ? scr.name_vi : scr.name_en,
+      screenPurpose: isVi ? scr.purpose_vi : scr.purpose_en,
+      screenActions: isVi ? scr.actions_vi : scr.actions_en,
+      screenNav: isVi ? scr.nav_vi : scr.nav_en,
+      is: Object.fromEntries(Object.keys(SCREENS).map(id => [id, id === sel])),
+      cssVars,
+      otpDigits: ['4','2','','','',''],
+      three: [1,2,3],
+      moreItems: [
+        { icon:'✓', label: isVi?'Checklist':'Checklists' },
+        { icon:'#', label: isVi?'Mua sắm':'Shopping' },
+        { icon:'!', label: isVi?'Thông báo':'Notifications' },
+        { icon:'F', label: isVi?'Gia đình':'Family' },
+        { icon:'*', label: isVi?'Cài đặt':'Settings' }
+      ],
+      weekDays: (isVi ? ['T2','T3','T4','T5','T6','T7','CN'] : ['Mo','Tu','We','Th','Fr','Sa','Su']).map((d,i) => { const n = 10+i; const on = n===12; return { d, n, bg: on?'#6C5CE7':'transparent', color: on?'#FFFFFF':'#171717' }; }),
+      navColor: Object.fromEntries(['trangchu','ai','deal','giadinh','toi'].map(k => [k, SECTION_MAP[sel] === k ? '#6C5CE7' : '#8A8F98']))
+    };
+  }
+}
+
+</script>
+</body>
+</html>
