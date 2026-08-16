@@ -1,0 +1,19 @@
+{
+  "name": "chonai",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/admin",
+    "packages/design-tokens",
+    "packages/shared-types"
+  ],
+  "scripts": {
+    "build:tokens": "npm run build --workspace=packages/design-tokens",
+    "dev:api": "npm run start:dev --workspace=apps/api",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:admin": "npm run dev --workspace=apps/admin",
+    "test:api": "npm run test --workspace=apps/api",
+    "lint:api": "npm run lint --workspace=apps/api"
+  }
+}

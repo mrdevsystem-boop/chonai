@@ -1,0 +1,47 @@
+"use client";
+import { useEffect, useState } from "react";
+import { adminApiFetch } from "../../lib/api";
+import { Card, ErrorState, Skeleton } from "../../components/ui";
+import { NavShell } from "../../components/NavShell";
+
+interface Summary {
+  userCount: number;
+  familyCount: number;
+  taskCount: number;
+}
+
+/** Screen: dashboard — GET /admin/dashboard/summary. PLATFORM_VIEWER+. */
+export default function DashboardPage() {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    adminApiFetch<Summary>("/admin/dashboard/summary")
+      .then(setSummary)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+  }, []);
+
+  return (
+    <NavShell>
+      <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Dashboard</h1>
+      {!summary && !error && <Skeleton />}
+      {error && <ErrorState message={error} />}
+      {summary && (
+        <div style={{ display: "flex", gap: "var(--spacing-16)", padding: "var(--spacing-16)" }}>
+          <Card>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{summary.userCount}</div>
+            <div>Users</div>
+          </Card>
+          <Card>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{summary.familyCount}</div>
+            <div>Families</div>
+          </Card>
+          <Card>
+            <div style={{ fontSize: 28, fontWeight: 700 }}>{summary.taskCount}</div>
+            <div>Tasks</div>
+          </Card>
+        </div>
+      )}
+    </NavShell>
+  );
+}

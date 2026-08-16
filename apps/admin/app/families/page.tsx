@@ -1,0 +1,53 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { adminApiFetch } from "../../lib/api";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { NavShell } from "../../components/NavShell";
+
+interface FamilyRow {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+/** Screen: families — GET /admin/families. Read-only (C16). */
+export default function FamiliesPage() {
+  const [families, setFamilies] = useState<FamilyRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    adminApiFetch<FamilyRow[]>("/admin/families")
+      .then(setFamilies)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+  }, []);
+
+  return (
+    <NavShell>
+      <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Families</h1>
+      {!families && !error && <Skeleton />}
+      {error && <ErrorState message={error} />}
+      {families && families.length === 0 && <EmptyState message="No families." />}
+      {families && families.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {families.map((f) => (
+              <tr key={f.id}>
+                <td>
+                  <Link href={`/families/${f.id}`}>{f.name}</Link>
+                </td>
+                <td>{new Date(f.createdAt).toLocaleDateString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </NavShell>
+  );
+}

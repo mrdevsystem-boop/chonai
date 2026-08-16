@@ -1,0 +1,68 @@
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000/api/v1";
+
+interface ApiSuccess<T> {
+  data: T;
+  meta: { requestId: string };
+}
+interface ApiError {
+  error: { code: string; message: string; requestId: string };
+}
+
+export class ApiClientError extends Error {
+  constructor(
+    public code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem("chonai_access_token");
+}
+
+/**
+ * Decodes (never verifies — the backend is the only authority, C13/C14) the
+ * access token's `sub` claim, purely so the UI can hide actions a role
+ * cannot take. The backend independently re-checks every mutating call
+ * regardless of what this returns.
+ */
+export function getCurrentUserId(): string | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setTokens(accessToken: string, refreshToken: string) {
+  window.localStorage.setItem("chonai_access_token", accessToken);
+  window.localStorage.setItem("chonai_refresh_token", refreshToken);
+}
+
+export function clearTokens() {
+  window.localStorage.removeItem("chonai_access_token");
+  window.localStorage.removeItem("chonai_refresh_token");
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  const body = (await res.json()) as ApiSuccess<T> | ApiError;
+  if (!res.ok || "error" in body) {
+    const err = body as ApiError;
+    throw new ApiClientError(err.error?.code ?? "UNKNOWN", err.error?.message ?? "Request failed");
+  }
+  return (body as ApiSuccess<T>).data;
+}
