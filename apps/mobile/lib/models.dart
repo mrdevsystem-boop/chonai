@@ -37,6 +37,56 @@ class Task {
       );
 }
 
+class CalendarEvent {
+  final String id;
+  final String title;
+  final String startAt;
+  final String? endAt;
+  final List<String> attendeeIds;
+  CalendarEvent({required this.id, required this.title, required this.startAt, required this.endAt, this.attendeeIds = const []});
+  factory CalendarEvent.fromJson(Map<String, dynamic> j) => CalendarEvent(
+        id: j['id'],
+        title: j['title'],
+        startAt: j['startAt'],
+        endAt: j['endAt'],
+        attendeeIds: (j['attendeeIds'] as List<dynamic>? ?? []).cast<String>(),
+      );
+}
+
+class Checklist {
+  final String id;
+  final String title;
+  Checklist({required this.id, required this.title});
+  factory Checklist.fromJson(Map<String, dynamic> j) => Checklist(id: j['id'], title: j['title']);
+}
+
+class ChecklistItem {
+  final String id;
+  final String label;
+  final int position;
+  final String? completedAt;
+  ChecklistItem({required this.id, required this.label, required this.position, required this.completedAt});
+  factory ChecklistItem.fromJson(Map<String, dynamic> j) =>
+      ChecklistItem(id: j['id'], label: j['label'], position: j['position'], completedAt: j['completedAt']);
+}
+
+class ShoppingList {
+  final String id;
+  final String name;
+  ShoppingList({required this.id, required this.name});
+  factory ShoppingList.fromJson(Map<String, dynamic> j) => ShoppingList(id: j['id'], name: j['name']);
+}
+
+class ShoppingItem {
+  final String id;
+  final String name;
+  final String? quantity;
+  final String status;
+  ShoppingItem({required this.id, required this.name, required this.quantity, required this.status});
+  factory ShoppingItem.fromJson(Map<String, dynamic> j) =>
+      ShoppingItem(id: j['id'], name: j['name'], quantity: j['quantity'], status: j['status']);
+}
+
 class AppNotification {
   final String id;
   final String title;
@@ -51,4 +101,51 @@ class AppNotification {
         readAt: j['readAt'],
         createdAt: j['createdAt'],
       );
+}
+
+/// Slice 04 — AI Gateway models. `role` matches the AIMessage component's
+/// exact Variants (user/assistant); `status` matches DATABASE.md's approved
+/// AI action enum (PROPOSED/CONFIRMED/EXECUTING/COMPLETED/FAILED/CANCELLED).
+class AiMessage {
+  final String id;
+  final String role;
+  final String content;
+  final String createdAt;
+  AiMessage({required this.id, required this.role, required this.content, required this.createdAt});
+  factory AiMessage.fromJson(Map<String, dynamic> j) =>
+      AiMessage(id: j['id'], role: j['role'], content: j['content'], createdAt: j['createdAt']);
+}
+
+class AiAction {
+  final String id;
+  final String title;
+  final String? description;
+  final String actionType;
+  final String status;
+  final String? resultSummary;
+  final String? errorMessage;
+  AiAction({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.actionType,
+    required this.status,
+    required this.resultSummary,
+    required this.errorMessage,
+  });
+  factory AiAction.fromJson(Map<String, dynamic> j) => AiAction(
+        id: j['id'],
+        title: j['title'],
+        description: j['description'],
+        actionType: j['actionType'],
+        status: j['status'],
+        resultSummary: j['resultSummary'],
+        errorMessage: j['errorMessage'],
+      );
+}
+
+class AiSuggestion {
+  final String text;
+  AiSuggestion({required this.text});
+  factory AiSuggestion.fromJson(Map<String, dynamic> j) => AiSuggestion(text: j['text']);
 }

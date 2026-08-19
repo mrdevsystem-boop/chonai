@@ -1,43 +1,81 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
 import { clearTokens } from "../lib/api";
 
 /**
- * Slice 01 navigation only (Home, Tasks, Family, Notifications). The full
- * 5-tab shell (AI, Deal, cross-pillar Profile hub) is out of scope until
- * later slices per IMPLEMENTATION_PLAN.md §35 Slice 05 — not built here to
- * avoid presenting unbuilt pillars as if they existed.
+ * Slice 02 nav restructure: Calendar/Checklists/Shopping now nest under
+ * "Gia đình" alongside Tasks and Members, per the canonical IA
+ * (CHONAI_DESIGN_TO_CODE_PACKAGE.md §10: "Gia đình(tasks/calendar/checklists
+ * /shopping/family)") — not added as flat top-level tabs. Trang chủ/Thông
+ * báo/Đăng xuất remain top-level, unchanged from Slice 01.
  */
+const familyLinks = [
+  { href: "/tasks", label: "Nhiệm vụ" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/checklists", label: "Checklists" },
+  { href: "/shopping", label: "Shopping" },
+  { href: "/family", label: "Thành viên" },
+];
+
 export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; unreadCount?: number }) {
   const router = useRouter();
+  const pathname = usePathname();
 
   function logout() {
     clearTokens();
     router.push("/auth/login");
   }
 
+  const inFamilySection = familyLinks.some((l) => pathname?.startsWith(l.href));
+
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
       <nav
         style={{
-          width: 200,
+          width: 220,
           borderRight: "1px solid var(--color-border-default)",
           padding: "var(--spacing-16)",
           display: "flex",
           flexDirection: "column",
-          gap: "var(--spacing-12)",
+          gap: "var(--spacing-8)",
         }}
       >
-        <strong>CHỌNAI</strong>
-        <Link href="/home">Trang chủ</Link>
-        <Link href="/tasks">Nhiệm vụ</Link>
-        <Link href="/family">Gia đình</Link>
-        <Link href="/notifications">
+        <strong style={{ marginBottom: "var(--spacing-8)" }}>CHỌNAI</strong>
+        <Link href="/home" style={{ fontWeight: pathname === "/home" ? 700 : 400 }}>
+          Trang chủ
+        </Link>
+        <Link href="/ai" style={{ fontWeight: pathname === "/ai" ? 700 : 400 }}>
+          AI
+        </Link>
+
+        <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>
+          GIA ĐÌNH
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--spacing-8)",
+            paddingLeft: "var(--spacing-12)",
+            borderLeft: inFamilySection ? "2px solid var(--color-action-primary)" : "2px solid transparent",
+          }}
+        >
+          {familyLinks.map((l) => (
+            <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
+              {l.label}
+            </Link>
+          ))}
+        </div>
+
+        <Link href="/notifications" style={{ marginTop: "var(--spacing-12)", fontWeight: pathname === "/notifications" ? 700 : 400 }}>
           Thông báo{unreadCount > 0 ? ` (${unreadCount})` : ""}
         </Link>
-        <button onClick={logout} style={{ marginTop: "auto", textAlign: "left", background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer" }}>
+        <button
+          onClick={logout}
+          style={{ marginTop: "auto", textAlign: "left", background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer" }}
+        >
           Đăng xuất
         </button>
       </nav>

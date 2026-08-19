@@ -5,7 +5,22 @@ import { User } from "../database/entities/user.entity";
 import { Family } from "../database/entities/family.entity";
 import { FamilyMember } from "../database/entities/family-member.entity";
 import { Task } from "../database/entities/task.entity";
+import { CalendarEvent } from "../database/entities/calendar-event.entity";
+import { EventMember } from "../database/entities/event-member.entity";
+import { Checklist } from "../database/entities/checklist.entity";
+import { ChecklistItem } from "../database/entities/checklist-item.entity";
+import { ShoppingList } from "../database/entities/shopping-list.entity";
+import { ShoppingItem } from "../database/entities/shopping-item.entity";
+import { AuditLog } from "../database/entities/audit-log.entity";
+import { AiAction } from "../database/entities/ai-action.entity";
 import { AuditService } from "../audit/audit.service";
+
+export interface AuditLogListQuery {
+  action?: string;
+  resourceType?: string;
+  familyId?: string;
+  limit?: number;
+}
 
 export interface AdminRequestContext {
   adminUserId: string;
@@ -27,6 +42,14 @@ export class AdminService {
     @InjectRepository(Family) private readonly families: Repository<Family>,
     @InjectRepository(FamilyMember) private readonly members: Repository<FamilyMember>,
     @InjectRepository(Task) private readonly tasks: Repository<Task>,
+    @InjectRepository(CalendarEvent) private readonly calendarEvents: Repository<CalendarEvent>,
+    @InjectRepository(EventMember) private readonly eventMembers: Repository<EventMember>,
+    @InjectRepository(Checklist) private readonly checklists: Repository<Checklist>,
+    @InjectRepository(ChecklistItem) private readonly checklistItems: Repository<ChecklistItem>,
+    @InjectRepository(ShoppingList) private readonly shoppingLists: Repository<ShoppingList>,
+    @InjectRepository(ShoppingItem) private readonly shoppingItems: Repository<ShoppingItem>,
+    @InjectRepository(AuditLog) private readonly auditLogs: Repository<AuditLog>,
+    @InjectRepository(AiAction) private readonly aiActions: Repository<AiAction>,
     private readonly audit: AuditService
   ) {}
 
@@ -108,5 +131,184 @@ export class AdminService {
       userAgent: ctx.userAgent,
     });
     return { ...family, members };
+  }
+
+  async listCalendarEvents(ctx: AdminRequestContext): Promise<CalendarEvent[]> {
+    const events = await this.calendarEvents.find({ order: { startAt: "DESC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_CALENDAR_LIST_VIEW",
+      resourceType: "calendar_event",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return events;
+  }
+
+  async getCalendarEvent(ctx: AdminRequestContext, id: string): Promise<CalendarEvent & { attendeeIds: string[] }> {
+    const event = await this.calendarEvents.findOne({ where: { id } });
+    if (!event) throw new NotFoundException("Event not found");
+    const attendees = await this.eventMembers.find({ where: { eventId: id } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_CALENDAR_VIEW",
+      resourceType: "calendar_event",
+      resourceId: id,
+      familyId: event.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return { ...event, attendeeIds: attendees.map((a) => a.userId) };
+  }
+
+  async listChecklists(ctx: AdminRequestContext): Promise<Checklist[]> {
+    const checklists = await this.checklists.find({ order: { createdAt: "DESC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_CHECKLISTS_LIST_VIEW",
+      resourceType: "checklist",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return checklists;
+  }
+
+  async getChecklist(ctx: AdminRequestContext, id: string): Promise<Checklist & { items: ChecklistItem[] }> {
+    const checklist = await this.checklists.findOne({ where: { id } });
+    if (!checklist) throw new NotFoundException("Checklist not found");
+    const items = await this.checklistItems.find({ where: { checklistId: id }, order: { position: "ASC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_CHECKLIST_VIEW",
+      resourceType: "checklist",
+      resourceId: id,
+      familyId: checklist.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return { ...checklist, items };
+  }
+
+  async listShoppingLists(ctx: AdminRequestContext): Promise<ShoppingList[]> {
+    const lists = await this.shoppingLists.find({ order: { createdAt: "DESC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_SHOPPING_LIST_VIEW",
+      resourceType: "shopping_list",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return lists;
+  }
+
+  async getShoppingList(ctx: AdminRequestContext, id: string): Promise<ShoppingList & { items: ShoppingItem[] }> {
+    const list = await this.shoppingLists.findOne({ where: { id } });
+    if (!list) throw new NotFoundException("Shopping list not found");
+    const items = await this.shoppingItems.find({ where: { shoppingListId: id }, order: { createdAt: "ASC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_SHOPPING_VIEW",
+      resourceType: "shopping_list",
+      resourceId: id,
+      familyId: list.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return { ...list, items };
+  }
+
+  /**
+   * C17/§32: search/filter, read-only, no edit/delete surface — matches the
+   * `auditLogs` screen (SearchInput component). No canonical doc specifies
+   * exact query params, so `action`/`resourceType`/`familyId` (the fields a
+   * human would actually search by) plus a bounded `limit` (default/max 200,
+   * since audit_logs is append-only and can grow large) are a delegated
+   * implementation choice — Appendix F, not a product decision.
+   */
+  async listAuditLogs(ctx: AdminRequestContext, query: AuditLogListQuery): Promise<AuditLog[]> {
+    const qb = this.auditLogs.createQueryBuilder("log").orderBy("log.createdAt", "DESC");
+    if (query.action) qb.andWhere("log.action = :action", { action: query.action });
+    if (query.resourceType) qb.andWhere("log.resourceType = :resourceType", { resourceType: query.resourceType });
+    if (query.familyId) qb.andWhere("log.familyId = :familyId", { familyId: query.familyId });
+    qb.take(Math.min(query.limit ?? 100, 200));
+    const logs = await qb.getMany();
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_AUDIT_LOGS_LIST_VIEW",
+      resourceType: "audit_log",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return logs;
+  }
+
+  async getAuditLog(ctx: AdminRequestContext, id: string): Promise<AuditLog> {
+    const log = await this.auditLogs.findOne({ where: { id } });
+    if (!log) throw new NotFoundException("Audit log not found");
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_AUDIT_LOG_VIEW",
+      resourceType: "audit_log",
+      resourceId: id,
+      familyId: log.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return log;
+  }
+
+  /**
+   * C15 / CHONAI_DESIGN_TO_CODE_PACKAGE.md row 17-18 ("ai" Admin screens):
+   * "PLATFORM_VIEWER+; no raw conversation/model-provider exposure." The
+   * `AiAction` entity itself never stores the LLM's raw prompt/response or
+   * conversation messages (those live only in `ai_conversations`/
+   * `ai_messages`, which this method does not touch), so returning the
+   * action as-is already satisfies that constraint without extra filtering.
+   */
+  async listAiActions(ctx: AdminRequestContext): Promise<AiAction[]> {
+    const actions = await this.aiActions.find({ order: { createdAt: "DESC" }, take: 200 });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_AI_ACTIONS_LIST_VIEW",
+      resourceType: "ai_action",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return actions;
+  }
+
+  async getAiAction(ctx: AdminRequestContext, id: string): Promise<AiAction> {
+    const action = await this.aiActions.findOne({ where: { id } });
+    if (!action) throw new NotFoundException("AI action not found");
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_AI_ACTION_VIEW",
+      resourceType: "ai_action",
+      resourceId: id,
+      familyId: action.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return action;
   }
 }

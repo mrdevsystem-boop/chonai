@@ -4,6 +4,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { BullModule } from "@nestjs/bullmq";
 import configuration, { AppConfig } from "./config/configuration";
 import { RedisModule } from "./redis/redis.module";
+import { CommonModule } from "./common/common.module";
 import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
 import { User } from "./database/entities/user.entity";
 import { Family } from "./database/entities/family.entity";
@@ -13,12 +14,26 @@ import { Task } from "./database/entities/task.entity";
 import { Notification } from "./database/entities/notification.entity";
 import { AuditLog } from "./database/entities/audit-log.entity";
 import { AdminUser } from "./database/entities/admin-user.entity";
+import { CalendarEvent } from "./database/entities/calendar-event.entity";
+import { EventMember } from "./database/entities/event-member.entity";
+import { Checklist } from "./database/entities/checklist.entity";
+import { ChecklistItem } from "./database/entities/checklist-item.entity";
+import { ShoppingList } from "./database/entities/shopping-list.entity";
+import { ShoppingItem } from "./database/entities/shopping-item.entity";
+import { AiConversation } from "./database/entities/ai-conversation.entity";
+import { AiMessage } from "./database/entities/ai-message.entity";
+import { AiAction } from "./database/entities/ai-action.entity";
+import { AiToolCall } from "./database/entities/ai-tool-call.entity";
 import { AuthModule } from "./auth/auth.module";
 import { FamiliesModule } from "./families/families.module";
 import { TasksModule } from "./tasks/tasks.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { AdminModule } from "./admin/admin.module";
 import { AuditModule } from "./audit/audit.module";
+import { CalendarModule } from "./calendar/calendar.module";
+import { ChecklistsModule } from "./checklists/checklists.module";
+import { ShoppingModule } from "./shopping/shopping.module";
+import { AiModule } from "./ai/ai.module";
 
 @Module({
   imports: [
@@ -33,7 +48,26 @@ import { AuditModule } from "./audit/audit.module";
           username: db.user,
           password: db.password,
           database: db.name,
-          entities: [User, Family, FamilyMember, FamilyInvitation, Task, Notification, AuditLog, AdminUser],
+          entities: [
+            User,
+            Family,
+            FamilyMember,
+            FamilyInvitation,
+            Task,
+            Notification,
+            AuditLog,
+            AdminUser,
+            CalendarEvent,
+            EventMember,
+            Checklist,
+            ChecklistItem,
+            ShoppingList,
+            ShoppingItem,
+            AiConversation,
+            AiMessage,
+            AiAction,
+            AiToolCall,
+          ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
         };
@@ -48,12 +82,17 @@ import { AuditModule } from "./audit/audit.module";
       inject: [ConfigService],
     }),
     RedisModule,
+    CommonModule,
     AuditModule,
     AuthModule,
     FamiliesModule,
     TasksModule,
     NotificationsModule,
     AdminModule,
+    CalendarModule,
+    ChecklistsModule,
+    ShoppingModule,
+    AiModule,
   ],
 })
 export class AppModule implements NestModule {

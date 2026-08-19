@@ -1,0 +1,83 @@
+"use client";
+import { useEffect, useState } from "react";
+import { adminApiFetch } from "../../lib/api";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { SearchInput } from "../../components/SearchInput";
+import { Modal } from "../../components/Modal";
+import { NavShell } from "../../components/NavShell";
+
+interface ShoppingListRow {
+  id: string;
+  name: string;
+  familyId: string;
+}
+interface ShoppingItemRow {
+  id: string;
+  name: string;
+  quantity: string | null;
+  status: string;
+}
+interface ShoppingListDetail extends ShoppingListRow {
+  items: ShoppingItemRow[];
+}
+
+/** Screen: shopping — GET /admin/shopping. Family Shopping List, not the CHỌNAI Shopping pillar. Read-only. */
+export default function AdminShoppingPage() {
+  const [lists, setLists] = useState<ShoppingListRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [detail, setDetail] = useState<ShoppingListDetail | null>(null);
+
+  useEffect(() => {
+    adminApiFetch<ShoppingListRow[]>("/admin/shopping")
+      .then(setLists)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+  }, []);
+
+  async function openDetail(id: string) {
+    const d = await adminApiFetch<ShoppingListDetail>(`/admin/shopping/${id}`);
+    setDetail(d);
+  }
+
+  const filtered = lists?.filter((l) => l.name.toLowerCase().includes(query.toLowerCase()));
+
+  return (
+    <NavShell>
+      <div style={{ padding: "var(--spacing-16)" }}>
+        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-12)" }}>Shopping</h1>
+        <SearchInput value={query} onChange={setQuery} placeholder="Tìm danh sách..." />
+      </div>
+      {!lists && !error && <Skeleton />}
+      {error && <ErrorState message={error} />}
+      {filtered && filtered.length === 0 && <EmptyState message="Không có danh sách." />}
+      {filtered && filtered.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Tên</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((l) => (
+              <tr key={l.id} onClick={() => openDetail(l.id)} style={{ cursor: "pointer" }}>
+                <td>{l.name}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {detail && (
+        <Modal title={detail.name} onClose={() => setDetail(null)}>
+          <ul>
+            {detail.items.map((item) => (
+              <li key={item.id}>
+                {item.name} {item.quantity ? `(${item.quantity})` : ""} — {item.status}
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </NavShell>
+  );
+}

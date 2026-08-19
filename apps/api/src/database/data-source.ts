@@ -9,6 +9,16 @@ import { Task } from "./entities/task.entity";
 import { Notification } from "./entities/notification.entity";
 import { AuditLog } from "./entities/audit-log.entity";
 import { AdminUser } from "./entities/admin-user.entity";
+import { CalendarEvent } from "./entities/calendar-event.entity";
+import { EventMember } from "./entities/event-member.entity";
+import { Checklist } from "./entities/checklist.entity";
+import { ChecklistItem } from "./entities/checklist-item.entity";
+import { ShoppingList } from "./entities/shopping-list.entity";
+import { ShoppingItem } from "./entities/shopping-item.entity";
+import { AiConversation } from "./entities/ai-conversation.entity";
+import { AiMessage } from "./entities/ai-message.entity";
+import { AiAction } from "./entities/ai-action.entity";
+import { AiToolCall } from "./entities/ai-tool-call.entity";
 
 config();
 
@@ -26,7 +36,26 @@ export const AppDataSource = new DataSource({
   username: process.env.DATABASE_USER ?? "chonai_app",
   password: process.env.DATABASE_PASSWORD ?? "",
   database: process.env.DATABASE_NAME ?? "chonai_dev",
-  entities: [User, Family, FamilyMember, FamilyInvitation, Task, Notification, AuditLog, AdminUser],
+  entities: [
+    User,
+    Family,
+    FamilyMember,
+    FamilyInvitation,
+    Task,
+    Notification,
+    AuditLog,
+    AdminUser,
+    CalendarEvent,
+    EventMember,
+    Checklist,
+    ChecklistItem,
+    ShoppingList,
+    ShoppingItem,
+    AiConversation,
+    AiMessage,
+    AiAction,
+    AiToolCall,
+  ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   synchronize: false,
   logging: false,

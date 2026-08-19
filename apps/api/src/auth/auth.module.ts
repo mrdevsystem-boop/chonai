@@ -8,7 +8,6 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { OtpService } from "./otp.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
-import { RateLimitService } from "../common/rate-limit.service";
 
 @Module({
   imports: [
@@ -21,7 +20,7 @@ import { RateLimitService } from "../common/rate-limit.service";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, OtpService, JwtAuthGuard, RateLimitService],
+  providers: [AuthService, OtpService, JwtAuthGuard],
   exports: [AuthService, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

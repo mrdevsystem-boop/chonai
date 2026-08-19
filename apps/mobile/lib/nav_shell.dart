@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'api_client.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/tasks_screen.dart';
-import 'screens/family_screen.dart';
+import 'screens/ai_screen.dart';
+import 'screens/family_hub_screen.dart';
 import 'screens/notifications_screen.dart';
 
-/// Slice 01 navigation only (Trang chủ, Nhiệm vụ, Gia đình, Thông báo). The
-/// full 5-tab bar (AI, Deal) is out of scope until later slices, per
-/// IMPLEMENTATION_PLAN.md §35 Slice 05 — not built here so unbuilt pillars
-/// aren't presented as if they existed.
+/// Slice 02 nav restructure: Nhiệm vụ/Calendar/Checklists/Shopping/Thành
+/// viên now nest under a "Gia đình" hub tab (FamilyHubScreen) instead of
+/// Tasks and Family each being their own flat top-level tab — per the
+/// canonical IA (CHONAI_DESIGN_TO_CODE_PACKAGE.md §10: "Gia đình(home/
+/// calendar/tasks/checklists/shopping/family)"). Trang chủ and Thông báo
+/// remain top-level, unchanged from Slice 01.
+/// Slice 04 adds "AI" as its own top-level tab (per the canonical 5-tab bar:
+/// Trang chủ/AI/Deal/Gia đình/Tôi) — Deal and Tôi remain out of scope until
+/// later slices per IMPLEMENTATION_PLAN.md §35, not built here so unbuilt
+/// pillars aren't presented as if they existed.
 class NavShell extends StatefulWidget {
   final int initialIndex;
   const NavShell({super.key, this.initialIndex = 0});
@@ -23,8 +29,8 @@ class _NavShellState extends State<NavShell> {
 
   static const _screens = [
     HomeScreenBody(),
-    TasksScreenBody(),
-    FamilyScreenBody(),
+    AiScreen(),
+    FamilyHubScreen(),
     NotificationsScreenBody(),
   ];
 
@@ -50,7 +56,7 @@ class _NavShellState extends State<NavShell> {
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
-          NavigationDestination(icon: Icon(Icons.check_circle_outline), label: 'Nhiệm vụ'),
+          NavigationDestination(icon: Icon(Icons.smart_toy_outlined), label: 'AI'),
           NavigationDestination(icon: Icon(Icons.family_restroom_outlined), label: 'Gia đình'),
           NavigationDestination(icon: Icon(Icons.notifications_outlined), label: 'Thông báo'),
         ],

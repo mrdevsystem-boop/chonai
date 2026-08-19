@@ -1,0 +1,82 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { adminApiFetch } from "../../lib/api";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { SearchInput } from "../../components/SearchInput";
+import { NavShell } from "../../components/NavShell";
+
+interface AuditLogRow {
+  id: string;
+  actorUserId: string | null;
+  actorType: "USER" | "ADMIN" | "SYSTEM";
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  familyId: string | null;
+  createdAt: string;
+}
+
+/** Screen: auditLogs (route /audit-logs) — GET /admin/audit-logs. PLATFORM_VIEWER+, append-only, no edit/delete surface (C17). */
+export default function AdminAuditLogsPage() {
+  const [logs, setLogs] = useState<AuditLogRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    adminApiFetch<AuditLogRow[]>("/admin/audit-logs")
+      .then(setLogs)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+  }, []);
+
+  const filtered = logs?.filter(
+    (l) =>
+      l.action.toLowerCase().includes(query.toLowerCase()) ||
+      l.resourceType.toLowerCase().includes(query.toLowerCase()) ||
+      (l.resourceId ?? "").toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <NavShell>
+      <div style={{ padding: "var(--spacing-16)" }}>
+        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-12)" }}>Audit Logs</h1>
+        <SearchInput value={query} onChange={setQuery} placeholder="Tìm theo action, resource..." />
+      </div>
+      {!logs && !error && <Skeleton />}
+      {error && <ErrorState message={error} />}
+      {filtered && filtered.length === 0 && <EmptyState message="Không có audit log." />}
+      {filtered && filtered.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Actor</th>
+              <th>Family</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((l) => (
+              <tr key={l.id}>
+                <td>
+                  <Link href={`/audit-logs/${l.id}`}>{l.action}</Link>
+                </td>
+                <td>
+                  {l.resourceType}
+                  {l.resourceId ? ` (${l.resourceId.slice(0, 8)}…)` : ""}
+                </td>
+                <td>
+                  {l.actorType}
+                  {l.actorUserId ? ` ${l.actorUserId.slice(0, 8)}…` : ""}
+                </td>
+                <td>{l.familyId ? `${l.familyId.slice(0, 8)}…` : "—"}</td>
+                <td>{new Date(l.createdAt).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </NavShell>
+  );
+}

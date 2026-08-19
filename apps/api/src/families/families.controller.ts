@@ -5,6 +5,8 @@ import { CurrentUser, AuthenticatedUser } from "../auth/decorators/current-user.
 import { FamilyRoleGuard } from "./guards/family-role.guard";
 import { RequireFamilyRole } from "./decorators/require-family-role.decorator";
 import { FamilyRole } from "../database/entities/family-member.entity";
+import { MutationRateLimitGuard } from "../common/guards/mutation-rate-limit.guard";
+import { RequestContext } from "../common/request-context";
 import { FamiliesService } from "./families.service";
 import { CreateFamilyDto } from "./dto/create-family.dto";
 import { UpdateFamilyDto } from "./dto/update-family.dto";
@@ -13,9 +15,13 @@ import { UpdateMemberDto } from "./dto/update-member.dto";
 
 /** Approved endpoints — family-os-mvp-spec/docs/API.md §Family, extended by C13 (DELETE /families/:familyId). */
 @Controller("families")
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, MutationRateLimitGuard)
 export class FamiliesController {
   constructor(private readonly families: FamiliesService) {}
+
+  private ctx(user: AuthenticatedUser, req: Request): RequestContext {
+    return { userId: user.userId, requestId: req.requestId, ipAddress: req.ip, userAgent: req.headers["user-agent"] as string };
+  }
 
   @Get()
   list(@CurrentUser() user: AuthenticatedUser) {
@@ -23,8 +29,8 @@ export class FamiliesController {
   }
 
   @Post()
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateFamilyDto) {
-    return this.families.create(user.userId, dto.name);
+  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateFamilyDto, @Req() req: Request) {
+    return this.families.create(user.userId, dto.name, this.ctx(user, req));
   }
 
   @Get(":familyId")
@@ -37,16 +43,16 @@ export class FamiliesController {
   @Patch(":familyId")
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER)
-  update(@Param("familyId") familyId: string, @Body() dto: UpdateFamilyDto) {
-    return this.families.update(familyId, dto.name!);
+  update(@Param("familyId") familyId: string, @Body() dto: UpdateFamilyDto, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
+    return this.families.update(familyId, dto.name!, this.ctx(user, req));
   }
 
   /** Owner-only delete, 2-step confirmation happens client-side — C13. */
   @Delete(":familyId")
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER)
-  async remove(@Param("familyId") familyId: string) {
-    await this.families.delete(familyId);
+  async remove(@Param("familyId") familyId: string, @CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
+    await this.families.delete(familyId, this.ctx(user, req));
     return { deleted: true };
   }
 
@@ -60,23 +66,34 @@ export class FamiliesController {
   @Post(":familyId/invitations")
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER, FamilyRole.ADMIN)
-  invite(@Param("familyId") familyId: string, @CurrentUser() user: AuthenticatedUser, @Body() dto: InviteMemberDto) {
-    return this.families.invite(familyId, user.userId, dto.phone);
+  invite(@Param("familyId") familyId: string, @CurrentUser() user: AuthenticatedUser, @Body() dto: InviteMemberDto, @Req() req: Request) {
+    return this.families.invite(familyId, user.userId, dto.phone, this.ctx(user, req));
   }
 
   /** OWNER or ADMIN only at the route level; fine-grained target-role checks live in the service (C7/C14). */
   @Patch(":familyId/members/:memberId")
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER, FamilyRole.ADMIN)
-  updateMember(@Param("familyId") familyId: string, @Param("memberId") memberId: string, @Body() dto: UpdateMemberDto, @Req() req: Request) {
-    return this.families.updateMemberRole(familyId, req.familyMembership!.role, memberId, dto.role!);
+  updateMember(
+    @Param("familyId") familyId: string,
+    @Param("memberId") memberId: string,
+    @Body() dto: UpdateMemberDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request
+  ) {
+    return this.families.updateMemberRole(familyId, req.familyMembership!.role, memberId, dto.role!, this.ctx(user, req));
   }
 
   @Delete(":familyId/members/:memberId")
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER, FamilyRole.ADMIN)
-  async removeMember(@Param("familyId") familyId: string, @Param("memberId") memberId: string, @Req() req: Request) {
-    await this.families.removeMember(familyId, req.familyMembership!.role, memberId);
+  async removeMember(
+    @Param("familyId") familyId: string,
+    @Param("memberId") memberId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request
+  ) {
+    await this.families.removeMember(familyId, req.familyMembership!.role, memberId, this.ctx(user, req));
     return { removed: true };
   }
 }

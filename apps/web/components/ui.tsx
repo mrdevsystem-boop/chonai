@@ -72,6 +72,34 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
+/** COMPONENT_SPEC.md: icon-only tap target, always labelled for assistive tech. 44x44px hit area. */
+export function IconButton({
+  icon,
+  label,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: ReactNode; label: string }) {
+  return (
+    <button
+      {...rest}
+      aria-label={label}
+      style={{
+        width: 44,
+        height: 44,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "var(--color-action-primary)",
+        color: "var(--color-text-inverse)",
+        border: "none",
+        borderRadius: "var(--radius-md)",
+        cursor: "pointer",
+      }}
+    >
+      {icon}
+    </button>
+  );
+}
+
 export function Skeleton({ height = 20 }: { height?: number }) {
   return (
     <div

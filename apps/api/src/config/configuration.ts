@@ -39,6 +39,58 @@ export interface AppConfig {
   };
   /** Local-dev-only CORS allowlist — see SLICE_01_SECURITY_HARDENING_REPORT.md §3. */
   corsOrigins: string[];
+  /**
+   * SLICE_02_IMPLEMENTATION_REPORT.md: no canonical document specifies how
+   * long before a calendar event its reminder should fire — this is a
+   * documented technical default (not a product decision), same pattern as
+   * C12 and the OTP rate-limit defaults. Configurable per environment.
+   */
+  calendarReminderLeadMinutes: number;
+  /**
+   * SLICE_03: §13 requires every cache entry to carry a TTL and requires
+   * picking ONE invalidation policy and applying it consistently. Neither a
+   * TTL value nor read-cache existed anywhere before Slice 03 — this is a
+   * documented technical default (not a product decision), same pattern as
+   * C12/OTP-rate-limit/calendarReminderLeadMinutes. Short TTL is deliberate:
+   * Postgres remains the source of truth (§13), so a short window bounds
+   * staleness risk while still absorbing read bursts between mutations.
+   */
+  cacheTtlSeconds: number;
+  /**
+   * SLICE_03: "add rate-limiting on mutating endpoints" (IMPLEMENTATION_PLAN.md
+   * Slice 03) with no numeric value specified anywhere — a documented
+   * technical default, not a product decision, same pattern as the OTP
+   * rate-limit thresholds. Applied per authenticated user, across all
+   * mutating (non-GET) routes on families/tasks/calendar/checklists/shopping.
+   */
+  mutationRateLimit: {
+    limit: number;
+    windowSeconds: number;
+  };
+  /**
+   * SLICE 04 — approved product decision (user, 2026-08-19): OpenAI is the
+   * LLM provider for the initial CHỌNAI MVP, accessed only from the backend
+   * AI Gateway (never frontend). `baseUrl` is left overridable (not
+   * hardcoded to api.openai.com) since the OpenAI SDK/Chat Completions
+   * shape is also what OpenAI-compatible endpoints (e.g. DeepSeek) speak —
+   * see docs/DECISIONS.md D11. Model/timeout/token/rate limits are
+   * documented technical defaults (not product decisions), same pattern as
+   * every other *RateLimit/*TtlSeconds config in this file — required by
+   * the user's own Slice 04 rule #11 ("cost control... configurable
+   * timeout/token/request limits").
+   */
+  ai: {
+    provider: string;
+    model: string;
+    apiKey: string;
+    baseUrl: string | null;
+    timeoutMs: number;
+    maxOutputTokens: number;
+    rateLimit: {
+      limit: number;
+      windowSeconds: number;
+    };
+  };
 }
 
 export default (): AppConfig => ({
@@ -69,4 +121,22 @@ export default (): AppConfig => ({
     verifyWindowSeconds: parseInt(process.env.OTP_VERIFY_RATE_WINDOW_SECONDS ?? "300", 10),
   },
   corsOrigins: (process.env.CORS_ORIGINS ?? "http://localhost:3000,http://localhost:3001").split(",").map((s) => s.trim()),
+  calendarReminderLeadMinutes: parseInt(process.env.CALENDAR_REMINDER_LEAD_MINUTES ?? "30", 10),
+  cacheTtlSeconds: parseInt(process.env.CACHE_TTL_SECONDS ?? "30", 10),
+  mutationRateLimit: {
+    limit: parseInt(process.env.MUTATION_RATE_LIMIT ?? "60", 10),
+    windowSeconds: parseInt(process.env.MUTATION_RATE_WINDOW_SECONDS ?? "60", 10),
+  },
+  ai: {
+    provider: process.env.LLM_PROVIDER ?? "openai",
+    model: process.env.LLM_MODEL ?? "gpt-4o-mini",
+    apiKey: process.env.OPENAI_API_KEY ?? "",
+    baseUrl: process.env.OPENAI_BASE_URL || null,
+    timeoutMs: parseInt(process.env.AI_TIMEOUT_MS ?? "30000", 10),
+    maxOutputTokens: parseInt(process.env.AI_MAX_OUTPUT_TOKENS ?? "1000", 10),
+    rateLimit: {
+      limit: parseInt(process.env.AI_RATE_LIMIT ?? "20", 10),
+      windowSeconds: parseInt(process.env.AI_RATE_WINDOW_SECONDS ?? "3600", 10),
+    },
+  },
 });

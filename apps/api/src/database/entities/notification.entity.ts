@@ -4,6 +4,8 @@ export enum NotificationType {
   TASK_ASSIGNED = "TASK_ASSIGNED",
   TASK_COMPLETED = "TASK_COMPLETED",
   FAMILY_INVITATION = "FAMILY_INVITATION",
+  /** Slice 02 (calendar reminders) — added via ALTER TYPE in the Slice 02 migration. */
+  CALENDAR_REMINDER = "CALENDAR_REMINDER",
 }
 
 @Entity("notifications")

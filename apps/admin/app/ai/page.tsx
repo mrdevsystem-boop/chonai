@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { adminApiFetch } from "../../lib/api";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { SearchInput } from "../../components/SearchInput";
+import { NavShell } from "../../components/NavShell";
+import { AiActionState } from "../../components/AIActionCard";
+
+interface AiActionRow {
+  id: string;
+  title: string;
+  actionType: string;
+  status: AiActionState;
+  familyId: string;
+  createdAt: string;
+}
+
+/** Screen: ai (route /ai) — GET /admin/ai/actions. PLATFORM_VIEWER+, read-only, no raw conversation/model-provider exposure (C15). */
+export default function AdminAiActionsPage() {
+  const [actions, setActions] = useState<AiActionRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    adminApiFetch<AiActionRow[]>("/admin/ai/actions")
+      .then(setActions)
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+  }, []);
+
+  const filtered = actions?.filter(
+    (a) => a.title.toLowerCase().includes(query.toLowerCase()) || a.actionType.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <NavShell>
+      <div style={{ padding: "var(--spacing-16)" }}>
+        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-12)" }}>AI Actions</h1>
+        <SearchInput value={query} onChange={setQuery} placeholder="Tìm theo tiêu đề, loại hành động..." />
+      </div>
+      {!actions && !error && <Skeleton />}
+      {error && <ErrorState message={error} />}
+      {filtered && filtered.length === 0 && <EmptyState message="Không có AI action nào." />}
+      {filtered && filtered.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((a) => (
+              <tr key={a.id}>
+                <td>
+                  <Link href={`/ai/${a.id}`}>{a.title}</Link>
+                </td>
+                <td>{a.actionType}</td>
+                <td>{a.status}</td>
+                <td>{new Date(a.createdAt).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </NavShell>
+  );
+}

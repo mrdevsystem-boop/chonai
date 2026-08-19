@@ -1,0 +1,290 @@
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { InjectQueue } from "@nestjs/bullmq";
+import { InjectRepository } from "@nestjs/typeorm";
+import { ConfigService } from "@nestjs/config";
+import { Queue } from "bullmq";
+import { Repository } from "typeorm";
+import { AppConfig } from "../config/configuration";
+import { AiConversation } from "../database/entities/ai-conversation.entity";
+import { AiMessage } from "../database/entities/ai-message.entity";
+import { AiAction, AiActionStatus } from "../database/entities/ai-action.entity";
+import { AiToolCall } from "../database/entities/ai-tool-call.entity";
+import { FamilyMember } from "../database/entities/family-member.entity";
+import { RequestContext } from "../common/request-context";
+import { RateLimitService } from "../common/rate-limit.service";
+import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
+import { AuditService } from "../audit/audit.service";
+import { ContextBuilderService } from "./context-builder.service";
+import { ToolRegistry } from "./tools/tool-registry";
+import { LLM_PROVIDER, LLMProvider, LlmMessage } from "./llm/llm-provider.interface";
+import { AI_ACTIONS_QUEUE, AiActionJob } from "./queue/ai-actions.constants";
+
+const MAX_HISTORY_MESSAGES = 20;
+
+const SYSTEM_PROMPT = [
+  "You are the CHỌNAI family assistant. You help the user manage their family's tasks, calendar, checklists, and shopping list.",
+  "You can propose exactly one tool call per turn when the user asks you to create or change something; otherwise reply in plain text.",
+  "Never claim to have done something you have not — a tool call only PROPOSES an action; it is not executed until the user explicitly confirms it.",
+  "Only reference task/checklist/shopping-list ids that appear in the context below — never invent an id.",
+  "Reply in the same language the user writes in (Vietnamese or English).",
+].join(" ");
+
+/**
+ * AI Gateway (FINAL_AI_CODING_HANDOFF.md §24): Client → Backend → AI Gateway
+ * → LLM Provider. Every mutation this Gateway can cause goes through
+ * ToolRegistry → the same Tasks/Calendar/Checklists/Shopping service a
+ * human-initiated request would hit (no bypass) — see tool-registry.ts.
+ */
+@Injectable()
+export class AiService {
+  constructor(
+    @InjectRepository(AiConversation) private readonly conversations: Repository<AiConversation>,
+    @InjectRepository(AiMessage) private readonly messages: Repository<AiMessage>,
+    @InjectRepository(AiAction) private readonly actions: Repository<AiAction>,
+    @InjectRepository(AiToolCall) private readonly toolCalls: Repository<AiToolCall>,
+    @InjectRepository(FamilyMember) private readonly familyMembers: Repository<FamilyMember>,
+    @InjectQueue(AI_ACTIONS_QUEUE) private readonly actionsQueue: Queue<AiActionJob>,
+    @Inject(LLM_PROVIDER) private readonly llm: LLMProvider,
+    private readonly contextBuilder: ContextBuilderService,
+    private readonly toolRegistry: ToolRegistry,
+    private readonly rateLimit: RateLimitService,
+    private readonly config: ConfigService<AppConfig, true>,
+    private readonly audit: AuditService
+  ) {}
+
+  private async assertMembership(familyId: string, userId: string): Promise<void> {
+    const membership = await this.familyMembers.findOne({ where: { familyId, userId } });
+    if (!membership) throw new ForbiddenException("Not a member of this family");
+  }
+
+  private async getOwnConversation(userId: string, conversationId: string): Promise<AiConversation> {
+    const conversation = await this.conversations.findOne({ where: { id: conversationId } });
+    if (!conversation) throw new NotFoundException("Conversation not found");
+    if (conversation.userId !== userId) throw new ForbiddenException("Not your conversation");
+    return conversation;
+  }
+
+  async createConversation(userId: string, familyId: string): Promise<AiConversation> {
+    await this.assertMembership(familyId, userId);
+    return this.conversations.save(this.conversations.create({ familyId, userId }));
+  }
+
+  async listConversations(userId: string, familyId?: string): Promise<AiConversation[]> {
+    return this.conversations.find({
+      where: familyId ? { userId, familyId } : { userId },
+      order: { updatedAt: "DESC" },
+    });
+  }
+
+  /**
+   * `pendingAction` (additive field, no existing field changed/removed) —
+   * found live: without it, reloading a conversation page (or the initial
+   * page load) that had a PROPOSED action from an earlier turn showed no
+   * way to confirm/cancel it — the action existed in the DB but the client
+   * had no way to know about it outside the single response that first
+   * created it. The DB is the source of truth for "is there a pending
+   * action," not client-side session state that a page refresh discards.
+   */
+  async getConversation(userId: string, id: string): Promise<AiConversation & { messages: AiMessage[]; pendingAction: AiAction | null }> {
+    const conversation = await this.getOwnConversation(userId, id);
+    const messages = await this.messages.find({ where: { conversationId: id }, order: { createdAt: "ASC" } });
+    const pendingAction = await this.actions.findOne({ where: { conversationId: id, status: AiActionStatus.PROPOSED }, order: { createdAt: "DESC" } });
+    return { ...conversation, messages, pendingAction };
+  }
+
+  /**
+   * Family RBAC boundary (Slice 04 rule #6): JWT (already authenticated by
+   * the controller's guard) → family/membership re-check here → context
+   * builder (scoped to that family only) → LLM → structured response →
+   * action validation (ToolRegistry.validate) → persisted as PROPOSED,
+   * never executed here.
+   */
+  async sendMessage(userId: string, conversationId: string, content: string, ctx: RequestContext): Promise<{ messages: AiMessage[]; action: AiAction | null }> {
+    const conversation = await this.getOwnConversation(userId, conversationId);
+    await this.assertMembership(conversation.familyId, userId);
+
+    const limits = this.config.get("ai", { infer: true }).rateLimit;
+    const rl = await this.rateLimit.checkAndIncrement(`ai-rate:${userId}`, limits.limit, limits.windowSeconds);
+    if (!rl.allowed) throw new TooManyRequestsException(rl.retryAfterSeconds);
+
+    const userMessage = await this.messages.save(this.messages.create({ conversationId, role: "user", content }));
+
+    const history = await this.messages.find({
+      where: { conversationId },
+      order: { createdAt: "DESC" },
+      take: MAX_HISTORY_MESSAGES,
+    });
+    const contextText = await this.contextBuilder.buildPromptText(conversation.familyId);
+
+    const llmMessages: LlmMessage[] = [
+      { role: "system", content: `${SYSTEM_PROMPT}\n\nCurrent family context:\n${contextText}` },
+      ...history.reverse().map((m) => ({ role: m.role, content: m.content }) as LlmMessage),
+    ];
+
+    let result;
+    try {
+      result = await this.llm.complete({ messages: llmMessages, tools: this.toolRegistry.list() });
+    } catch {
+      await this.recordMessageAudit(conversation.familyId, ctx, { ok: false });
+      const fallback = await this.messages.save(
+        this.messages.create({
+          conversationId,
+          role: "assistant",
+          content: "Sorry, I couldn't reach the assistant right now. Please try again in a moment.",
+        })
+      );
+      return { messages: [userMessage, fallback], action: null };
+    }
+
+    // Slice 04 rule #11: log usage metadata safely — token counts only,
+    // never the prompt/response text (which may contain sensitive user data).
+    await this.recordMessageAudit(conversation.familyId, ctx, { ok: true, tokensUsed: result.usage?.totalTokens ?? null, proposedTool: result.toolCall?.name ?? null });
+
+    if (result.toolCall) {
+      return this.handleToolCall(conversation, conversationId, userMessage, result.toolCall);
+    }
+
+    const assistantMessage = await this.messages.save(
+      this.messages.create({ conversationId, role: "assistant", content: result.content ?? "" })
+    );
+    return { messages: [userMessage, assistantMessage], action: null };
+  }
+
+  private async recordMessageAudit(familyId: string, ctx: RequestContext, metadata: Record<string, unknown>): Promise<void> {
+    await this.audit.record({
+      actorUserId: ctx.userId,
+      actorType: "USER",
+      action: "AI_MESSAGE_SEND",
+      resourceType: "ai_conversation",
+      familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      metadata,
+    });
+  }
+
+  private async handleToolCall(
+    conversation: AiConversation,
+    conversationId: string,
+    userMessage: AiMessage,
+    toolCall: { name: string; arguments: Record<string, unknown> }
+  ): Promise<{ messages: AiMessage[]; action: AiAction | null }> {
+    const validation = await this.toolRegistry.validate(toolCall.name, toolCall.arguments);
+
+    if (!validation.valid) {
+      const assistantMessage = await this.messages.save(
+        this.messages.create({
+          conversationId,
+          role: "assistant",
+          content: "I tried to propose an action but the details didn't check out, so I haven't proposed anything. Could you rephrase your request?",
+        })
+      );
+      return { messages: [userMessage, assistantMessage], action: null };
+    }
+
+    const title = this.toolRegistry.titleFor(toolCall.name, validation.payload);
+    const action = await this.actions.save(
+      this.actions.create({
+        conversationId,
+        familyId: conversation.familyId,
+        userId: conversation.userId,
+        actionType: toolCall.name,
+        title,
+        payload: validation.payload,
+        status: AiActionStatus.PROPOSED,
+      })
+    );
+    await this.toolCalls.save(this.toolCalls.create({ actionId: action.id, toolName: toolCall.name, rawArguments: toolCall.arguments }));
+
+    const assistantMessage = await this.messages.save(
+      this.messages.create({
+        conversationId,
+        role: "assistant",
+        content: `Proposed: ${title}. Please review and confirm.`,
+      })
+    );
+    return { messages: [userMessage, assistantMessage], action };
+  }
+
+  async getAction(userId: string, id: string): Promise<AiAction> {
+    const action = await this.actions.findOne({ where: { id } });
+    if (!action) throw new NotFoundException("Action not found");
+    if (action.userId !== userId) throw new ForbiddenException("Not your action");
+    return action;
+  }
+
+  /**
+   * Confirm only enqueues execution (IMPLEMENTATION_PLAN.md Slice 04: "ai
+   * queue for asynchronous tool execution") — `AiActionsProcessor` performs
+   * the actual mutation. `attempts: 1` is deliberate: see the processor's
+   * own comment on why tool executions are not safe to retry automatically.
+   */
+  async confirmAction(userId: string, id: string, ctx: RequestContext): Promise<AiAction> {
+    const action = await this.getAction(userId, id);
+    await this.assertMembership(action.familyId, userId);
+    if (action.status !== AiActionStatus.PROPOSED) {
+      throw new BadRequestException(`Action is ${action.status}, not PROPOSED — cannot confirm`);
+    }
+    action.status = AiActionStatus.CONFIRMED;
+    const saved = await this.actions.save(action);
+    await this.actionsQueue.add("execute", { actionId: action.id }, { jobId: `ai-action-${action.id}`, attempts: 1, removeOnComplete: true, removeOnFail: 100 });
+    await this.audit.record({
+      actorUserId: ctx.userId,
+      actorType: "USER",
+      action: "AI_ACTION_CONFIRM",
+      resourceType: "ai_action",
+      resourceId: action.id,
+      familyId: action.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      metadata: { actionType: action.actionType },
+    });
+    return saved;
+  }
+
+  async cancelAction(userId: string, id: string, ctx: RequestContext): Promise<AiAction> {
+    const action = await this.getAction(userId, id);
+    await this.assertMembership(action.familyId, userId);
+    if (action.status !== AiActionStatus.PROPOSED) {
+      throw new BadRequestException(`Action is ${action.status}, not PROPOSED — cannot cancel`);
+    }
+    action.status = AiActionStatus.CANCELLED;
+    const saved = await this.actions.save(action);
+    await this.audit.record({
+      actorUserId: ctx.userId,
+      actorType: "USER",
+      action: "AI_ACTION_CANCEL",
+      resourceType: "ai_action",
+      resourceId: action.id,
+      familyId: action.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      metadata: { actionType: action.actionType },
+    });
+    return saved;
+  }
+
+  /**
+   * C6 (OPEN_ISSUES.md, APPROVED): read-only, never mutates. Deliberately
+   * rule-based, not an LLM call — Home-screen-frequency polling of a live
+   * LLM would violate Slice 04 rule #11's cost-control requirement and no
+   * canonical doc mandates suggestions be LLM-generated. See
+   * docs/DECISIONS.md D11.
+   */
+  async getSuggestions(userId: string, familyId: string): Promise<Array<{ text: string }>> {
+    await this.assertMembership(familyId, userId);
+    const ctx = await this.contextBuilder.load(familyId);
+    const suggestions: Array<{ text: string }> = [];
+
+    if (ctx.tasks.length > 0) {
+      suggestions.push({ text: `You have ${ctx.tasks.length} open task${ctx.tasks.length > 1 ? "s" : ""}.` });
+    }
+    if (ctx.events.length > 0) {
+      suggestions.push({ text: `${ctx.events.length} event${ctx.events.length > 1 ? "s" : ""} coming up this week.` });
+    }
+    return suggestions;
+  }
+}

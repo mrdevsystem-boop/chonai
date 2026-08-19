@@ -7,6 +7,20 @@ import { AppModule } from "../src/app.module";
 import { ResponseInterceptor } from "../src/common/interceptors/response.interceptor";
 import { HttpExceptionFilter } from "../src/common/filters/http-exception.filter";
 import { AppConfig } from "../src/config/configuration";
+import { LLM_PROVIDER, LLMProvider } from "../src/ai/llm/llm-provider.interface";
+
+/**
+ * Slice 04 rule #10: "Do not make the unit test suite dependent on live
+ * OpenAI calls." This E2E suite runs as part of standard regression (always
+ * on, no API key required), so the real OpenAiLlmProvider is overridden
+ * here with a fully-controllable fake — every other layer (HTTP, auth,
+ * RBAC, DB, the `ai` BullMQ queue, tool validation/execution) is still 100%
+ * real. Live-provider verification is a separate, manually-run smoke test
+ * against a real OPENAI_API_KEY — see SLICE_04_IMPLEMENTATION_REPORT.md for
+ * that evidence (real DeepSeek round trip, real tool call, real task
+ * created, real audit trail).
+ */
+const fakeLlm: jest.Mocked<LLMProvider> = { complete: jest.fn() };
 
 /**
  * Slice 01 critical E2E flows (IMPLEMENTATION_PLAN.md §25/§35): Login,
@@ -37,7 +51,10 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(LLM_PROVIDER)
+      .useValue(fakeLlm)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix("api/v1");
@@ -163,6 +180,393 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
         .send({ phone: "84 999 999 999", code })
         .expect(201);
       expect(verifyRes.body.data.accessToken).toBeDefined();
+    });
+  });
+
+  describe("Slice 02 — Calendar, Checklists, Family Shopping List (critical flows, IMPLEMENTATION_PLAN.md §35)", () => {
+    let ownerToken: string;
+    let familyId: string;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      // A fresh phone, isolated from every other describe block's rate-limit usage.
+      ownerToken = await loginAsOwner("+84955500001");
+      const createFamilyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "E2E Slice 02 Family" })
+        .expect(201);
+      familyId = createFamilyRes.body.data.id;
+    });
+
+    it("Calendar Event create: POST /calendar/events succeeds and the event is retrievable", async () => {
+      const startAt = new Date(Date.now() + 3600_000).toISOString();
+      const createRes = await request(app.getHttpServer())
+        .post("/api/v1/calendar/events")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, title: "E2E Event", startAt })
+        .expect(201);
+      expect(createRes.body.data.id).toBeDefined();
+
+      const getRes = await request(app.getHttpServer())
+        .get(`/api/v1/calendar/events/${createRes.body.data.id}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(getRes.body.data.title).toBe("E2E Event");
+    });
+
+    it("Checklist Item complete: full create-checklist -> add-item -> complete-item flow", async () => {
+      const checklistRes = await request(app.getHttpServer())
+        .post("/api/v1/checklists")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, title: "E2E Checklist" })
+        .expect(201);
+      const checklistId = checklistRes.body.data.id;
+
+      const itemRes = await request(app.getHttpServer())
+        .post(`/api/v1/checklists/${checklistId}/items`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ label: "E2E Item" })
+        .expect(201);
+      const itemId = itemRes.body.data.id;
+      expect(itemRes.body.data.completedAt).toBeNull();
+
+      const completeRes = await request(app.getHttpServer())
+        .post(`/api/v1/checklists/${checklistId}/items/${itemId}/complete`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(201);
+      expect(completeRes.body.data.completedAt).not.toBeNull();
+    });
+
+    it("Shopping List Item complete: full create-list -> add-item -> complete-item flow, and B3 CANCELLED is storable", async () => {
+      const listRes = await request(app.getHttpServer())
+        .post("/api/v1/shopping/lists")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, name: "E2E Shopping List" })
+        .expect(201);
+      const listId = listRes.body.data.id;
+
+      const itemRes = await request(app.getHttpServer())
+        .post(`/api/v1/shopping/lists/${listId}/items`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "E2E Item", quantity: "3" })
+        .expect(201);
+      const itemId = itemRes.body.data.id;
+      expect(itemRes.body.data.status).toBe("NEEDED");
+
+      const completeRes = await request(app.getHttpServer())
+        .post(`/api/v1/shopping/items/${itemId}/complete`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(201);
+      expect(completeRes.body.data.status).toBe("PURCHASED");
+
+      // B3: CANCELLED must remain a valid, storable ShoppingItem status.
+      const cancelRes = await request(app.getHttpServer())
+        .patch(`/api/v1/shopping/items/${itemId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ status: "CANCELLED" })
+        .expect(200);
+      expect(cancelRes.body.data.status).toBe("CANCELLED");
+    });
+
+    it("RBAC re-verification: a non-member is rejected from all three new domains", async () => {
+      const outsiderToken = await loginAsOwner("+84955500002");
+
+      await request(app.getHttpServer())
+        .post("/api/v1/calendar/events")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ familyId, title: "Should fail", startAt: new Date().toISOString() })
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/checklists")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ familyId, title: "Should fail" })
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/shopping/lists")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ familyId, name: "Should fail" })
+        .expect(403);
+    });
+
+    it("Admin read-only: calendar/checklists/shopping list endpoints work and are read-only (no mutation route exists)", async () => {
+      const adminLoginRes = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      const adminToken = adminLoginRes.body.data.accessToken;
+
+      await request(app.getHttpServer()).get("/api/v1/admin/calendar/events").set("Authorization", `Bearer ${adminToken}`).expect(200);
+      await request(app.getHttpServer()).get("/api/v1/admin/checklists").set("Authorization", `Bearer ${adminToken}`).expect(200);
+      await request(app.getHttpServer()).get("/api/v1/admin/shopping").set("Authorization", `Bearer ${adminToken}`).expect(200);
+    });
+  });
+
+  describe("Slice 03 — Audit Logging + Redis/Queue Hardening (critical flows, IMPLEMENTATION_PLAN.md Slice 03)", () => {
+    let ownerToken: string;
+    let familyId: string;
+    let mutationRateLimit: number;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      mutationRateLimit = app.get(ConfigService).get("mutationRateLimit", { infer: true }).limit;
+      // A fresh phone, isolated from every other describe block's rate-limit usage.
+      ownerToken = await loginAsOwner("+84955500003");
+      const createFamilyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "E2E Slice 03 Family" })
+        .expect(201);
+      familyId = createFamilyRes.body.data.id;
+    });
+
+    it("Audit logging: a real mutation (task create) produces a matching audit_logs row, visible via Admin", async () => {
+      const taskRes = await request(app.getHttpServer())
+        .post("/api/v1/tasks")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, title: "Slice03 audit e2e task" })
+        .expect(201);
+      const taskId = taskRes.body.data.id;
+
+      const adminLoginRes = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      const adminToken = adminLoginRes.body.data.accessToken;
+
+      const auditRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/audit-logs?action=TASK_CREATE&familyId=${familyId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      const matching = auditRes.body.data.find((log: { resourceId: string }) => log.resourceId === taskId);
+      expect(matching).toBeDefined();
+      expect(matching.actorType).toBe("USER");
+    });
+
+    it("Cache invalidation-on-mutation: updating a checklist is immediately visible on the next read (never serves a stale cached value)", async () => {
+      const createRes = await request(app.getHttpServer())
+        .post("/api/v1/checklists")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, title: "Original title" })
+        .expect(201);
+      const checklistId = createRes.body.data.id;
+
+      // Populate the read-cache.
+      await request(app.getHttpServer()).get(`/api/v1/checklists/${checklistId}`).set("Authorization", `Bearer ${ownerToken}`).expect(200);
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/checklists/${checklistId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ title: "Updated title" })
+        .expect(200);
+
+      const getRes = await request(app.getHttpServer())
+        .get(`/api/v1/checklists/${checklistId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(getRes.body.data.title).toBe("Updated title");
+    });
+
+    it("Mutation rate limiting: exceeding the configured per-user limit returns 429 RATE_LIMITED with Retry-After, GET is unaffected", async () => {
+      const rlToken = await loginAsOwner("+84955500004");
+      const rlFamilyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${rlToken}`)
+        .send({ name: "E2E Rate Limit Family" })
+        .expect(201);
+      const rlFamilyId = rlFamilyRes.body.data.id;
+
+      let sawRateLimited = false;
+      for (let i = 0; i < mutationRateLimit + 5; i++) {
+        const res = await request(app.getHttpServer())
+          .post("/api/v1/checklists")
+          .set("Authorization", `Bearer ${rlToken}`)
+          .send({ familyId: rlFamilyId, title: `loop-${i}` });
+        if (res.status === 429) {
+          expect(res.body.error.code).toBe("RATE_LIMITED");
+          expect(res.headers["retry-after"]).toBeDefined();
+          expect(Number(res.headers["retry-after"])).toBeGreaterThan(0);
+          sawRateLimited = true;
+          break;
+        }
+      }
+      expect(sawRateLimited).toBe(true);
+
+      // GET is never subject to the mutation rate limit, even mid-block.
+      await request(app.getHttpServer()).get("/api/v1/families").set("Authorization", `Bearer ${rlToken}`).expect(200);
+    });
+  });
+
+  describe("Slice 04 — AI Gateway + Family-Scoped AI (critical flows, IMPLEMENTATION_PLAN.md Slice 04)", () => {
+    let ownerToken: string;
+    let familyId: string;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      ownerToken = await loginAsOwner("+84955500005");
+      const createFamilyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "E2E Slice 04 Family" })
+        .expect(201);
+      familyId = createFamilyRes.body.data.id;
+    });
+
+    beforeEach(() => {
+      fakeLlm.complete.mockReset();
+    });
+
+    it("AI suggestion -> confirmation -> mutation: a proposed create_task tool call, once confirmed, creates a real task via the existing Tasks service (no AI bypass)", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      fakeLlm.complete.mockResolvedValueOnce({
+        content: null,
+        toolCall: { name: "create_task", arguments: { title: "E2E AI task" } },
+        usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
+      });
+
+      const msgRes = await request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${conversationId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content: "Add a task" })
+        .expect(201);
+      expect(msgRes.body.data.action.status).toBe("PROPOSED");
+      const actionId = msgRes.body.data.action.id;
+
+      // Not executed yet — proposing must never mutate on its own.
+      const tasksBeforeConfirm = await request(app.getHttpServer())
+        .get(`/api/v1/tasks?familyId=${familyId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(tasksBeforeConfirm.body.data.find((t: { title: string }) => t.title === "E2E AI task")).toBeUndefined();
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/ai/actions/${actionId}/confirm`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(201);
+
+      // Confirm only enqueues execution (ai queue) — poll briefly for the real async result.
+      let finalStatus = "";
+      for (let i = 0; i < 20; i++) {
+        const actionRes = await request(app.getHttpServer())
+          .get(`/api/v1/ai/actions/${actionId}`)
+          .set("Authorization", `Bearer ${ownerToken}`)
+          .expect(200);
+        finalStatus = actionRes.body.data.status;
+        if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      expect(finalStatus).toBe("COMPLETED");
+
+      const tasksAfterConfirm = await request(app.getHttpServer())
+        .get(`/api/v1/tasks?familyId=${familyId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(tasksAfterConfirm.body.data.some((t: { title: string }) => t.title === "E2E AI task")).toBe(true);
+    });
+
+    it("cancel: a PROPOSED action that is cancelled is never executed", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      fakeLlm.complete.mockResolvedValueOnce({
+        content: null,
+        toolCall: { name: "create_checklist", arguments: { title: "Should not be created" } },
+        usage: null,
+      });
+      const msgRes = await request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${conversationId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content: "Add a checklist" })
+        .expect(201);
+      const actionId = msgRes.body.data.action.id;
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/ai/actions/${actionId}/cancel`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(201);
+
+      const checklistsRes = await request(app.getHttpServer())
+        .get(`/api/v1/checklists?familyId=${familyId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(checklistsRes.body.data.some((c: { title: string }) => c.title === "Should not be created")).toBe(false);
+    });
+
+    it("action validation: a malformed tool-call proposal (missing required field) never creates an ai_action", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      fakeLlm.complete.mockResolvedValueOnce({ content: null, toolCall: { name: "create_task", arguments: {} }, usage: null });
+
+      const msgRes = await request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${conversationId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content: "Add a task with no title" })
+        .expect(201);
+      expect(msgRes.body.data.action).toBeNull();
+    });
+
+    it("authorization-bypass negative test: a non-member is rejected the same way a direct API call would be (no AI-specific bypass)", async () => {
+      const outsiderToken = await loginAsOwner("+84955500006");
+      await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ familyId })
+        .expect(403);
+    });
+
+    it("suggestions: read-only, never calls the LLM provider", async () => {
+      await request(app.getHttpServer()).get(`/api/v1/ai/suggestions?familyId=${familyId}`).set("Authorization", `Bearer ${ownerToken}`).expect(200);
+      expect(fakeLlm.complete).not.toHaveBeenCalled();
+    });
+
+    it("Admin read-only: GET /admin/ai/actions and /:id work and expose no raw conversation content", async () => {
+      const adminLoginRes = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      const adminToken = adminLoginRes.body.data.accessToken;
+
+      const listRes = await request(app.getHttpServer()).get("/api/v1/admin/ai/actions").set("Authorization", `Bearer ${adminToken}`).expect(200);
+      expect(Array.isArray(listRes.body.data)).toBe(true);
+      for (const action of listRes.body.data) {
+        expect(action).not.toHaveProperty("messages");
+        expect(action).not.toHaveProperty("rawPrompt");
+      }
     });
   });
 });
