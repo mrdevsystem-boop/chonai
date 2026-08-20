@@ -9,8 +9,8 @@ import { clearAdminToken } from "../lib/api";
  * nested — Admin's IA differs from the consumer apps' Gia đình grouping):
  * "Dashboard/Users/Families/Tasks/Calendar/Checklists/Shopping/Notifications
  * /AI/Audit Logs/Settings". Only the sections actually built so far are
- * linked (Tasks/Notifications/Settings remain later slices; Audit Logs
- * shipped in Slice 03, AI shipped in Slice 04).
+ * linked (Tasks/Notifications remain later slices; Audit Logs shipped in
+ * Slice 03, AI shipped in Slice 04, Settings shipped in Slice 05).
  */
 export function NavShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -39,6 +39,7 @@ export function NavShell({ children }: { children: ReactNode }) {
         <Link href="/shopping">Shopping</Link>
         <Link href="/ai">AI</Link>
         <Link href="/audit-logs">Audit Logs</Link>
+        <Link href="/settings">Settings</Link>
         <button onClick={logout} style={{ marginTop: "auto", textAlign: "left", background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer" }}>
           Đăng xuất
         </button>

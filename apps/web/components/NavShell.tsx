@@ -72,6 +72,9 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
         <Link href="/notifications" style={{ marginTop: "var(--spacing-12)", fontWeight: pathname === "/notifications" ? 700 : 400 }}>
           Thông báo{unreadCount > 0 ? ` (${unreadCount})` : ""}
         </Link>
+        <Link href="/settings" style={{ fontWeight: pathname?.startsWith("/settings") ? 700 : 400 }}>
+          Cài đặt
+        </Link>
         <button
           onClick={logout}
           style={{ marginTop: "auto", textAlign: "left", background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer" }}

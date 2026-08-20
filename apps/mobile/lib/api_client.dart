@@ -64,7 +64,12 @@ class ApiClient {
         throw ApiException('UNKNOWN_METHOD', 'Unsupported method $method');
     }
 
-    final decoded = jsonDecode(res.body);
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(res.body);
+    } on FormatException {
+      throw ApiException('INVALID_RESPONSE', 'Invalid server response');
+    }
     if (res.statusCode >= 400 || decoded['error'] != null) {
       final err = decoded['error'] ?? {'code': 'UNKNOWN', 'message': 'Request failed'};
       throw ApiException(err['code'], err['message']);

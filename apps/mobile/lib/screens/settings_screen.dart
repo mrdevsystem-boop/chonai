@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import '../api_client.dart';
+import '../tokens.dart';
+import 'login_screen.dart';
+import 'coming_soon_screen.dart';
+import 'profile_screen.dart';
+
+/// Screen: settings (Mobile.dc.html `is.settings` block) — GET /auth/me
+/// (via ProfileScreen), logout. "Thông báo đẩy" renders as a disabled
+/// Switch — no real push-notification infrastructure exists in this
+/// project, so it is shown per the approved layout but never wired to fake
+/// behavior (documented Slice 05 deviation). Ngôn ngữ/Giao diện are static
+/// info rows (no settings-change flow is in scope).
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _logout(BuildContext context) async {
+    await ApiClient.clearTokens();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cài đặt')),
+      body: ListView(
+        padding: const EdgeInsets.all(ChonaiSpacing.s16),
+        children: [
+          Card(
+            child: ListTile(
+              title: const Text('Xem hồ sơ'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+            ),
+          ),
+          const SizedBox(height: ChonaiSpacing.s12),
+          Card(
+            child: SwitchListTile(
+              title: const Text('Thông báo đẩy'),
+              value: false,
+              onChanged: null,
+            ),
+          ),
+          const SizedBox(height: ChonaiSpacing.s12),
+          const Card(
+            child: ListTile(title: Text('Ngôn ngữ'), trailing: Text('Tiếng Việt', style: TextStyle(color: ChonaiColors.textTertiary))),
+          ),
+          const SizedBox(height: ChonaiSpacing.s12),
+          const Card(
+            child: ListTile(title: Text('Giao diện'), trailing: Text('Hệ thống', style: TextStyle(color: ChonaiColors.textTertiary))),
+          ),
+          const SizedBox(height: ChonaiSpacing.s12),
+          Card(
+            child: ListTile(
+              title: const Text('AI & Quyền riêng tư'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const ComingSoonScreen(title: 'AI & Quyền riêng tư'))),
+            ),
+          ),
+          const SizedBox(height: ChonaiSpacing.s24),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: ChonaiColors.statusError,
+              side: const BorderSide(color: ChonaiColors.statusError),
+            ),
+            onPressed: () => _logout(context),
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+  }
+}

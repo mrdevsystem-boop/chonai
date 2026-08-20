@@ -25,6 +25,7 @@ import { AiMessage } from "./database/entities/ai-message.entity";
 import { AiAction } from "./database/entities/ai-action.entity";
 import { AiToolCall } from "./database/entities/ai-tool-call.entity";
 import { AuthModule } from "./auth/auth.module";
+import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
 import { TasksModule } from "./tasks/tasks.module";
 import { NotificationsModule } from "./notifications/notifications.module";
@@ -85,6 +86,7 @@ import { AiModule } from "./ai/ai.module";
     CommonModule,
     AuditModule,
     AuthModule,
+    UsersModule,
     FamiliesModule,
     TasksModule,
     NotificationsModule,

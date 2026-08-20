@@ -569,4 +569,126 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       }
     });
   });
+
+  /**
+   * Slice 05 — C3 (OPEN_ISSUES.md, APPROVED): PATCH /users/me, fields
+   * limited to displayName/avatar only.
+   */
+  describe("Slice 05 — PATCH /users/me (C3, IMPLEMENTATION_PLAN.md Slice 05)", () => {
+    let ownerToken: string;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      ownerToken = await loginAsOwner("+84955500007");
+    });
+
+    it("rejects an unauthenticated request", async () => {
+      const res = await request(app.getHttpServer()).patch("/api/v1/users/me").send({ displayName: "Should fail" }).expect(401);
+      expect(res.body.error.code).toBe("UNAUTHORIZED");
+    });
+
+    it("updates own displayName and it is immediately visible via GET /auth/me", async () => {
+      const patchRes = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ displayName: "E2E Updated Name" })
+        .expect(200);
+      expect(patchRes.body.data.displayName).toBe("E2E Updated Name");
+
+      const meRes = await request(app.getHttpServer()).get("/api/v1/auth/me").set("Authorization", `Bearer ${ownerToken}`).expect(200);
+      expect(meRes.body.data.displayName).toBe("E2E Updated Name");
+    });
+
+    it("updates own avatar (valid URL) and clears it back to null with an empty string", async () => {
+      const setRes = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ avatar: "https://example.com/avatar.png" })
+        .expect(200);
+      expect(setRes.body.data.avatar).toBe("https://example.com/avatar.png");
+
+      const clearRes = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ avatar: "" })
+        .expect(200);
+      expect(clearRes.body.data.avatar).toBeNull();
+    });
+
+    it("validation: rejects a non-URL avatar value with 400 BAD_REQUEST", async () => {
+      const res = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ avatar: "not-a-url" })
+        .expect(400);
+      expect(res.body.error.code).toBe("BAD_REQUEST");
+    });
+
+    it("validation: rejects a displayName over 120 characters with 400 BAD_REQUEST", async () => {
+      const res = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ displayName: "a".repeat(121) })
+        .expect(400);
+      expect(res.body.error.code).toBe("BAD_REQUEST");
+    });
+
+    it("field whitelisting: only displayName/avatar are ever writable — phone and role are never accepted or changed", async () => {
+      const beforeRes = await request(app.getHttpServer()).get("/api/v1/auth/me").set("Authorization", `Bearer ${ownerToken}`).expect(200);
+      const originalPhone = beforeRes.body.data.phone;
+
+      const patchRes = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ displayName: "Whitelist Check", phone: "+84900000000", role: "ADMIN" })
+        .expect(200);
+      expect(patchRes.body.data.displayName).toBe("Whitelist Check");
+      expect(patchRes.body.data.phone).toBe(originalPhone);
+
+      const afterRes = await request(app.getHttpServer()).get("/api/v1/auth/me").set("Authorization", `Bearer ${ownerToken}`).expect(200);
+      expect(afterRes.body.data.phone).toBe(originalPhone);
+    });
+
+    it("own-user scoping: the JWT's own subject is always the target — a second user's update never affects the first user's profile", async () => {
+      const otherToken = await loginAsOwner("+84955500008");
+
+      await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${otherToken}`)
+        .send({ displayName: "Other User Name" })
+        .expect(200);
+
+      const ownerMeRes = await request(app.getHttpServer()).get("/api/v1/auth/me").set("Authorization", `Bearer ${ownerToken}`).expect(200);
+      expect(ownerMeRes.body.data.displayName).not.toBe("Other User Name");
+    });
+
+    it("audit logging: a profile update produces a matching USER_PROFILE_UPDATE audit_logs row, visible via Admin", async () => {
+      const patchRes = await request(app.getHttpServer())
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ displayName: "Audited Name" })
+        .expect(200);
+      const userId = patchRes.body.data.id;
+
+      const adminLoginRes = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      const adminToken = adminLoginRes.body.data.accessToken;
+
+      const auditRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/audit-logs?action=USER_PROFILE_UPDATE&resourceId=${userId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      const matching = auditRes.body.data.find((log: { resourceId: string }) => log.resourceId === userId);
+      expect(matching).toBeDefined();
+      expect(matching.actorType).toBe("USER");
+    });
+  });
 });

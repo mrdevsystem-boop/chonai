@@ -30,6 +30,28 @@ export function clearAdminToken() {
   window.localStorage.removeItem("chonai_admin_access_token");
 }
 
+/**
+ * Decodes (never verifies — the backend is the only authority) the admin
+ * access token's `role` claim, purely for display on the Settings screen.
+ * There is no GET /admin/auth/me endpoint (Admin Web.dc.html's `is.settings`
+ * block shows a static "Admin" label, not a fetched profile — the
+ * CHONAI_DESIGN_TO_CODE_PACKAGE.md manifest's "GET /auth/me" reference for
+ * this row does not apply to Admin: that route requires a user JWT, not an
+ * admin one, and adding a new admin-profile endpoint is outside Slice 05's
+ * approved backend scope). Flagged as a manifest/mockup deviation, not
+ * silently built around.
+ */
+export function getCurrentAdminRole(): string | null {
+  const token = getAdminToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.role ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Separate storage key + separate client from User Web's api.ts — C15's dedicated admin auth model. */
 export async function adminApiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getAdminToken();

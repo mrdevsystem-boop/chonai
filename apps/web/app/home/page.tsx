@@ -1,16 +1,31 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, ApiClientError } from "../../lib/api";
 import { useCurrentFamily } from "../../lib/useCurrentFamily";
 import { TaskRow, TaskRowData } from "../../components/TaskRow";
-import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { EventRow, EventRowData } from "../../components/EventRow";
+import { AISuggestion } from "../../components/AISuggestion";
+import { EmptyState, ErrorState, Skeleton, Card } from "../../components/ui";
 import { NavShell } from "../../components/NavShell";
 
-/** Screen: home — GET /tasks?due=today, GET /notifications?unread=true. */
+/**
+ * Screen: home (Slice 05) — extends the Slice 01 family-daily-overview
+ * reads (GET /tasks?due=today, GET /notifications?unread=true) with the
+ * approved cross-pillar teaser content (GET /ai/suggestions,
+ * GET /calendar/events?range=today). Web's `home` was always meant to
+ * serve both roles (no trangChu/home split here — that split is Mobile-only,
+ * per Slice 05 Decision A). Deal/Doanh nghiệp remain honest coming-soon
+ * placeholders — those pillars are PARTIALLY READY and must never show
+ * fabricated data (Slice 05 cross-pillar rule).
+ */
 export default function HomePage() {
+  const router = useRouter();
   const { family, loading: familyLoading, error: familyError } = useCurrentFamily();
   const [tasks, setTasks] = useState<TaskRowData[] | null>(null);
+  const [events, setEvents] = useState<EventRowData[] | null>(null);
+  const [suggestions, setSuggestions] = useState<{ text: string }[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,12 +34,16 @@ export default function HomePage() {
     Promise.all([
       apiFetch<TaskRowData[]>(`/tasks?familyId=${family.id}&due=today`),
       apiFetch<unknown[]>("/notifications?unread=true"),
+      apiFetch<EventRowData[]>(`/calendar/events?familyId=${family.id}&range=today`),
+      apiFetch<{ text: string }[]>(`/ai/suggestions?familyId=${family.id}`),
     ])
-      .then(([t, n]) => {
+      .then(([t, n, e, s]) => {
         setTasks(t);
         setUnreadCount(n.length);
+        setEvents(e);
+        setSuggestions(s);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"));
   }, [family]);
 
   return (
@@ -37,12 +56,44 @@ export default function HomePage() {
       )}
       {(familyError || error) && <ErrorState message={familyError ?? error ?? ""} />}
       {family === null && !familyLoading && <EmptyState message="Bạn chưa thuộc gia đình nào." />}
-      {tasks && tasks.length === 0 && <EmptyState message="Không có việc nào hôm nay." />}
-      {tasks && tasks.map((t) => <TaskRow key={t.id} task={t} />)}
+
+      {suggestions.length > 0 && (
+        <div style={{ display: "flex", gap: "var(--spacing-8)", flexWrap: "wrap", padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          {suggestions.map((s, i) => (
+            <AISuggestion key={i} text={s.text} onPress={() => router.push("/ai")} />
+          ))}
+        </div>
+      )}
+
+      {tasks && (
+        <>
+          {tasks.length === 0 && <EmptyState message="Không có việc nào hôm nay." />}
+          {tasks.map((t) => (
+            <TaskRow key={t.id} task={t} />
+          ))}
+          {events && events.map((e) => <EventRow key={e.id} event={e} />)}
+          <Link href="/tasks" style={{ display: "block", padding: "var(--spacing-16)", color: "var(--color-action-primary)" }}>
+            Xem tất cả nhiệm vụ →
+          </Link>
+        </>
+      )}
+
       {family && (
-        <Link href="/tasks" style={{ display: "block", padding: "var(--spacing-16)", color: "var(--color-action-primary)" }}>
-          Xem tất cả nhiệm vụ →
-        </Link>
+        <div style={{ padding: "var(--spacing-16)", display: "flex", flexDirection: "column", gap: "var(--spacing-12)" }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DEAL DÀNH CHO BẠN</div>
+          <Card>
+            <div style={{ fontWeight: 600 }}>Deal Radar</div>
+            <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Sắp ra mắt</div>
+          </Card>
+
+          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)", marginTop: "var(--spacing-12)" }}>
+            DOANH NGHIỆP
+          </div>
+          <Card>
+            <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
+            <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Sắp ra mắt</div>
+          </Card>
+        </div>
       )}
     </NavShell>
   );
