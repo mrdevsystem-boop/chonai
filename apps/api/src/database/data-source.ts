@@ -28,6 +28,8 @@ import { PriceAlert } from "./entities/price-alert.entity";
 import { UserSubscription } from "./entities/user-subscription.entity";
 import { BusinessLead } from "./entities/business-lead.entity";
 import { BusinessSolution } from "./entities/business-solution.entity";
+import { UserPreference } from "./entities/user-preference.entity";
+import { AiMemoryEntry } from "./entities/ai-memory-entry.entity";
 
 config();
 
@@ -73,6 +75,8 @@ export const AppDataSource = new DataSource({
     UserSubscription,
     BusinessLead,
     BusinessSolution,
+    UserPreference,
+    AiMemoryEntry,
   ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   synchronize: false,

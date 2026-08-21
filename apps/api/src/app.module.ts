@@ -33,6 +33,8 @@ import { PriceAlert } from "./database/entities/price-alert.entity";
 import { UserSubscription } from "./database/entities/user-subscription.entity";
 import { BusinessLead } from "./database/entities/business-lead.entity";
 import { BusinessSolution } from "./database/entities/business-solution.entity";
+import { UserPreference } from "./database/entities/user-preference.entity";
+import { AiMemoryEntry } from "./database/entities/ai-memory-entry.entity";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
@@ -46,6 +48,7 @@ import { ShoppingModule } from "./shopping/shopping.module";
 import { ShoppingCatalogModule } from "./shopping-catalog/shopping-catalog.module";
 import { DealRadarModule } from "./deal-radar/deal-radar.module";
 import { BusinessModule } from "./business/business.module";
+import { AiMemoryModule } from "./ai-memory/ai-memory.module";
 import { AiModule } from "./ai/ai.module";
 
 @Module({
@@ -89,6 +92,8 @@ import { AiModule } from "./ai/ai.module";
             UserSubscription,
             BusinessLead,
             BusinessSolution,
+            UserPreference,
+            AiMemoryEntry,
           ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
@@ -118,6 +123,7 @@ import { AiModule } from "./ai/ai.module";
     ShoppingCatalogModule,
     DealRadarModule,
     BusinessModule,
+    AiMemoryModule,
     AiModule,
   ],
 })

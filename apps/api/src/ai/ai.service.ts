@@ -1,9 +1,11 @@
-import { BadGatewayException, BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { InjectRepository } from "@nestjs/typeorm";
 import { ConfigService } from "@nestjs/config";
 import { Queue } from "bullmq";
 import { Repository } from "typeorm";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
 import { AppConfig } from "../config/configuration";
 import { AiConversation } from "../database/entities/ai-conversation.entity";
 import { AiMessage } from "../database/entities/ai-message.entity";
@@ -16,9 +18,11 @@ import { TooManyRequestsException } from "../common/exceptions/too-many-requests
 import { AuditService } from "../audit/audit.service";
 import { ShoppingCatalogService } from "../shopping-catalog/shopping-catalog.service";
 import { BusinessService } from "../business/business.service";
+import { MemoryService } from "../ai-memory/memory.service";
+import { RememberFactDto } from "../ai-memory/dto/remember-fact.dto";
 import { ContextBuilderService } from "./context-builder.service";
 import { ToolRegistry } from "./tools/tool-registry";
-import { LLM_PROVIDER, LLMProvider, LlmMessage } from "./llm/llm-provider.interface";
+import { LLM_PROVIDER, LLMProvider, LlmMessage, LlmToolDefinition } from "./llm/llm-provider.interface";
 import { AI_ACTIONS_QUEUE, AiActionJob } from "./queue/ai-actions.constants";
 
 const MAX_HISTORY_MESSAGES = 20;
@@ -32,6 +36,32 @@ const SYSTEM_PROMPT = [
 ].join(" ");
 
 /**
+ * Slice 08 Owner Decision 1: `AI Gateway → LLM → structured memory
+ * candidate → backend validation → MemoryService → ai_memory_entries`.
+ * A single-purpose function tool, structurally identical to how the main
+ * conversation flow proposes a domain tool call (`ToolRegistry`) — the LLM
+ * never writes `ai_memory_entries` itself, it only ever returns this
+ * structured shape, which `AiService.tryExtractMemory` validates
+ * (`RememberFactDto`) before calling `MemoryService.recordEntry`.
+ */
+const REMEMBER_FACT_TOOL: LlmToolDefinition = {
+  name: "remember_fact",
+  description:
+    "Call this only if the user's message revealed a durable, useful fact CHỌNAI should remember for future personalization — a shopping interest, a family-context detail, a business need, or a stated preference. Do not call this for routine task/calendar/checklist requests or small talk.",
+  parameters: {
+    type: "object",
+    properties: {
+      category: { type: "string", enum: ["shopping", "family", "business", "preferences"] },
+      summary: { type: "string", description: "A short (<=300 char), neutral, third-person summary of the fact to remember." },
+    },
+    required: ["category", "summary"],
+  },
+};
+
+const MEMORY_EXTRACTION_SYSTEM_PROMPT =
+  "You are CHỌNAI's memory-extraction step, reviewing one user message in isolation from the rest of the conversation. Decide whether it reveals a durable, useful fact worth remembering long-term. If yes, call remember_fact with a short summary. If not, do not call any tool.";
+
+/**
  * AI Gateway (FINAL_AI_CODING_HANDOFF.md §24): Client → Backend → AI Gateway
  * → LLM Provider. Every mutation this Gateway can cause goes through
  * ToolRegistry → the same Tasks/Calendar/Checklists/Shopping service a
@@ -39,6 +69,8 @@ const SYSTEM_PROMPT = [
  */
 @Injectable()
 export class AiService {
+  private readonly logger = new Logger(AiService.name);
+
   constructor(
     @InjectRepository(AiConversation) private readonly conversations: Repository<AiConversation>,
     @InjectRepository(AiMessage) private readonly messages: Repository<AiMessage>,
@@ -51,6 +83,7 @@ export class AiService {
     private readonly toolRegistry: ToolRegistry,
     private readonly shoppingCatalog: ShoppingCatalogService,
     private readonly businessService: BusinessService,
+    private readonly memoryService: MemoryService,
     private readonly rateLimit: RateLimitService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly audit: AuditService
@@ -144,14 +177,48 @@ export class AiService {
     // never the prompt/response text (which may contain sensitive user data).
     await this.recordMessageAudit(conversation.familyId, ctx, { ok: true, tokensUsed: result.usage?.totalTokens ?? null, proposedTool: result.toolCall?.name ?? null });
 
+    let response: { messages: AiMessage[]; action: AiAction | null };
     if (result.toolCall) {
-      return this.handleToolCall(conversation, conversationId, userMessage, result.toolCall);
+      response = await this.handleToolCall(conversation, conversationId, userMessage, result.toolCall);
+    } else {
+      const assistantMessage = await this.messages.save(
+        this.messages.create({ conversationId, role: "assistant", content: result.content ?? "" })
+      );
+      response = { messages: [userMessage, assistantMessage], action: null };
     }
 
-    const assistantMessage = await this.messages.save(
-      this.messages.create({ conversationId, role: "assistant", content: result.content ?? "" })
-    );
-    return { messages: [userMessage, assistantMessage], action: null };
+    // Best-effort, Slice 08 Owner Decision 1 — runs only after a successful
+    // LLM turn (the catch branch above already returned), never blocks or
+    // fails the conversation response itself. Shares the request's own
+    // ai-rate budget rather than a second checkAndIncrement — this is one
+    // logical "send message" action from the user's perspective, not two.
+    await this.tryExtractMemory(userId, content);
+
+    return response;
+  }
+
+  private async tryExtractMemory(userId: string, userContent: string): Promise<void> {
+    try {
+      const llmMessages: LlmMessage[] = [
+        { role: "system", content: MEMORY_EXTRACTION_SYSTEM_PROMPT },
+        { role: "user", content: userContent },
+      ];
+      const result = await this.llm.complete({ messages: llmMessages, tools: [REMEMBER_FACT_TOOL] });
+      if (!result.toolCall || result.toolCall.name !== "remember_fact") return;
+
+      const instance = plainToInstance(RememberFactDto, result.toolCall.arguments);
+      const errors = await validate(instance, { whitelist: true, forbidNonWhitelisted: true });
+      if (errors.length > 0) {
+        this.logger.warn(`Memory extraction returned invalid arguments, discarding: ${errors.map((e) => Object.values(e.constraints ?? {}).join("; ")).join(" | ")}`);
+        return;
+      }
+
+      await this.memoryService.recordEntry(userId, { category: instance.category, summary: instance.summary });
+    } catch (err) {
+      // Owner Decision 1: memory persistence is best-effort — a failure
+      // here must never turn into a user-facing conversation error.
+      this.logger.warn(`Memory extraction failed (conversation unaffected): ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   private async recordMessageAudit(familyId: string, ctx: RequestContext, metadata: Record<string, unknown>): Promise<void> {

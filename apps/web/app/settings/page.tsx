@@ -61,10 +61,17 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <Link href="/settings/ai-memory" style={{ display: "flex", justifyContent: "space-between" }}>
             <span>AI &amp; Quyền riêng tư</span>
-            <span style={{ color: "var(--color-text-tertiary)" }}>Sắp ra mắt</span>
-          </div>
+            <span>→</span>
+          </Link>
+        </Card>
+
+        <Card>
+          <Link href="/settings/preferences" style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Sở thích &amp; thói quen</span>
+            <span>→</span>
+          </Link>
         </Card>
 
         <button

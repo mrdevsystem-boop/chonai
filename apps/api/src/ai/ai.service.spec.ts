@@ -22,6 +22,7 @@ describe("AiService", () => {
   let toolRegistry: any;
   let shoppingCatalog: any;
   let businessService: any;
+  let memoryService: any;
   let rateLimit: any;
   let config: any;
   let audit: any;
@@ -54,6 +55,7 @@ describe("AiService", () => {
     toolRegistry = { list: jest.fn(() => []), validate: jest.fn(), titleFor: jest.fn(() => "Create task: X"), execute: jest.fn() };
     shoppingCatalog = { getById: jest.fn(async () => ({ id: "p-1", name: "Test Product", brand: "Acme", category: "electronics", aiScore: 80, dealScore: 90 })) };
     businessService = { listSolutions: jest.fn(async () => ({ items: [{ id: "s-1", name: "MISA AMIS", vendor: "MISA", category: "accounting", aiFitScore: 90 }] })) };
+    memoryService = { recordEntry: jest.fn(async (userId: string, data: unknown) => ({ id: "mem-1", userId, ...(data as object) })) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
@@ -70,6 +72,7 @@ describe("AiService", () => {
       toolRegistry,
       shoppingCatalog,
       businessService,
+      memoryService,
       rateLimit,
       config,
       audit
@@ -268,6 +271,77 @@ describe("AiService", () => {
       rateLimit.checkAndIncrement.mockResolvedValueOnce({ allowed: false, remaining: 0, retryAfterSeconds: 30 });
       await expect(service.assessBusinessNeeds("u-1", "accounting")).rejects.toBeInstanceOf(TooManyRequestsException);
       expect(llm.complete).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * Slice 08 Owner Decision 1: AI Gateway -> LLM -> structured memory
+   * candidate -> backend validation -> MemoryService -> ai_memory_entries.
+   * The extraction call is the SECOND `llm.complete` invocation inside one
+   * `sendMessage` turn — tests below chain `mockResolvedValueOnce` calls to
+   * distinguish the main-turn response from the extraction response.
+   */
+  describe("memory extraction (Slice 08)", () => {
+    it("persists a validated memory entry via MemoryService when the extraction call proposes remember_fact", async () => {
+      llm.complete
+        .mockResolvedValueOnce({ content: "Đã ghi nhận!", toolCall: null, usage: null }) // main turn
+        .mockResolvedValueOnce({ content: null, toolCall: { name: "remember_fact", arguments: { category: "shopping", summary: "Prefers Samsung TVs under 20 million VND" } }, usage: null }); // extraction
+
+      await service.sendMessage("u-1", "conv-1", "Tôi thích TV Samsung dưới 20 triệu", ctx);
+
+      expect(llm.complete).toHaveBeenCalledTimes(2);
+      expect(memoryService.recordEntry).toHaveBeenCalledWith("u-1", { category: "shopping", summary: "Prefers Samsung TVs under 20 million VND" });
+    });
+
+    it("discards an invalid remember_fact payload without calling MemoryService — backend validation, not the LLM, is the boundary", async () => {
+      llm.complete
+        .mockResolvedValueOnce({ content: "ok", toolCall: null, usage: null })
+        .mockResolvedValueOnce({ content: null, toolCall: { name: "remember_fact", arguments: { category: "not-a-real-category", summary: "" } }, usage: null });
+
+      await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+      expect(memoryService.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it("does not call MemoryService when the extraction call proposes no tool (nothing worth remembering)", async () => {
+      llm.complete
+        .mockResolvedValueOnce({ content: "ok", toolCall: null, usage: null })
+        .mockResolvedValueOnce({ content: null, toolCall: null, usage: null });
+
+      await service.sendMessage("u-1", "conv-1", "what's the weather", ctx);
+
+      expect(memoryService.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it("never fails the conversation when the extraction LLM call itself throws — best-effort, per Owner Decision 1", async () => {
+      llm.complete
+        .mockResolvedValueOnce({ content: "Đã ghi nhận!", toolCall: null, usage: null })
+        .mockRejectedValueOnce(new Error("LLM_PROVIDER_ERROR"));
+
+      const result = await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+      expect(result.messages.some((m) => m.role === "assistant" && m.content === "Đã ghi nhận!")).toBe(true);
+      expect(memoryService.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it("never fails the conversation when MemoryService.recordEntry itself throws — best-effort, per Owner Decision 1", async () => {
+      llm.complete
+        .mockResolvedValueOnce({ content: "Đã ghi nhận!", toolCall: null, usage: null })
+        .mockResolvedValueOnce({ content: null, toolCall: { name: "remember_fact", arguments: { category: "shopping", summary: "Likes discounts" } }, usage: null });
+      memoryService.recordEntry.mockRejectedValueOnce(new Error("DB_UNAVAILABLE"));
+
+      const result = await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+      expect(result.messages.some((m) => m.role === "assistant" && m.content === "Đã ghi nhận!")).toBe(true);
+    });
+
+    it("does not run the extraction step at all when the main LLM call itself fails (the fallback-message branch returns early)", async () => {
+      llm.complete.mockRejectedValueOnce(new Error("LLM_PROVIDER_ERROR"));
+
+      await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+      expect(llm.complete).toHaveBeenCalledTimes(1);
+      expect(memoryService.recordEntry).not.toHaveBeenCalled();
     });
   });
 });

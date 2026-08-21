@@ -11,10 +11,11 @@ import { LLM_PROVIDER, LLMProvider } from "../src/ai/llm/llm-provider.interface"
 import { getQueueToken } from "@nestjs/bullmq";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { Queue } from "bullmq";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { PRICE_CHECK_QUEUE, PriceCheckJob } from "../src/deal-radar/queue/price-check.constants";
 import { DealWatchlistItem } from "../src/database/entities/deal-watchlist-item.entity";
 import { PriceAlert } from "../src/database/entities/price-alert.entity";
+import { AiMemoryEntry } from "../src/database/entities/ai-memory-entry.entity";
 
 /**
  * Slice 04 rule #10: "Do not make the unit test suite dependent on live
@@ -1039,6 +1040,205 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       expect(res.body.data.recommendations).toBe("MISA AMIS fits an accounting need well.");
       expect(res.body.data.bundlePrice).toBeNull();
       expect(fakeLlm.complete).toHaveBeenCalled();
+    });
+  });
+
+  describe("Slice 08 — AI Memory (critical flows, IMPLEMENTATION_PLAN.md Slice 08)", () => {
+    let ownerToken: string;
+    let outsiderToken: string;
+    let familyId: string;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    async function sendMessageWithMemory(conversationId: string, content: string, category: string, summary: string) {
+      fakeLlm.complete
+        .mockResolvedValueOnce({ content: "Đã ghi nhận!", toolCall: null, usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } })
+        .mockResolvedValueOnce({ content: null, toolCall: { name: "remember_fact", arguments: { category, summary } }, usage: null });
+
+      return request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${conversationId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content })
+        .expect(201);
+    }
+
+    beforeAll(async () => {
+      ownerToken = await loginAsOwner("+84955500017");
+      outsiderToken = await loginAsOwner("+84955500018");
+
+      const createFamilyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "E2E Slice 08 Family" })
+        .expect(201);
+      familyId = createFamilyRes.body.data.id;
+    });
+
+    beforeEach(() => {
+      fakeLlm.complete.mockReset();
+    });
+
+    it("preferences: update then read reflects only the 3 approved fields (Owner Decision 5)", async () => {
+      const patchRes = await request(app.getHttpServer())
+        .patch("/api/v1/ai-memory/preferences")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ interests: ["laptop", "tv"], budgetRange: "5-20M", preferredChannels: ["shopee", "tiki"] })
+        .expect(200);
+      expect(patchRes.body.data.interests).toEqual(["laptop", "tv"]);
+
+      const getRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory/preferences")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(getRes.body.data.interests).toEqual(["laptop", "tv"]);
+      expect(getRes.body.data.budgetRange).toBe("5-20M");
+      expect(getRes.body.data.preferredChannels).toEqual(["shopee", "tiki"]);
+      // The 4 reserved fields (Owner Decision 5) were never in the request and must never appear as writable.
+      expect(getRes.body.data).not.toHaveProperty("purchaseTimeOfDay", expect.anything());
+    });
+
+    it("AI Gateway -> real memory extraction: a real conversation turn produces a persisted, validated ai_memory_entries row, retrievable via GET /ai-memory", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      await sendMessageWithMemory(conversationId, "Tôi thích TV Samsung dưới 20 triệu", "shopping", "Prefers Samsung TVs under 20 million VND");
+
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      const entry = listRes.body.data.items.find((e: { summary: string }) => e.summary === "Prefers Samsung TVs under 20 million VND");
+      expect(entry).toBeDefined();
+      expect(entry.category).toBe("shopping");
+    });
+
+    it("delete one: hard-deletes a specific entry — the row is physically gone from Postgres, not just excluded from the list response", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      await sendMessageWithMemory(conversationId, "Tôi có 2 con nhỏ", "family", "Has 2 young children");
+
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      const entry = listRes.body.data.items.find((e: { summary: string }) => e.summary === "Has 2 young children");
+      expect(entry).toBeDefined();
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/ai-memory/${entry.id}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+
+      const memoryRepo = app.get<Repository<AiMemoryEntry>>(getRepositoryToken(AiMemoryEntry));
+      const rowInDb = await memoryRepo.findOne({ where: { id: entry.id } });
+      expect(rowInDb).toBeNull();
+
+      const listAfterRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(listAfterRes.body.data.items.find((e: { id: string }) => e.id === entry.id)).toBeUndefined();
+    });
+
+    it("delete all: hard-deletes every one of the caller's entries, and export returns valid JSON of what remains", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      await sendMessageWithMemory(conversationId, "Tôi quan tâm đồ điện tử", "shopping", "Interested in electronics");
+      await sendMessageWithMemory(conversationId, "Doanh nghiệp tôi cần phần mềm kế toán", "business", "Needs accounting software");
+
+      const beforeRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(beforeRes.body.data.items.length).toBeGreaterThanOrEqual(2);
+      const idsBefore: string[] = beforeRes.body.data.items.map((e: { id: string }) => e.id);
+
+      await request(app.getHttpServer()).delete("/api/v1/ai-memory").set("Authorization", `Bearer ${ownerToken}`).expect(200);
+
+      const memoryRepo = app.get<Repository<AiMemoryEntry>>(getRepositoryToken(AiMemoryEntry));
+      const remaining = await memoryRepo.findBy({ id: In(idsBefore) });
+      expect(remaining).toHaveLength(0);
+
+      const exportRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory/export")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(exportRes.body.data.items).toEqual([]);
+      expect(typeof exportRes.body.data.exportedAt).toBe("string");
+    });
+
+    it("cross-user memory access is rejected: an outsider cannot delete another user's memory entry", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      await sendMessageWithMemory(conversationId, "Tôi thích laptop Dell", "shopping", "Prefers Dell laptops");
+
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      const entry = listRes.body.data.items.find((e: { summary: string }) => e.summary === "Prefers Dell laptops");
+      expect(entry).toBeDefined();
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/ai-memory/${entry.id}`)
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .expect(403);
+
+      const memoryRepo = app.get<Repository<AiMemoryEntry>>(getRepositoryToken(AiMemoryEntry));
+      const rowStillInDb = await memoryRepo.findOne({ where: { id: entry.id } });
+      expect(rowStillInDb).not.toBeNull();
+
+      // Outsider also cannot see the owner's entries via their own list.
+      const outsiderListRes = await request(app.getHttpServer())
+        .get("/api/v1/ai-memory")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .expect(200);
+      expect(outsiderListRes.body.data.items.find((e: { id: string }) => e.id === entry.id)).toBeUndefined();
+    });
+
+    it("memory persistence failure does not fail the AI conversation: the extraction call throwing still returns a normal, successful chat response", async () => {
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId })
+        .expect(201);
+      const conversationId = convRes.body.data.id;
+
+      fakeLlm.complete
+        .mockResolvedValueOnce({ content: "Xin chào, tôi có thể giúp gì?", toolCall: null, usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15 } })
+        .mockRejectedValueOnce(new Error("LLM_PROVIDER_ERROR"));
+
+      const msgRes = await request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${conversationId}/messages`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ content: "Xin chào" })
+        .expect(201);
+
+      expect(msgRes.body.data.messages.some((m: { role: string; content: string }) => m.role === "assistant" && m.content === "Xin chào, tôi có thể giúp gì?")).toBe(true);
     });
   });
 });

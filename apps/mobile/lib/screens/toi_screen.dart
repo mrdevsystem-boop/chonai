@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../tokens.dart';
+import 'ai_memory_screen.dart';
 import 'business_screen.dart';
-import 'coming_soon_screen.dart';
 import 'family_hub_screen.dart';
 import 'notifications_screen.dart';
+import 'preferences_screen.dart';
 import 'settings_screen.dart';
 
 /// Screen: toi (Profile hub) — GET /auth/me + hub links (Mobile.dc.html
-/// `is.toi` block). Gia đình/Doanh nghiệp/Thông báo/Cài đặt are real,
-/// existing destinations; AI Memory/Preferences remain honest coming-soon
-/// placeholders per the Slice 05 cross-pillar data rule (those pillars are
-/// still PARTIALLY READY — never fabricated).
+/// `is.toi` block). All six links are now real destinations — AI
+/// Memory/Preferences (Slice 08) replace the last two Coming Soon
+/// placeholders from Slice 05.
 class ToiScreen extends StatefulWidget {
   const ToiScreen({super.key});
   @override
@@ -45,8 +45,8 @@ class _ToiScreenState extends State<ToiScreen> {
     final initials = displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : '?';
 
     final items = <(IconData, String, VoidCallback)>[
-      (Icons.memory_outlined, 'AI Memory', () => _push(const ComingSoonScreen(title: 'AI Memory'))),
-      (Icons.tune_outlined, 'Sở thích & thói quen', () => _push(const ComingSoonScreen(title: 'Sở thích & thói quen'))),
+      (Icons.memory_outlined, 'AI Memory', () => _push(const AiMemoryScreen())),
+      (Icons.tune_outlined, 'Sở thích & thói quen', () => _push(const PreferencesScreen())),
       (Icons.family_restroom_outlined, 'Gia đình', () => _push(const _FamilyHubPushScreen())),
       (Icons.storefront_outlined, 'Doanh nghiệp', () => _push(const BusinessScreen())),
       (Icons.notifications_outlined, 'Thông báo', () => _push(const _NotificationsPushScreen())),
