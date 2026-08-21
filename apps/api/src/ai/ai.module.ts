@@ -16,6 +16,7 @@ import { TasksModule } from "../tasks/tasks.module";
 import { CalendarModule } from "../calendar/calendar.module";
 import { ChecklistsModule } from "../checklists/checklists.module";
 import { ShoppingModule } from "../shopping/shopping.module";
+import { ShoppingCatalogModule } from "../shopping-catalog/shopping-catalog.module";
 import { AiController } from "./ai.controller";
 import { AiService } from "./ai.service";
 import { ContextBuilderService } from "./context-builder.service";
@@ -34,6 +35,7 @@ import { AI_ACTIONS_QUEUE } from "./queue/ai-actions.constants";
     CalendarModule,
     ChecklistsModule,
     ShoppingModule,
+    ShoppingCatalogModule,
   ],
   controllers: [AiController],
   providers: [

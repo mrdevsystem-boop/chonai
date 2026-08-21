@@ -63,6 +63,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return "CONFLICT";
       case HttpStatus.TOO_MANY_REQUESTS:
         return "RATE_LIMITED";
+      case HttpStatus.NOT_IMPLEMENTED:
+        return "NOT_IMPLEMENTED";
+      case HttpStatus.BAD_GATEWAY:
+        return "LLM_PROVIDER_ERROR";
       default:
         return "INTERNAL_ERROR";
     }

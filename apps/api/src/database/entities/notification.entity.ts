@@ -6,6 +6,8 @@ export enum NotificationType {
   FAMILY_INVITATION = "FAMILY_INVITATION",
   /** Slice 02 (calendar reminders) — added via ALTER TYPE in the Slice 02 migration. */
   CALENDAR_REMINDER = "CALENDAR_REMINDER",
+  /** Slice 06 (Deal Radar price-check) — added via ALTER TYPE in the Slice 06 migration. */
+  PRICE_ALERT_TRIGGERED = "PRICE_ALERT_TRIGGERED",
 }
 
 @Entity("notifications")

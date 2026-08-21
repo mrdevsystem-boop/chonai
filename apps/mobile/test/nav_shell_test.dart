@@ -37,11 +37,13 @@ void main() {
     await tester.tap(find.text('Deal'));
     await tester.pump();
     expect(tester.widget<NavigationBar>(navBar).selectedIndex, 2);
-    // Deal (dealRadar, route /deal) must render an honest coming-soon
-    // state only — no real Deal Radar content. "Deal Radar" appears twice
-    // (the screen heading and the ComingSoonCard title), by design.
-    expect(find.text('Deal Radar'), findsNWidgets(2));
-    expect(find.text('Theo dõi giá và săn deal sẽ sớm ra mắt.'), findsOneWidget);
+    // Deal (dealRadar, route /deal) now renders the real Slice 06 screen
+    // (Owner Decision 1) — heading and status filter chips render on the
+    // synchronous first frame, before the async GET /deal-radar/watchlist
+    // call resolves, so this assertion never depends on network I/O.
+    expect(find.text('Deal Radar'), findsOneWidget);
+    expect(find.text('Đang có deal'), findsOneWidget);
+    expect(find.text('Đang theo dõi'), findsOneWidget);
 
     await tester.tap(find.text('Gia đình'));
     await tester.pump();

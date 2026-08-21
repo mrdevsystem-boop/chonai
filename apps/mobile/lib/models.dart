@@ -149,3 +149,64 @@ class AiSuggestion {
   AiSuggestion({required this.text});
   factory AiSuggestion.fromJson(Map<String, dynamic> j) => AiSuggestion(text: j['text']);
 }
+
+/// Slice 06 — CHONAI_API_DB_CONTRACT.md §1 (SHOPPING). Distinct from the
+/// Family Shopping List's ShoppingItem/ShoppingList models above.
+class Product {
+  final String id;
+  final String name;
+  final String? brand;
+  final String? category;
+  final String? imageUrl;
+  final int? aiScore;
+  final int? dealScore;
+  Product({required this.id, required this.name, this.brand, this.category, this.imageUrl, this.aiScore, this.dealScore});
+  factory Product.fromJson(Map<String, dynamic> j) => Product(
+        id: j['id'],
+        name: j['name'],
+        brand: j['brand'],
+        category: j['category'],
+        imageUrl: j['imageUrl'],
+        aiScore: j['aiScore'],
+        dealScore: j['dealScore'],
+      );
+}
+
+class MerchantPriceRow {
+  final String merchantId;
+  final String merchantName;
+  final String price;
+  final String? url;
+  MerchantPriceRow({required this.merchantId, required this.merchantName, required this.price, this.url});
+  factory MerchantPriceRow.fromJson(Map<String, dynamic> j) => MerchantPriceRow(
+        merchantId: j['merchant']['id'],
+        merchantName: j['merchant']['name'],
+        price: j['price'],
+        url: j['url'],
+      );
+}
+
+/// CHONAI_API_DB_CONTRACT.md §2 (DEAL RADAR).
+class WatchlistItem {
+  final String id;
+  final String productId;
+  final String? targetPrice;
+  final String status;
+  WatchlistItem({required this.id, required this.productId, this.targetPrice, required this.status});
+  factory WatchlistItem.fromJson(Map<String, dynamic> j) =>
+      WatchlistItem(id: j['id'], productId: j['productId'], targetPrice: j['targetPrice'], status: j['status']);
+}
+
+class PriceHistoryStats {
+  final double min;
+  final double max;
+  final double avg;
+  final double? current;
+  PriceHistoryStats({required this.min, required this.max, required this.avg, this.current});
+  factory PriceHistoryStats.fromJson(Map<String, dynamic> j) => PriceHistoryStats(
+        min: (j['min'] as num).toDouble(),
+        max: (j['max'] as num).toDouble(),
+        avg: (j['avg'] as num).toDouble(),
+        current: (j['current'] as num?)?.toDouble(),
+      );
+}

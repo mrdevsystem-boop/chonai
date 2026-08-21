@@ -12,6 +12,10 @@ import { Checklist } from "./entities/checklist.entity";
 import { ChecklistItem } from "./entities/checklist-item.entity";
 import { ShoppingList } from "./entities/shopping-list.entity";
 import { ShoppingItem, ShoppingItemStatus } from "./entities/shopping-item.entity";
+import { Product } from "./entities/product.entity";
+import { Merchant } from "./entities/merchant.entity";
+import { ProductMerchantPrice } from "./entities/product-merchant-price.entity";
+import { PriceHistoryPoint } from "./entities/price-history-point.entity";
 
 /**
  * Dev/staging seed data (IMPLEMENTATION_PLAN.md §35 Slice 01/02
@@ -36,6 +40,10 @@ async function seed() {
   const checklistItems = ds.getRepository(ChecklistItem);
   const shoppingLists = ds.getRepository(ShoppingList);
   const shoppingItems = ds.getRepository(ShoppingItem);
+  const products = ds.getRepository(Product);
+  const merchants = ds.getRepository(Merchant);
+  const productMerchantPrices = ds.getRepository(ProductMerchantPrice);
+  const priceHistoryPoints = ds.getRepository(PriceHistoryPoint);
 
   async function findOrCreateUser(phone: string, displayName: string): Promise<User> {
     return (await users.findOne({ where: { phone } })) ?? (await users.save(users.create({ phone, displayName })));
@@ -114,8 +122,70 @@ async function seed() {
     ]);
   }
 
+  // --- Slice 06: Shopping catalog + Deal Radar (seeded/mock data only, PriceIngestionPort stub boundary) ---
+
+  async function findOrCreateMerchant(name: string): Promise<Merchant> {
+    return (await merchants.findOne({ where: { name } })) ?? (await merchants.save(merchants.create({ name })));
+  }
+  const dienMayXanh = await findOrCreateMerchant("Điện Máy Xanh");
+  const cellphoneS = await findOrCreateMerchant("CellphoneS");
+
+  async function findOrCreateProduct(name: string, fields: Partial<Product>): Promise<Product> {
+    return (await products.findOne({ where: { name } })) ?? (await products.save(products.create({ name, ...fields })));
+  }
+
+  const tv = await findOrCreateProduct("Tivi Samsung 55 inch 4K", { brand: "Samsung", category: "electronics", aiScore: 85, dealScore: 92 });
+  const phone = await findOrCreateProduct("iPhone 15 128GB", { brand: "Apple", category: "electronics", aiScore: 90, dealScore: 60 });
+  const fryer = await findOrCreateProduct("Nồi chiên không dầu 5L", { brand: "Philips", category: "home-appliance", aiScore: 70, dealScore: 75 });
+
+  if ((await productMerchantPrices.count({ where: { productId: tv.id } })) === 0) {
+    const now = new Date();
+    await productMerchantPrices.save([
+      productMerchantPrices.create({ productId: tv.id, merchantId: dienMayXanh.id, price: "10990000", productUrl: "https://dienmayxanh.example/tv-samsung-55", observedAt: now }),
+      productMerchantPrices.create({ productId: tv.id, merchantId: cellphoneS.id, price: "11290000", productUrl: "https://cellphones.example/tv-samsung-55", observedAt: now }),
+    ]);
+  }
+  if ((await productMerchantPrices.count({ where: { productId: phone.id } })) === 0) {
+    const now = new Date();
+    await productMerchantPrices.save([
+      productMerchantPrices.create({ productId: phone.id, merchantId: cellphoneS.id, price: "22990000", productUrl: "https://cellphones.example/iphone-15", observedAt: now }),
+    ]);
+  }
+  if ((await productMerchantPrices.count({ where: { productId: fryer.id } })) === 0) {
+    const now = new Date();
+    await productMerchantPrices.save([
+      productMerchantPrices.create({ productId: fryer.id, merchantId: dienMayXanh.id, price: "1690000", productUrl: "https://dienmayxanh.example/noi-chien", observedAt: now }),
+    ]);
+  }
+
+  // 40-day declining price history on the TV — exercises price-history
+  // range filtering (30d/90d/6m/1y) and a realistic price-check
+  // target_reached/price_drop_amount scenario in E2E tests.
+  if ((await priceHistoryPoints.count({ where: { productId: tv.id } })) === 0) {
+    const points: { price: string; daysAgo: number }[] = [
+      { price: "13990000", daysAgo: 40 },
+      { price: "13490000", daysAgo: 30 },
+      { price: "12990000", daysAgo: 20 },
+      { price: "11990000", daysAgo: 10 },
+      { price: "10990000", daysAgo: 0 },
+    ];
+    await priceHistoryPoints.save(
+      points.map((p) => {
+        const observedAt = new Date();
+        observedAt.setDate(observedAt.getDate() - p.daysAgo);
+        return priceHistoryPoints.create({ productId: tv.id, merchantId: null, price: p.price, observedAt });
+      })
+    );
+  }
+  if ((await priceHistoryPoints.count({ where: { productId: phone.id } })) === 0) {
+    await priceHistoryPoints.save(priceHistoryPoints.create({ productId: phone.id, merchantId: null, price: "22990000", observedAt: new Date() }));
+  }
+  if ((await priceHistoryPoints.count({ where: { productId: fryer.id } })) === 0) {
+    await priceHistoryPoints.save(priceHistoryPoints.create({ productId: fryer.id, merchantId: null, price: "1690000", observedAt: new Date() }));
+  }
+
   // eslint-disable-next-line no-console
-  console.log("Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02).");
+  console.log("Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06).");
   await ds.destroy();
 }
 

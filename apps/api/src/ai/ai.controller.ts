@@ -7,6 +7,7 @@ import { RequestContext } from "../common/request-context";
 import { AiService } from "./ai.service";
 import { CreateConversationDto } from "./dto/create-conversation.dto";
 import { SendMessageDto } from "./dto/send-message.dto";
+import { AssessProductDto } from "./dto/assess-product.dto";
 
 /** Approved endpoints — IMPLEMENTATION_PLAN.md §16 AI (Family-scoped), C6. */
 @Controller("ai")
@@ -56,5 +57,10 @@ export class AiController {
   @Get("suggestions")
   getSuggestions(@CurrentUser() user: AuthenticatedUser, @Query("familyId") familyId: string) {
     return this.ai.getSuggestions(user.userId, familyId);
+  }
+
+  @Post("shopping/assess")
+  assessProduct(@CurrentUser() user: AuthenticatedUser, @Body() dto: AssessProductDto) {
+    return this.ai.assessProduct(user.userId, dto.productId);
   }
 }

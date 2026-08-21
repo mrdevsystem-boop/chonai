@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AiService } from "./ai.service";
 import { AiActionStatus } from "../database/entities/ai-action.entity";
 import { RequestContext } from "../common/request-context";
+import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
 
 /**
  * Unit tests for AiService — the LLMProvider is fully mocked (Slice 04 rule
@@ -19,6 +20,7 @@ describe("AiService", () => {
   let llm: any;
   let contextBuilder: any;
   let toolRegistry: any;
+  let shoppingCatalog: any;
   let rateLimit: any;
   let config: any;
   let audit: any;
@@ -49,6 +51,7 @@ describe("AiService", () => {
     llm = { complete: jest.fn() };
     contextBuilder = { buildPromptText: jest.fn(async () => "Family: Test\n\nOpen tasks: none"), load: jest.fn(async () => ({ tasks: [], events: [], checklists: [], shoppingLists: [] })) };
     toolRegistry = { list: jest.fn(() => []), validate: jest.fn(), titleFor: jest.fn(() => "Create task: X"), execute: jest.fn() };
+    shoppingCatalog = { getById: jest.fn(async () => ({ id: "p-1", name: "Test Product", brand: "Acme", category: "electronics", aiScore: 80, dealScore: 90 })) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
@@ -63,6 +66,7 @@ describe("AiService", () => {
       llm,
       contextBuilder,
       toolRegistry,
+      shoppingCatalog,
       rateLimit,
       config,
       audit
@@ -206,6 +210,33 @@ describe("AiService", () => {
     it("rejects a non-member", async () => {
       familyMembers.findOne.mockResolvedValueOnce(null);
       await expect(service.getSuggestions("u-1", "fam-1")).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe("assessProduct", () => {
+    it("reuses ShoppingCatalogService for product context, then calls the real LLM (verdict text, not rule-based)", async () => {
+      llm.complete.mockResolvedValueOnce({ content: "This is a good deal for the price.", toolCall: null, usage: null });
+      const result = await service.assessProduct("u-1", "p-1");
+      expect(shoppingCatalog.getById).toHaveBeenCalledWith("p-1");
+      expect(llm.complete).toHaveBeenCalled();
+      expect(result).toEqual({ verdict: "This is a good deal for the price." });
+    });
+
+    it("404s via ShoppingCatalogService if the product doesn't exist — the AI Gateway never queries products directly", async () => {
+      shoppingCatalog.getById.mockRejectedValueOnce(new NotFoundException("Product not found"));
+      await expect(service.assessProduct("u-1", "missing")).rejects.toBeInstanceOf(NotFoundException);
+      expect(llm.complete).not.toHaveBeenCalled();
+    });
+
+    it("surfaces a 502 BadGatewayException when the LLM provider fails, per the documented contract", async () => {
+      llm.complete.mockRejectedValueOnce(new Error("LLM_PROVIDER_ERROR"));
+      await expect(service.assessProduct("u-1", "p-1")).rejects.toBeInstanceOf(BadGatewayException);
+    });
+
+    it("is rate-limited via the same ai-rate bucket as sendMessage (cost control)", async () => {
+      rateLimit.checkAndIncrement.mockResolvedValueOnce({ allowed: false, remaining: 0, retryAfterSeconds: 30 });
+      await expect(service.assessProduct("u-1", "p-1")).rejects.toBeInstanceOf(TooManyRequestsException);
+      expect(llm.complete).not.toHaveBeenCalled();
     });
   });
 });

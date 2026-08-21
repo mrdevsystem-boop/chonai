@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadGatewayException, BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { InjectRepository } from "@nestjs/typeorm";
 import { ConfigService } from "@nestjs/config";
@@ -14,6 +14,7 @@ import { RequestContext } from "../common/request-context";
 import { RateLimitService } from "../common/rate-limit.service";
 import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
 import { AuditService } from "../audit/audit.service";
+import { ShoppingCatalogService } from "../shopping-catalog/shopping-catalog.service";
 import { ContextBuilderService } from "./context-builder.service";
 import { ToolRegistry } from "./tools/tool-registry";
 import { LLM_PROVIDER, LLMProvider, LlmMessage } from "./llm/llm-provider.interface";
@@ -47,6 +48,7 @@ export class AiService {
     @Inject(LLM_PROVIDER) private readonly llm: LLMProvider,
     private readonly contextBuilder: ContextBuilderService,
     private readonly toolRegistry: ToolRegistry,
+    private readonly shoppingCatalog: ShoppingCatalogService,
     private readonly rateLimit: RateLimitService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly audit: AuditService
@@ -286,5 +288,47 @@ export class AiService {
       suggestions.push({ text: `${ctx.events.length} event${ctx.events.length > 1 ? "s" : ""} coming up this week.` });
     }
     return suggestions;
+  }
+
+  /**
+   * CHONAI_API_DB_CONTRACT.md §1: POST /ai/shopping/assess — a read-only AI
+   * verdict about one product, {productId} -> {verdict}. Not part of the
+   * conversation/tool-call/confirmation flow: the contract has no mutation
+   * semantics for this endpoint (no action/payload fields), so there is
+   * nothing to confirm — it behaves like `getSuggestions` (a direct AI
+   * Gateway read), except it does call the real LLM (rule-based text would
+   * not satisfy "AI verdict text"), reusing the same LLMProvider + cost
+   * controls (rate limit, timeout, output cap) as sendMessage. Reuses
+   * ShoppingCatalogService for product context — the AI Gateway never
+   * queries the products table directly, same "no bypass" principle as
+   * every other domain (Owner Decision 3).
+   */
+  async assessProduct(userId: string, productId: string): Promise<{ verdict: string }> {
+    const product = await this.shoppingCatalog.getById(productId);
+
+    const limits = this.config.get("ai", { infer: true }).rateLimit;
+    const rl = await this.rateLimit.checkAndIncrement(`ai-rate:${userId}`, limits.limit, limits.windowSeconds);
+    if (!rl.allowed) throw new TooManyRequestsException(rl.retryAfterSeconds);
+
+    const llmMessages: LlmMessage[] = [
+      {
+        role: "system",
+        content:
+          "You are the CHỌNAI shopping assistant. Given one product's details, write a short (2-3 sentence) purchase-decision verdict. Reply in the same language as the product name where possible.",
+      },
+      {
+        role: "user",
+        content: `Product: ${product.name}\nBrand: ${product.brand ?? "unknown"}\nCategory: ${product.category ?? "unknown"}\nAI score: ${product.aiScore ?? "n/a"}/100\nDeal score: ${product.dealScore ?? "n/a"}/100`,
+      },
+    ];
+
+    let result;
+    try {
+      result = await this.llm.complete({ messages: llmMessages });
+    } catch {
+      throw new BadGatewayException("Could not reach the AI provider");
+    }
+
+    return { verdict: result.content ?? "" };
   }
 }

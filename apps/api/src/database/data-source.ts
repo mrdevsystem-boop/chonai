@@ -19,6 +19,13 @@ import { AiConversation } from "./entities/ai-conversation.entity";
 import { AiMessage } from "./entities/ai-message.entity";
 import { AiAction } from "./entities/ai-action.entity";
 import { AiToolCall } from "./entities/ai-tool-call.entity";
+import { Product } from "./entities/product.entity";
+import { Merchant } from "./entities/merchant.entity";
+import { ProductMerchantPrice } from "./entities/product-merchant-price.entity";
+import { PriceHistoryPoint } from "./entities/price-history-point.entity";
+import { DealWatchlistItem } from "./entities/deal-watchlist-item.entity";
+import { PriceAlert } from "./entities/price-alert.entity";
+import { UserSubscription } from "./entities/user-subscription.entity";
 
 config();
 
@@ -55,6 +62,13 @@ export const AppDataSource = new DataSource({
     AiMessage,
     AiAction,
     AiToolCall,
+    Product,
+    Merchant,
+    ProductMerchantPrice,
+    PriceHistoryPoint,
+    DealWatchlistItem,
+    PriceAlert,
+    UserSubscription,
   ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   synchronize: false,

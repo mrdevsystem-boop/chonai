@@ -8,6 +8,13 @@ import { ResponseInterceptor } from "../src/common/interceptors/response.interce
 import { HttpExceptionFilter } from "../src/common/filters/http-exception.filter";
 import { AppConfig } from "../src/config/configuration";
 import { LLM_PROVIDER, LLMProvider } from "../src/ai/llm/llm-provider.interface";
+import { getQueueToken } from "@nestjs/bullmq";
+import { getRepositoryToken } from "@nestjs/typeorm";
+import { Queue } from "bullmq";
+import { Repository } from "typeorm";
+import { PRICE_CHECK_QUEUE, PriceCheckJob } from "../src/deal-radar/queue/price-check.constants";
+import { DealWatchlistItem } from "../src/database/entities/deal-watchlist-item.entity";
+import { PriceAlert } from "../src/database/entities/price-alert.entity";
 
 /**
  * Slice 04 rule #10: "Do not make the unit test suite dependent on live
@@ -689,6 +696,231 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       const matching = auditRes.body.data.find((log: { resourceId: string }) => log.resourceId === userId);
       expect(matching).toBeDefined();
       expect(matching.actorType).toBe("USER");
+    });
+  });
+
+  /**
+   * Slice 06 — Shopping + Deal Radar (approved CRUD/read surface, seeded
+   * data only, IMPLEMENTATION_PLAN.md Slice 06 / CHONAI_API_DB_CONTRACT.md
+   * §1-2, Owner Decisions 1-3). Relies on `npm run seed`'s Slice 06 rows
+   * (Tivi Samsung / iPhone 15) already having been applied to this database
+   * before the suite runs — same assumption every earlier describe block in
+   * this file already makes about Slice 01/02 seed data.
+   */
+  describe("Slice 06 — Shopping + Deal Radar (critical flows, IMPLEMENTATION_PLAN.md Slice 06)", () => {
+    let ownerToken: string;
+    let outsiderToken: string;
+    let priceCheckUserToken: string;
+    let tvId: string;
+    let phoneId: string;
+    let priceCheckQueue: Queue<PriceCheckJob>;
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      priceCheckQueue = app.get<Queue<PriceCheckJob>>(getQueueToken(PRICE_CHECK_QUEUE));
+
+      // Each of these 3 fixed phone numbers is logged in exactly ONCE per
+      // run (OTP_VERIFY_RATE_LIMIT is 5/300s) — the resulting tokens are
+      // reused across every test below rather than re-verifying per test,
+      // so this block stays re-runnable against a persistent local dev
+      // database without exhausting the rate limit on repeated local runs.
+      const watchlistRepo = app.get<Repository<DealWatchlistItem>>(getRepositoryToken(DealWatchlistItem));
+      const alertsRepo = app.get<Repository<PriceAlert>>(getRepositoryToken(PriceAlert));
+      ownerToken = await loginAsOwner("+84955500012");
+      outsiderToken = await loginAsOwner("+84955500013");
+      priceCheckUserToken = await loginAsOwner("+84955500014");
+      for (const token of [ownerToken, outsiderToken, priceCheckUserToken]) {
+        const meRes = await request(app.getHttpServer()).get("/api/v1/auth/me").set("Authorization", `Bearer ${token}`).expect(200);
+        // This describe block re-runs against a persistent local dev
+        // database (never reset between runs, same as every other block in
+        // this file) — but unlike Slice 01-05's domains,
+        // deal_watchlist_items has a real UNIQUE(user_id,product_id)
+        // constraint, so a prior run's rows must be cleared first, or a
+        // fresh POST /deal-radar/watchlist would spuriously 409 on re-run.
+        await watchlistRepo.delete({ userId: meRes.body.data.id });
+        await alertsRepo.delete({ userId: meRes.body.data.id });
+      }
+
+      const tvRes = await request(app.getHttpServer())
+        .get("/api/v1/shopping/products?q=Tivi Samsung")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      tvId = tvRes.body.data.items[0].id;
+
+      const phoneRes = await request(app.getHttpServer())
+        .get("/api/v1/shopping/products?q=iPhone")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      phoneId = phoneRes.body.data.items[0].id;
+    });
+
+    it("product browse -> detail -> compare", async () => {
+      const detailRes = await request(app.getHttpServer())
+        .get(`/api/v1/shopping/products/${tvId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(detailRes.body.data.name).toContain("Tivi Samsung");
+
+      const pricesRes = await request(app.getHttpServer())
+        .get(`/api/v1/shopping/products/${tvId}/merchant-prices`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(pricesRes.body.data.items.length).toBeGreaterThan(0);
+
+      const compareRes = await request(app.getHttpServer())
+        .post("/api/v1/shopping/products/compare")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productIds: [tvId, phoneId] })
+        .expect(201);
+      expect(compareRes.body.data.items).toHaveLength(2);
+    });
+
+    it("watchlist add -> update -> remains listed", async () => {
+      const addRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/watchlist")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: tvId, targetPrice: 11000000 })
+        .expect(201);
+      const watchlistItemId = addRes.body.data.id;
+
+      // Duplicate add for the same product is a real Postgres unique-violation, translated to 409.
+      await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/watchlist")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: tvId })
+        .expect(409);
+
+      const updateRes = await request(app.getHttpServer())
+        .patch(`/api/v1/deal-radar/watchlist/${watchlistItemId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ targetPrice: 10500000 })
+        .expect(200);
+      expect(updateRes.body.data.targetPrice).toBe("10500000");
+
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/deal-radar/watchlist")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(listRes.body.data.items.some((i: { id: string }) => i.id === watchlistItemId)).toBe(true);
+    });
+
+    it("price alert create -> update -> delete", async () => {
+      const createRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/price-alerts")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: phoneId, alertType: "target_reached", targetPrice: 20000000, channels: ["app"], frequency: "immediate" })
+        .expect(201);
+      const alertId = createRes.body.data.id;
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/deal-radar/price-alerts/${alertId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ targetPrice: 19000000 })
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/deal-radar/price-alerts/${alertId}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+    });
+
+    it("seeded price-check evaluation: a manually-enqueued job marks a watching item TARGET_REACHED using only already-seeded price_history_points", async () => {
+      // Isolated user (token from beforeAll) — this product is already on
+      // `ownerToken`'s watchlist from an earlier test in this block; the
+      // UNIQUE(user_id,product_id) constraint means a second watch attempt
+      // for the same user would 409, so a separate user is used instead of
+      // reusing state cross-test.
+      const addRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/watchlist")
+        .set("Authorization", `Bearer ${priceCheckUserToken}`)
+        .send({ productId: tvId, targetPrice: 11000000 }) // seeded current TV price is 10,990,000 — below this target
+        .expect(201);
+      const watchlistItemId = addRes.body.data.id;
+
+      await priceCheckQueue.add("check", { productId: tvId });
+
+      let status = "";
+      for (let i = 0; i < 40; i++) {
+        const listRes = await request(app.getHttpServer())
+          .get("/api/v1/deal-radar/watchlist")
+          .set("Authorization", `Bearer ${priceCheckUserToken}`)
+          .expect(200);
+        const item = listRes.body.data.items.find((it: { id: string }) => it.id === watchlistItemId);
+        status = item?.status ?? "";
+        if (status === "target_reached") break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      expect(status).toBe("target_reached");
+    }, 20000);
+
+    it("subscription: GET returns the free plan by default; POST /subscription/upgrade explicitly returns not implemented, never a real billing flow", async () => {
+      const subRes = await request(app.getHttpServer())
+        .get("/api/v1/deal-radar/subscription")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(subRes.body.data.plan).toBe("free");
+      expect(subRes.body.data.watchlistLimit).toBe(50);
+
+      const upgradeRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/subscription/upgrade")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(501);
+      expect(upgradeRes.body.error.code).toBe("NOT_IMPLEMENTED");
+    });
+
+    it("cross-user authorization: a second user cannot read/update/delete the first user's watchlist item or price alert", async () => {
+      const addRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/watchlist")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: phoneId })
+        .expect(201);
+      const watchlistItemId = addRes.body.data.id;
+
+      await request(app.getHttpServer())
+        .patch(`/api/v1/deal-radar/watchlist/${watchlistItemId}`)
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ status: "stopped" })
+        .expect(404);
+
+      const alertRes = await request(app.getHttpServer())
+        .post("/api/v1/deal-radar/price-alerts")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: phoneId, alertType: "target_reached", targetPrice: 20000000, channels: ["app"], frequency: "immediate" })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .delete(`/api/v1/deal-radar/price-alerts/${alertRes.body.data.id}`)
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .expect(404);
+    });
+
+    it("AI shopping assessment: POST /ai/shopping/assess calls the real LLM Gateway (not rule-based) and returns a verdict, never bypassing it", async () => {
+      fakeLlm.complete.mockResolvedValueOnce({ content: "Good deal for the price range.", toolCall: null, usage: { promptTokens: 20, completionTokens: 8, totalTokens: 28 } });
+
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/ai/shopping/assess")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: tvId })
+        .expect(201);
+
+      expect(res.body.data.verdict).toBe("Good deal for the price range.");
+      expect(fakeLlm.complete).toHaveBeenCalled();
+    });
+
+    it("AI shopping assessment 404s for a nonexistent product without ever calling the LLM", async () => {
+      fakeLlm.complete.mockClear();
+      await request(app.getHttpServer())
+        .post("/api/v1/ai/shopping/assess")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ productId: "00000000-0000-4000-8000-000000000000" })
+        .expect(404);
+      expect(fakeLlm.complete).not.toHaveBeenCalled();
     });
   });
 });

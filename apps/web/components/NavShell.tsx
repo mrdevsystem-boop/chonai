@@ -9,7 +9,9 @@ import { clearTokens } from "../lib/api";
  * "Gia đình" alongside Tasks and Members, per the canonical IA
  * (CHONAI_DESIGN_TO_CODE_PACKAGE.md §10: "Gia đình(tasks/calendar/checklists
  * /shopping/family)") — not added as flat top-level tabs. Trang chủ/Thông
- * báo/Đăng xuất remain top-level, unchanged from Slice 01.
+ * báo/Đăng xuất remain top-level, unchanged from Slice 01. Slice 06 adds
+ * "Deal" as its own top-level link, per the canonical User Web IA
+ * (IMPLEMENTATION_PLAN.md §19: "Home · AI · Deal · Family · Profile").
  */
 const familyLinks = [
   { href: "/tasks", label: "Nhiệm vụ" },
@@ -48,6 +50,9 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
         </Link>
         <Link href="/ai" style={{ fontWeight: pathname === "/ai" ? 700 : 400 }}>
           AI
+        </Link>
+        <Link href="/deal" style={{ fontWeight: pathname === "/deal" ? 700 : 400 }}>
+          Deal
         </Link>
 
         <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>
