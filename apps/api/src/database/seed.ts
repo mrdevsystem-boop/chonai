@@ -16,6 +16,7 @@ import { Product } from "./entities/product.entity";
 import { Merchant } from "./entities/merchant.entity";
 import { ProductMerchantPrice } from "./entities/product-merchant-price.entity";
 import { PriceHistoryPoint } from "./entities/price-history-point.entity";
+import { BusinessSolution, BusinessSolutionCategory } from "./entities/business-solution.entity";
 
 /**
  * Dev/staging seed data (IMPLEMENTATION_PLAN.md §35 Slice 01/02
@@ -44,6 +45,7 @@ async function seed() {
   const merchants = ds.getRepository(Merchant);
   const productMerchantPrices = ds.getRepository(ProductMerchantPrice);
   const priceHistoryPoints = ds.getRepository(PriceHistoryPoint);
+  const businessSolutions = ds.getRepository(BusinessSolution);
 
   async function findOrCreateUser(phone: string, displayName: string): Promise<User> {
     return (await users.findOne({ where: { phone } })) ?? (await users.save(users.create({ phone, displayName })));
@@ -184,8 +186,25 @@ async function seed() {
     await priceHistoryPoints.save(priceHistoryPoints.create({ productId: fryer.id, merchantId: null, price: "1690000", observedAt: new Date() }));
   }
 
+  // --- Slice 07: Business solutions catalog (seeded/demo data only, Owner Decision 5 — static, never computed) ---
+
+  const seededSolutions: { name: string; vendor: string; category: BusinessSolutionCategory; priceFrom: string; priceUnit: string; aiFitScore: number; trustedByCount: number; rating: string }[] = [
+    { name: "MISA AMIS", vendor: "MISA", category: BusinessSolutionCategory.ACCOUNTING, priceFrom: "1680000", priceUnit: "/tháng", aiFitScore: 95, trustedByCount: 236, rating: "4.8" },
+    { name: "MISA SME.NET", vendor: "MISA", category: BusinessSolutionCategory.ACCOUNTING, priceFrom: "990000", priceUnit: "/tháng", aiFitScore: 82, trustedByCount: 180, rating: "4.5" },
+    { name: "Meinvoice.vn", vendor: "MISA", category: BusinessSolutionCategory.EINVOICE, priceFrom: "500000", priceUnit: "/tháng", aiFitScore: 88, trustedByCount: 310, rating: "4.6" },
+    { name: "MISA eSign", vendor: "MISA", category: BusinessSolutionCategory.DIGITAL_SIGNATURE, priceFrom: "300000", priceUnit: "/tháng", aiFitScore: 79, trustedByCount: 120, rating: "4.3" },
+    { name: "MISA Salary", vendor: "MISA", category: BusinessSolutionCategory.HR, priceFrom: "800000", priceUnit: "/tháng", aiFitScore: 84, trustedByCount: 150, rating: "4.4" },
+    { name: "FastWork", vendor: "FastWork", category: BusinessSolutionCategory.OTHER, priceFrom: "1200000", priceUnit: "/tháng", aiFitScore: 76, trustedByCount: 95, rating: "4.2" },
+    { name: "Bravo", vendor: "Bravo", category: BusinessSolutionCategory.ACCOUNTING, priceFrom: "2500000", priceUnit: "/tháng", aiFitScore: 90, trustedByCount: 140, rating: "4.5" },
+  ];
+  for (const s of seededSolutions) {
+    if ((await businessSolutions.count({ where: { name: s.name } })) === 0) {
+      await businessSolutions.save(businessSolutions.create(s));
+    }
+  }
+
   // eslint-disable-next-line no-console
-  console.log("Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06).");
+  console.log("Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06), business solutions catalog (Slice 07).");
   await ds.destroy();
 }
 

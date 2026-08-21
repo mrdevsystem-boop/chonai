@@ -33,6 +33,13 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
+          <Link href="/settings/business" style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Doanh nghiệp</span>
+            <span>→</span>
+          </Link>
+        </Card>
+
+        <Card>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Thông báo đẩy</span>
             <input type="checkbox" checked={false} disabled aria-label="Thông báo đẩy (chưa khả dụng)" />

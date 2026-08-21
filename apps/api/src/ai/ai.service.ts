@@ -15,6 +15,7 @@ import { RateLimitService } from "../common/rate-limit.service";
 import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
 import { AuditService } from "../audit/audit.service";
 import { ShoppingCatalogService } from "../shopping-catalog/shopping-catalog.service";
+import { BusinessService } from "../business/business.service";
 import { ContextBuilderService } from "./context-builder.service";
 import { ToolRegistry } from "./tools/tool-registry";
 import { LLM_PROVIDER, LLMProvider, LlmMessage } from "./llm/llm-provider.interface";
@@ -49,6 +50,7 @@ export class AiService {
     private readonly contextBuilder: ContextBuilderService,
     private readonly toolRegistry: ToolRegistry,
     private readonly shoppingCatalog: ShoppingCatalogService,
+    private readonly businessService: BusinessService,
     private readonly rateLimit: RateLimitService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly audit: AuditService
@@ -330,5 +332,47 @@ export class AiService {
     }
 
     return { verdict: result.content ?? "" };
+  }
+
+  /**
+   * CHONAI_API_DB_CONTRACT.md §3: POST /ai/business/advisor — {needs} ->
+   * {recommendations, bundlePrice?}. Owner Decision 7: read/recommendation
+   * only, no mutation, no ai_actions, no confirmation flow. Reuses
+   * BusinessService for solution context (the AI Gateway never queries
+   * business_solutions directly — same "no bypass" principle as Slice 06's
+   * assessProduct). `ai_fit_score` remains the static seeded value on each
+   * solution (Owner Decision 5 — no computed scoring); the LLM is
+   * instructed to recommend from the existing catalog, never to invent or
+   * override a score. `bundlePrice` is always null — bundle-pricing logic
+   * is explicitly stubbed (Owner Decision 6), never computed here.
+   */
+  async assessBusinessNeeds(userId: string, needs: string): Promise<{ recommendations: string; bundlePrice: null }> {
+    const { items: solutions } = await this.businessService.listSolutions({});
+
+    const limits = this.config.get("ai", { infer: true }).rateLimit;
+    const rl = await this.rateLimit.checkAndIncrement(`ai-rate:${userId}`, limits.limit, limits.windowSeconds);
+    if (!rl.allowed) throw new TooManyRequestsException(rl.retryAfterSeconds);
+
+    const catalogText = solutions
+      .map((s) => `- ${s.name} (${s.vendor ?? "unknown vendor"}, ${s.category}${s.aiFitScore !== null ? `, fit score ${s.aiFitScore}/100` : ""})`)
+      .join("\n");
+
+    const llmMessages: LlmMessage[] = [
+      {
+        role: "system",
+        content:
+          "You are the CHỌNAI business advisor. Given a business's stated needs and a catalog of available software solutions, recommend 1-3 fitting solutions from the catalog by name, in 2-4 sentences. Only recommend solutions listed in the catalog below — never invent a vendor or a numeric score of your own.",
+      },
+      { role: "user", content: `Business needs: ${needs}\n\nAvailable solutions:\n${catalogText || "(none seeded)"}` },
+    ];
+
+    let result;
+    try {
+      result = await this.llm.complete({ messages: llmMessages });
+    } catch {
+      throw new BadGatewayException("Could not reach the AI provider");
+    }
+
+    return { recommendations: result.content ?? "", bundlePrice: null };
   }
 }

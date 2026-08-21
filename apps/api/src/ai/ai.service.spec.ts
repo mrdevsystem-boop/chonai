@@ -21,6 +21,7 @@ describe("AiService", () => {
   let contextBuilder: any;
   let toolRegistry: any;
   let shoppingCatalog: any;
+  let businessService: any;
   let rateLimit: any;
   let config: any;
   let audit: any;
@@ -52,6 +53,7 @@ describe("AiService", () => {
     contextBuilder = { buildPromptText: jest.fn(async () => "Family: Test\n\nOpen tasks: none"), load: jest.fn(async () => ({ tasks: [], events: [], checklists: [], shoppingLists: [] })) };
     toolRegistry = { list: jest.fn(() => []), validate: jest.fn(), titleFor: jest.fn(() => "Create task: X"), execute: jest.fn() };
     shoppingCatalog = { getById: jest.fn(async () => ({ id: "p-1", name: "Test Product", brand: "Acme", category: "electronics", aiScore: 80, dealScore: 90 })) };
+    businessService = { listSolutions: jest.fn(async () => ({ items: [{ id: "s-1", name: "MISA AMIS", vendor: "MISA", category: "accounting", aiFitScore: 90 }] })) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
@@ -67,6 +69,7 @@ describe("AiService", () => {
       contextBuilder,
       toolRegistry,
       shoppingCatalog,
+      businessService,
       rateLimit,
       config,
       audit
@@ -236,6 +239,34 @@ describe("AiService", () => {
     it("is rate-limited via the same ai-rate bucket as sendMessage (cost control)", async () => {
       rateLimit.checkAndIncrement.mockResolvedValueOnce({ allowed: false, remaining: 0, retryAfterSeconds: 30 });
       await expect(service.assessProduct("u-1", "p-1")).rejects.toBeInstanceOf(TooManyRequestsException);
+      expect(llm.complete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("assessBusinessNeeds", () => {
+    it("reuses BusinessService for solution context, then calls the real LLM, and bundlePrice is always null (uncomputed)", async () => {
+      llm.complete.mockResolvedValueOnce({ content: "MISA AMIS looks like a good fit.", toolCall: null, usage: null });
+      const result = await service.assessBusinessNeeds("u-1", "accounting for a small business");
+      expect(businessService.listSolutions).toHaveBeenCalledWith({});
+      expect(llm.complete).toHaveBeenCalled();
+      expect(result).toEqual({ recommendations: "MISA AMIS looks like a good fit.", bundlePrice: null });
+    });
+
+    it("never mutates the DB and creates no ai_action — read/recommendation only", async () => {
+      llm.complete.mockResolvedValueOnce({ content: "Recommendation text.", toolCall: null, usage: null });
+      await service.assessBusinessNeeds("u-1", "hr software");
+      expect(actions.save).not.toHaveBeenCalled();
+      expect(conversations.save).not.toHaveBeenCalled();
+    });
+
+    it("surfaces a 502 BadGatewayException when the LLM provider fails", async () => {
+      llm.complete.mockRejectedValueOnce(new Error("LLM_PROVIDER_ERROR"));
+      await expect(service.assessBusinessNeeds("u-1", "accounting")).rejects.toBeInstanceOf(BadGatewayException);
+    });
+
+    it("is rate-limited via the same ai-rate bucket as other AI Gateway calls (cost control)", async () => {
+      rateLimit.checkAndIncrement.mockResolvedValueOnce({ allowed: false, remaining: 0, retryAfterSeconds: 30 });
+      await expect(service.assessBusinessNeeds("u-1", "accounting")).rejects.toBeInstanceOf(TooManyRequestsException);
       expect(llm.complete).not.toHaveBeenCalled();
     });
   });

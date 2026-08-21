@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../tokens.dart';
+import 'business_screen.dart';
 import 'coming_soon_screen.dart';
 import 'family_hub_screen.dart';
 import 'notifications_screen.dart';
 import 'settings_screen.dart';
 
 /// Screen: toi (Profile hub) — GET /auth/me + hub links (Mobile.dc.html
-/// `is.toi` block). Gia đình/Thông báo/Cài đặt are real, existing
-/// destinations; AI Memory/Preferences/Doanh nghiệp are honest coming-soon
+/// `is.toi` block). Gia đình/Doanh nghiệp/Thông báo/Cài đặt are real,
+/// existing destinations; AI Memory/Preferences remain honest coming-soon
 /// placeholders per the Slice 05 cross-pillar data rule (those pillars are
-/// PARTIALLY READY — never fabricated).
+/// still PARTIALLY READY — never fabricated).
 class ToiScreen extends StatefulWidget {
   const ToiScreen({super.key});
   @override
@@ -47,7 +48,7 @@ class _ToiScreenState extends State<ToiScreen> {
       (Icons.memory_outlined, 'AI Memory', () => _push(const ComingSoonScreen(title: 'AI Memory'))),
       (Icons.tune_outlined, 'Sở thích & thói quen', () => _push(const ComingSoonScreen(title: 'Sở thích & thói quen'))),
       (Icons.family_restroom_outlined, 'Gia đình', () => _push(const _FamilyHubPushScreen())),
-      (Icons.storefront_outlined, 'Doanh nghiệp', () => _push(const ComingSoonScreen(title: 'Doanh nghiệp'))),
+      (Icons.storefront_outlined, 'Doanh nghiệp', () => _push(const BusinessScreen())),
       (Icons.notifications_outlined, 'Thông báo', () => _push(const _NotificationsPushScreen())),
       (Icons.settings_outlined, 'Cài đặt', () => _push(const SettingsScreen())),
     ];

@@ -31,6 +31,8 @@ import { PriceHistoryPoint } from "./database/entities/price-history-point.entit
 import { DealWatchlistItem } from "./database/entities/deal-watchlist-item.entity";
 import { PriceAlert } from "./database/entities/price-alert.entity";
 import { UserSubscription } from "./database/entities/user-subscription.entity";
+import { BusinessLead } from "./database/entities/business-lead.entity";
+import { BusinessSolution } from "./database/entities/business-solution.entity";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
@@ -43,6 +45,7 @@ import { ChecklistsModule } from "./checklists/checklists.module";
 import { ShoppingModule } from "./shopping/shopping.module";
 import { ShoppingCatalogModule } from "./shopping-catalog/shopping-catalog.module";
 import { DealRadarModule } from "./deal-radar/deal-radar.module";
+import { BusinessModule } from "./business/business.module";
 import { AiModule } from "./ai/ai.module";
 
 @Module({
@@ -84,6 +87,8 @@ import { AiModule } from "./ai/ai.module";
             DealWatchlistItem,
             PriceAlert,
             UserSubscription,
+            BusinessLead,
+            BusinessSolution,
           ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
@@ -112,6 +117,7 @@ import { AiModule } from "./ai/ai.module";
     ShoppingModule,
     ShoppingCatalogModule,
     DealRadarModule,
+    BusinessModule,
     AiModule,
   ],
 })

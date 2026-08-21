@@ -923,4 +923,122 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       expect(fakeLlm.complete).not.toHaveBeenCalled();
     });
   });
+
+  /**
+   * Slice 07 — Business (behind LeadRoutingPort, IMPLEMENTATION_PLAN.md
+   * Slice 07 / CHONAI_API_DB_CONTRACT.md §3, Owner Decisions 1-8). Relies
+   * on `npm run seed`'s Slice 07 rows (MISA AMIS etc.) already having been
+   * applied, same assumption every earlier Slice 06 block already makes.
+   */
+  describe("Slice 07 — Business (critical flows, IMPLEMENTATION_PLAN.md Slice 07)", () => {
+    let ownerToken: string;
+    let outsiderToken: string;
+    let solutionIds: string[];
+
+    async function loginAsOwner(phone: string): Promise<string> {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      return res.body.data.accessToken;
+    }
+
+    beforeAll(async () => {
+      ownerToken = await loginAsOwner("+84955500015");
+      outsiderToken = await loginAsOwner("+84955500016");
+
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/business/solutions")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      solutionIds = listRes.body.data.items.slice(0, 2).map((s: { id: string }) => s.id);
+    });
+
+    it("solutions browse -> detail -> compare", async () => {
+      const detailRes = await request(app.getHttpServer())
+        .get(`/api/v1/business/solutions/${solutionIds[0]}`)
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(detailRes.body.data.id).toBe(solutionIds[0]);
+
+      const compareRes = await request(app.getHttpServer())
+        .post("/api/v1/business/solutions/compare")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ solutionIds })
+        .expect(201);
+      expect(compareRes.body.data.items).toHaveLength(2);
+    });
+
+    it("lead creation requires consent (400 without it), succeeds with it, and the stub LeadRoutingPort never reaches an external destination", async () => {
+      const fetchSpy = jest.spyOn(global, "fetch" as never).mockImplementation(() => {
+        throw new Error("LeadRoutingPort stub must never make a network call");
+      });
+
+      await request(app.getHttpServer())
+        .post("/api/v1/business/leads")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          fullName: "Nguyễn Văn A",
+          phone: "+84900000099",
+          email: "a@example.com",
+          companyName: "Acme Co",
+          needs: ["accounting"],
+          consent: false,
+        })
+        .expect(400);
+
+      const createRes = await request(app.getHttpServer())
+        .post("/api/v1/business/leads")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          fullName: "Nguyễn Văn A",
+          phone: "+84900000099",
+          email: "a@example.com",
+          companyName: "Acme Co",
+          companySizeRange: "20-50",
+          budgetRange: "2-5 triệu",
+          needs: ["accounting", "einvoice"],
+          consent: true,
+        })
+        .expect(201);
+      expect(createRes.body.data.requestCode).toMatch(/^CHN-/);
+      expect(createRes.body.data.needs).toBe("accounting, einvoice");
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it("owner-only GET /business/leads/me: each user sees only their own leads", async () => {
+      await request(app.getHttpServer())
+        .post("/api/v1/business/leads")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .send({ fullName: "Outsider Lead", phone: "+84900000098", email: "outsider@example.com", needs: ["hr"], consent: true })
+        .expect(201);
+
+      const ownerLeadsRes = await request(app.getHttpServer())
+        .get("/api/v1/business/leads/me")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .expect(200);
+      expect(ownerLeadsRes.body.data.items.every((l: { fullName: string }) => l.fullName !== "Outsider Lead")).toBe(true);
+
+      const outsiderLeadsRes = await request(app.getHttpServer())
+        .get("/api/v1/business/leads/me")
+        .set("Authorization", `Bearer ${outsiderToken}`)
+        .expect(200);
+      expect(outsiderLeadsRes.body.data.items.some((l: { fullName: string }) => l.fullName === "Outsider Lead")).toBe(true);
+    });
+
+    it("AI business advisor: POST /ai/business/advisor calls the real LLM Gateway and returns recommendations, bundlePrice always null (uncomputed)", async () => {
+      fakeLlm.complete.mockResolvedValueOnce({ content: "MISA AMIS fits an accounting need well.", toolCall: null, usage: { promptTokens: 15, completionTokens: 6, totalTokens: 21 } });
+
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/ai/business/advisor")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ needs: "accounting software for a small business" })
+        .expect(201);
+
+      expect(res.body.data.recommendations).toBe("MISA AMIS fits an accounting need well.");
+      expect(res.body.data.bundlePrice).toBeNull();
+      expect(fakeLlm.complete).toHaveBeenCalled();
+    });
+  });
 });

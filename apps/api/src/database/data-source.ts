@@ -26,6 +26,8 @@ import { PriceHistoryPoint } from "./entities/price-history-point.entity";
 import { DealWatchlistItem } from "./entities/deal-watchlist-item.entity";
 import { PriceAlert } from "./entities/price-alert.entity";
 import { UserSubscription } from "./entities/user-subscription.entity";
+import { BusinessLead } from "./entities/business-lead.entity";
+import { BusinessSolution } from "./entities/business-solution.entity";
 
 config();
 
@@ -69,6 +71,8 @@ export const AppDataSource = new DataSource({
     DealWatchlistItem,
     PriceAlert,
     UserSubscription,
+    BusinessLead,
+    BusinessSolution,
   ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   synchronize: false,
