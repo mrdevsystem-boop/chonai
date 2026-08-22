@@ -26,6 +26,7 @@ describe("AiService", () => {
   let rateLimit: any;
   let config: any;
   let audit: any;
+  let metrics: any;
   let service: AiService;
 
   const ctx: RequestContext = { userId: "u-1", requestId: "req-1", ipAddress: "127.0.0.1", userAgent: "jest" };
@@ -59,6 +60,7 @@ describe("AiService", () => {
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
+    metrics = { observeAiCall: jest.fn() };
 
     service = new AiService(
       conversations,
@@ -75,7 +77,8 @@ describe("AiService", () => {
       memoryService,
       rateLimit,
       config,
-      audit
+      audit,
+      metrics
     );
   });
 

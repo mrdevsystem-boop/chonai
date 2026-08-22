@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { Request, Response } from "express";
+import { QueryFailedError } from "typeorm";
 
 interface ErrorBody {
   code: string;
@@ -37,6 +38,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
           retryAfterSeconds: r.retryAfterSeconds as number | undefined,
         };
       }
+    } else if (this.isInvalidInputQueryError(exception)) {
+      // Slice 09 hardening: a malformed `:id` path param (e.g. a non-UUID
+      // string reaching a `WHERE id = $1` on a uuid column) previously fell
+      // through as an unhandled 500 leaking a raw QueryFailedError to the
+      // logs, across every `:id`-param route in the backend (found live by
+      // the Slice 09 contract-regression suite). Mapped centrally here,
+      // once, rather than adding a ParseUUIDPipe to ~35 individual route
+      // params — same "invalid client input" semantics as a validation
+      // failure, never a 500.
+      status = HttpStatus.BAD_REQUEST;
+      body = { code: "BAD_REQUEST", message: "Invalid identifier" };
     } else {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     }
@@ -47,6 +59,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
     res.status(status).json({
       error: { code: body.code, message: body.message, requestId: req.requestId },
     });
+  }
+
+  /**
+   * Postgres error code `22P02` = invalid_text_representation — covers a
+   * malformed uuid (and similarly-typed) literal reaching the query
+   * builder. Never matches on message text (which could contain a raw
+   * SQL fragment) — only the driver's own stable error code.
+   */
+  private isInvalidInputQueryError(exception: unknown): boolean {
+    if (!(exception instanceof QueryFailedError)) return false;
+    const driverError = (exception as QueryFailedError & { driverError?: { code?: string } }).driverError;
+    return driverError?.code === "22P02";
   }
 
   private codeFromStatus(status: number): string {
@@ -67,6 +91,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return "NOT_IMPLEMENTED";
       case HttpStatus.BAD_GATEWAY:
         return "LLM_PROVIDER_ERROR";
+      case HttpStatus.SERVICE_UNAVAILABLE:
+        return "SERVICE_UNAVAILABLE";
       default:
         return "INTERNAL_ERROR";
     }

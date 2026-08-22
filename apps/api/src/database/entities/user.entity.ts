@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 @Entity("users")
 export class User {
@@ -21,6 +21,12 @@ export class User {
   @UpdateDateColumn({ type: "timestamptz", name: "updated_at" })
   updatedAt!: Date;
 
-  @Column({ type: "timestamptz", nullable: true, name: "deleted_at" })
+  /**
+   * Slice 09 hardening fix: same bug/fix as `Family.deletedAt` — a plain
+   * `@Column` never registers as TypeORM's soft-delete column. Currently
+   * unused (no user-deletion feature exists in this MVP), fixed here
+   * defensively for consistency and correctness rather than left latent.
+   */
+  @DeleteDateColumn({ type: "timestamptz", name: "deleted_at" })
   deletedAt!: Date | null;
 }

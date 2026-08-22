@@ -50,6 +50,7 @@ import { DealRadarModule } from "./deal-radar/deal-radar.module";
 import { BusinessModule } from "./business/business.module";
 import { AiMemoryModule } from "./ai-memory/ai-memory.module";
 import { AiModule } from "./ai/ai.module";
+import { ObservabilityModule } from "./observability/observability.module";
 
 @Module({
   imports: [
@@ -110,6 +111,7 @@ import { AiModule } from "./ai/ai.module";
     }),
     RedisModule,
     CommonModule,
+    ObservabilityModule,
     AuditModule,
     AuthModule,
     UsersModule,

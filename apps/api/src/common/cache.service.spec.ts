@@ -3,12 +3,14 @@ import { CacheService } from "./cache.service";
 describe("CacheService (§13: domain:entity:id keys, TTL, invalidate-on-mutation)", () => {
   let redis: any;
   let config: any;
+  let metrics: any;
   let service: CacheService;
 
   beforeEach(() => {
     redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
     config = { get: jest.fn(() => 30) };
-    service = new CacheService(redis, config);
+    metrics = { recordCacheResult: jest.fn() };
+    service = new CacheService(redis, config, metrics);
   });
 
   it("getOrSet calls the loader and caches the result with a TTL on a miss", async () => {

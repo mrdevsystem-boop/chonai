@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import Redis from "ioredis";
 import { AppConfig } from "../config/configuration";
 import { REDIS_CLIENT } from "../redis/redis.module";
+import { MetricsService } from "../observability/metrics.service";
 
 /**
  * Generic read-cache on Redis — one of the approved uses (IMPLEMENTATION_PLAN.md
@@ -31,7 +32,11 @@ import { REDIS_CLIENT } from "../redis/redis.module";
 export class CacheService {
   private readonly ttlSeconds: number;
 
-  constructor(@Inject(REDIS_CLIENT) private readonly redis: Redis, config: ConfigService<AppConfig, true>) {
+  constructor(
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    config: ConfigService<AppConfig, true>,
+    private readonly metrics: MetricsService
+  ) {
     this.ttlSeconds = config.get("cacheTtlSeconds", { infer: true });
   }
 
@@ -39,11 +44,13 @@ export class CacheService {
     try {
       const cached = await this.redis.get(key);
       if (cached !== null) {
+        this.metrics.recordCacheResult("hit");
         return JSON.parse(cached) as T;
       }
     } catch {
       // Redis unavailable/erroring — fall through to Postgres, §13.
     }
+    this.metrics.recordCacheResult("miss");
 
     const value = await loader();
 

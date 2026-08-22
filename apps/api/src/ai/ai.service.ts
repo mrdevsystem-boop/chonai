@@ -22,8 +22,9 @@ import { MemoryService } from "../ai-memory/memory.service";
 import { RememberFactDto } from "../ai-memory/dto/remember-fact.dto";
 import { ContextBuilderService } from "./context-builder.service";
 import { ToolRegistry } from "./tools/tool-registry";
-import { LLM_PROVIDER, LLMProvider, LlmMessage, LlmToolDefinition } from "./llm/llm-provider.interface";
+import { LLM_PROVIDER, LLMProvider, LlmCompletionRequest, LlmCompletionResult, LlmMessage, LlmToolDefinition } from "./llm/llm-provider.interface";
 import { AI_ACTIONS_QUEUE, AiActionJob } from "./queue/ai-actions.constants";
+import { MetricsService } from "../observability/metrics.service";
 
 const MAX_HISTORY_MESSAGES = 20;
 
@@ -86,8 +87,29 @@ export class AiService {
     private readonly memoryService: MemoryService,
     private readonly rateLimit: RateLimitService,
     private readonly config: ConfigService<AppConfig, true>,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly metrics: MetricsService
   ) {}
+
+  /**
+   * Slice 09 Owner Decision 2: "AI latency/error metrics" — wraps every
+   * `LLMProvider.complete()` call site (sendMessage's main turn, memory
+   * extraction, assessProduct, assessBusinessNeeds) with a duration
+   * histogram + success/error counter, labeled by `operation` so each is
+   * distinguishable in `GET /metrics`. Rethrows unchanged — every existing
+   * call site's own try/catch still sees the same error it always did.
+   */
+  private async timedLlmComplete(operation: string, request: LlmCompletionRequest): Promise<LlmCompletionResult> {
+    const start = process.hrtime.bigint();
+    try {
+      const result = await this.llm.complete(request);
+      this.metrics.observeAiCall(operation, "success", Number(process.hrtime.bigint() - start) / 1e9);
+      return result;
+    } catch (err) {
+      this.metrics.observeAiCall(operation, "error", Number(process.hrtime.bigint() - start) / 1e9);
+      throw err;
+    }
+  }
 
   private async assertMembership(familyId: string, userId: string): Promise<void> {
     const membership = await this.familyMembers.findOne({ where: { familyId, userId } });
@@ -160,7 +182,7 @@ export class AiService {
 
     let result;
     try {
-      result = await this.llm.complete({ messages: llmMessages, tools: this.toolRegistry.list() });
+      result = await this.timedLlmComplete("sendMessage", { messages: llmMessages, tools: this.toolRegistry.list() });
     } catch {
       await this.recordMessageAudit(conversation.familyId, ctx, { ok: false });
       const fallback = await this.messages.save(
@@ -203,7 +225,7 @@ export class AiService {
         { role: "system", content: MEMORY_EXTRACTION_SYSTEM_PROMPT },
         { role: "user", content: userContent },
       ];
-      const result = await this.llm.complete({ messages: llmMessages, tools: [REMEMBER_FACT_TOOL] });
+      const result = await this.timedLlmComplete("memoryExtraction", { messages: llmMessages, tools: [REMEMBER_FACT_TOOL] });
       if (!result.toolCall || result.toolCall.name !== "remember_fact") return;
 
       const instance = plainToInstance(RememberFactDto, result.toolCall.arguments);
@@ -393,7 +415,7 @@ export class AiService {
 
     let result;
     try {
-      result = await this.llm.complete({ messages: llmMessages });
+      result = await this.timedLlmComplete("assessProduct", { messages: llmMessages });
     } catch {
       throw new BadGatewayException("Could not reach the AI provider");
     }
@@ -435,7 +457,7 @@ export class AiService {
 
     let result;
     try {
-      result = await this.llm.complete({ messages: llmMessages });
+      result = await this.timedLlmComplete("assessBusinessNeeds", { messages: llmMessages });
     } catch {
       throw new BadGatewayException("Could not reach the AI provider");
     }

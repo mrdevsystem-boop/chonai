@@ -1,0 +1,171 @@
+name: CI
+
+# Slice 09 Owner Decision 3: CI covers only the stages genuinely runnable
+# without cloud infrastructure — install, lint, typecheck, unit tests,
+# build, dependency/security scanning, integration/E2E. It stops here.
+# No container build/push, no staging deploy, no production deploy, no
+# Terraform/Kubernetes/cloud-specific step exists anywhere in this file —
+# those remain explicitly blocked pending the cloud-provider decision
+# (see PRODUCTION_READINESS_REVIEW.md).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: "20"
+
+jobs:
+  backend:
+    name: Backend (apps/api)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chonai_app
+          POSTGRES_PASSWORD: chonai_ci_password
+          POSTGRES_DB: chonai_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U chonai_app -d chonai_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_USER: chonai_app
+      DATABASE_PASSWORD: chonai_ci_password
+      DATABASE_NAME: chonai_test
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: ci-test-secret-not-for-production-use
+      OPENAI_API_KEY: sk-ci-placeholder-never-a-real-key
+      LLM_MODEL: gpt-4o-mini
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # apps/web and apps/admin depend on @chonai/design-tokens, whose
+      # dist/ output is gitignored (generated, not committed) — must be
+      # built once per fresh checkout, same as a developer's first local
+      # setup, before any workspace that imports it can typecheck/build.
+      - name: Build design tokens
+        run: npm run build:tokens
+
+      - name: Lint
+        run: npm run lint --workspace=apps/api
+
+      - name: Typecheck
+        run: npm run typecheck --workspace=apps/api
+
+      - name: Unit tests
+        run: npm test --workspace=apps/api
+
+      - name: Run migrations against the CI database
+        run: npm run migration:run --workspace=apps/api
+
+      - name: Seed the CI database
+        run: npm run seed --workspace=apps/api
+
+      - name: E2E tests
+        run: npm run test:e2e --workspace=apps/api -- --runInBand --forceExit
+
+      - name: Build
+        run: npm run build --workspace=apps/api
+
+      # Dependency/security scan (Slice 09 Owner Decision 3's required
+      # stage). Report-only for now: this repository has pre-existing
+      # advisories (see SLICE_09_IMPLEMENTATION_REPORT.md §Security Review)
+      # not introduced by this slice; gating the pipeline on them before
+      # they are triaged would make every future PR fail for an unrelated
+      # reason. Revisit `continue-on-error` once that triage is complete.
+      - name: Dependency / security scan (npm audit)
+        working-directory: apps/api
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  web:
+    name: Web (apps/web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build design tokens
+        run: npm run build:tokens
+      - name: Lint
+        run: npm run lint --workspace=apps/web
+      - name: Typecheck
+        run: npm run typecheck --workspace=apps/web
+      - name: Build
+        run: npm run build --workspace=apps/web
+      - name: Dependency / security scan (npm audit)
+        working-directory: apps/web
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  admin:
+    name: Admin (apps/admin)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build design tokens
+        run: npm run build:tokens
+      - name: Lint
+        run: npm run lint --workspace=apps/admin
+      - name: Typecheck
+        run: npm run typecheck --workspace=apps/admin
+      - name: Build
+        run: npm run build --workspace=apps/admin
+      - name: Dependency / security scan (npm audit)
+        working-directory: apps/admin
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  mobile:
+    name: Mobile (apps/mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies
+        working-directory: apps/mobile
+        run: flutter pub get
+      - name: Analyze
+        working-directory: apps/mobile
+        run: flutter analyze
+      - name: Test
+        working-directory: apps/mobile
+        run: flutter test
+      # Web target only — no Android/iOS SDK on this runner, same constraint
+      # documented since Slice 01's local environment.
+      - name: Build (web target)
+        working-directory: apps/mobile
+        run: flutter build web
