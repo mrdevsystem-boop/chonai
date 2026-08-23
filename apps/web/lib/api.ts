@@ -49,6 +49,27 @@ export function clearTokens() {
   window.localStorage.removeItem("chonai_refresh_token");
 }
 
+/**
+ * Endpoints that are inherently unauthenticated — a 401 from one of these
+ * is always a normal business error ("invalid credentials", "invalid/expired
+ * reset token"), never a signal that an existing session was invalidated.
+ * AUTH V1 FINAL UAT (2026-08-23): the earlier "only redirect if a token was
+ * attached" guard was still wrong for a user who is *currently logged in*
+ * and opens /auth/login to try a different password — `token` is non-null
+ * from their existing session even though this particular call is
+ * unauthenticated, so that guard alone still force-reloaded the page and
+ * wiped the error before it could render. The correct signal is the
+ * endpoint itself, not whether a token happens to exist in storage.
+ */
+const UNAUTHENTICATED_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/request-otp",
+  "/auth/verify-otp",
+];
+
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
   const res = await fetch(`${API_BASE}${path}`, {
@@ -63,7 +84,8 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   if (!res.ok || "error" in body) {
     const err = body as ApiError;
     const code = err.error?.code ?? "UNKNOWN";
-    if (code === "UNAUTHORIZED" && typeof window !== "undefined") {
+    const isUnauthenticatedEndpoint = UNAUTHENTICATED_PATHS.some((p) => path.startsWith(p));
+    if (code === "UNAUTHORIZED" && !isUnauthenticatedEndpoint && typeof window !== "undefined") {
       clearTokens();
       window.location.href = "/auth/login";
     }

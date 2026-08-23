@@ -1,13 +1,27 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { apiFetch, ApiClientError } from "../../../lib/api";
+import { apiFetch, ApiClientError, setTokens } from "../../../lib/api";
 import { Button, Input } from "../../../components/ui";
 
-/** Screen: login (Mobile/User Web) — POST /auth/request-otp. */
+interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+}
+
+/**
+ * Screen: login (Mobile/User Web) — AUTH V1 (Owner decision, 2026-08-23):
+ * POST /auth/login (email + password), replacing phone/OTP as the primary
+ * sign-in path. The phone/OTP endpoints and `/auth/otp` page still exist
+ * unchanged (see AuthService) — this screen's own flow just no longer
+ * routes through them, per the Owner's canonical flow diagram.
+ */
 export default function LoginPage() {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,8 +30,9 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      await apiFetch("/auth/request-otp", { method: "POST", body: JSON.stringify({ phone }) });
-      router.push(`/auth/otp?phone=${encodeURIComponent(phone)}`);
+      const res = await apiFetch<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+      setTokens(res.accessToken, res.refreshToken);
+      router.push("/home");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Something went wrong");
     } finally {
@@ -30,16 +45,27 @@ export default function LoginPage() {
       <h1 style={{ fontSize: 28 }}>CHỌNAI</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input
-          type="tel"
-          placeholder="Số điện thoại"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <Input
+          type="password"
+          placeholder="Mật khẩu"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           required
         />
         {error && <span style={{ color: "var(--color-status-error)" }}>{error}</span>}
         <Button type="submit" disabled={loading}>
-          {loading ? "Đang gửi..." : "Gửi mã OTP"}
+          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
         </Button>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+          <Link href="/auth/register">Chưa có tài khoản? Đăng ký</Link>
+          <Link href="/auth/forgot-password">Quên mật khẩu?</Link>
+        </div>
       </form>
     </main>
   );

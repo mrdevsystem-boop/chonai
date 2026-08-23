@@ -302,7 +302,7 @@ async function seed() {
       businessLeads.create({
         userId: owner.id,
         fullName: owner.displayName ?? "Minh (Owner)",
-        phone: owner.phone,
+        phone: owner.phone ?? undefined,
         email: "minh@example.com",
         companyName: "Gia đình Minh Co.",
         companySizeRange: "1-10",

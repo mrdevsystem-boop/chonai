@@ -5,7 +5,7 @@ import { AuthenticatedUser } from "../decorators/current-user.decorator";
 
 interface AccessTokenPayload {
   sub: string;
-  phone: string;
+  phone: string | null;
   type: "access";
 }
 

@@ -1,8 +1,9 @@
-import { Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { InjectRepository } from "@nestjs/typeorm";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
+import * as bcrypt from "bcrypt";
 import Redis from "ioredis";
 import { Repository } from "typeorm";
 import { AppConfig } from "../config/configuration";
@@ -15,6 +16,17 @@ import { TooManyRequestsException } from "../common/exceptions/too-many-requests
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
+}
+
+/** Never includes passwordHash — the one shape every auth endpoint returns for a user. */
+export type PublicUser = Omit<User, "passwordHash">;
+
+const BCRYPT_ROUNDS = 10; // matches AdminAuthService/seed.ts's existing convention
+
+function toPublicUser(user: User): PublicUser {
+  const copy: Partial<User> = { ...user };
+  delete copy.passwordHash;
+  return copy as PublicUser;
 }
 
 @Injectable()
@@ -97,15 +109,103 @@ export class AuthService {
     return { loggedOut: true };
   }
 
-  async me(userId: string): Promise<User> {
+  async me(userId: string): Promise<PublicUser> {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException("User not found");
     }
-    return user;
+    return toPublicUser(user);
   }
 
-  private async issueTokenPair(userId: string, phone: string): Promise<TokenPair> {
+  /**
+   * AUTH V1 (Owner decision, 2026-08-23): email+password registration.
+   * Creates a normal customer/user row only — this module never touches
+   * `admin_users`, so public registration can never create an Admin
+   * account (C15's separate RBAC system is untouched by design, not by an
+   * extra guard here).
+   */
+  async register(email: string, password: string): Promise<TokenPair & { userId: string }> {
+    const existing = await this.users.findOne({ where: { email } });
+    if (existing) {
+      throw new ConflictException("An account with this email already exists");
+    }
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const user = await this.users.save(this.users.create({ email, passwordHash }));
+    const tokens = await this.issueTokenPair(user.id, user.phone);
+    return { ...tokens, userId: user.id };
+  }
+
+  /**
+   * Login rate-limited per-email (brute-force protection, existing
+   * RateLimitService/Redis infrastructure — no new service introduced).
+   * Both "no such email" and "wrong password" return the identical generic
+   * error, so a caller cannot use this endpoint to enumerate registered
+   * emails.
+   */
+  async login(email: string, password: string): Promise<TokenPair & { userId: string }> {
+    const limits = this.config.get("loginRateLimit", { infer: true });
+    const result = await this.rateLimit.checkAndIncrement(`auth:login-rate:${email}`, limits.limit, limits.windowSeconds);
+    if (!result.allowed) {
+      throw new TooManyRequestsException(result.retryAfterSeconds);
+    }
+
+    const user = await this.users.findOne({ where: { email } });
+    if (!user || !user.passwordHash) {
+      // Constant-shape work even when there is no row/hash to compare
+      // against, so response timing doesn't itself reveal whether the
+      // email is registered.
+      await bcrypt.compare(password, "$2b$10$invalidsaltinvalidsaltinvalidsal");
+      throw new UnauthorizedException("Invalid credentials");
+    }
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException("Invalid credentials");
+    }
+    const tokens = await this.issueTokenPair(user.id, user.phone);
+    return { ...tokens, userId: user.id };
+  }
+
+  /**
+   * No email provider is configured in this project (same situation as
+   * `requestOtp`'s "no SMS gateway" — see that method's doc comment). The
+   * reset token is written ONLY to Redis (`auth:reset:<email>`, TTL-bound,
+   * single-use) and is never logged or returned by this endpoint — a
+   * developer testing this locally reads it the same way they already read
+   * an OTP code: `redis-cli GET auth:reset:<email>`. Always returns `{sent:
+   * true}` whether or not the email is registered, so this endpoint cannot
+   * be used to enumerate accounts either.
+   */
+  async forgotPassword(email: string): Promise<{ sent: true }> {
+    const user = await this.users.findOne({ where: { email } });
+    if (user) {
+      const token = randomBytes(32).toString("hex");
+      const ttl = this.config.get("auth", { infer: true }).passwordResetTtlSeconds;
+      await this.redis.set(this.resetKey(email), token, "EX", ttl);
+    }
+    return { sent: true };
+  }
+
+  async resetPassword(email: string, token: string, newPassword: string): Promise<{ reset: true }> {
+    const key = this.resetKey(email);
+    const stored = await this.redis.get(key);
+    if (!stored || stored !== token) {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+    const user = await this.users.findOne({ where: { email } });
+    if (!user) {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.users.save(user);
+    await this.redis.del(key); // single-use
+    return { reset: true };
+  }
+
+  private resetKey(email: string): string {
+    return `auth:reset:${email}`;
+  }
+
+  private async issueTokenPair(userId: string, phone: string | null): Promise<TokenPair> {
     const auth = this.config.get("auth", { infer: true });
     const accessToken = this.jwt.sign(
       { sub: userId, phone, type: "access" },

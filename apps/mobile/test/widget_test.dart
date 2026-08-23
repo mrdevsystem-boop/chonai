@@ -8,7 +8,11 @@ void main() {
     await tester.pumpWidget(const ChonaiApp());
     await tester.pumpAndSettle();
 
+    // AUTH V1 (2026-08-23): login screen is now email+password, not
+    // phone/OTP — see LoginScreen's own doc comment.
     expect(find.text('CHỌNAI'), findsOneWidget);
-    expect(find.text('Gửi mã OTP'), findsOneWidget);
+    expect(find.text('Đăng nhập'), findsOneWidget);
+    expect(find.text('Chưa có tài khoản? Đăng ký'), findsOneWidget);
+    expect(find.text('Quên mật khẩu?'), findsOneWidget);
   });
 }

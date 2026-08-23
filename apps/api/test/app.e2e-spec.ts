@@ -1331,4 +1331,163 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       expect(msgRes.body.data.messages.some((m: { role: string; content: string }) => m.role === "assistant" && m.content === "Xin chào, tôi có thể giúp gì?")).toBe(true);
     });
   });
+
+  /**
+   * AUTH V1 (Owner decision, 2026-08-23): email+password register/login,
+   * alongside the existing phone/OTP path (still exercised by every other
+   * describe block above — this suite deliberately does not remove any of
+   * that coverage). Reset tokens are read directly from Redis, same
+   * discipline as `readOtpFromRedis` above — see AuthService.forgotPassword's
+   * doc comment.
+   */
+  describe("AUTH V1 — email + password", () => {
+    const uniqueEmail = (label: string) => `e2e-auth-v1-${label}-${Date.now()}@example.com`;
+
+    async function readResetTokenFromRedis(email: string): Promise<string> {
+      const token = await redis.get(`auth:reset:${email}`);
+      if (!token) throw new Error(`No reset token found in Redis for ${email} — was forgot-password called first?`);
+      return token;
+    }
+
+    it("register creates the account, auto-issues tokens, and never returns the password hash", async () => {
+      const email = uniqueEmail("register");
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+      expect(res.body.data.accessToken).toBeDefined();
+      expect(res.body.data.refreshToken).toBeDefined();
+      expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|password_hash/i);
+
+      const meRes = await request(app.getHttpServer())
+        .get("/api/v1/auth/me")
+        .set("Authorization", `Bearer ${res.body.data.accessToken}`)
+        .expect(200);
+      expect(meRes.body.data.email).toBe(email);
+      expect(meRes.body.data).not.toHaveProperty("passwordHash");
+    });
+
+    it("register rejects a password/confirmPassword mismatch (400) and a duplicate email (409)", async () => {
+      const email = uniqueEmail("dup");
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "does-not-match" })
+        .expect(400);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "another-password", confirmPassword: "another-password" })
+        .expect(409);
+    });
+
+    it("login succeeds with the registered email+password and the token authorizes a protected, family-scoped endpoint", async () => {
+      const email = uniqueEmail("login");
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+
+      const loginRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({ email, password: "correct-horse-battery" })
+        .expect(201);
+      const accessToken = loginRes.body.data.accessToken;
+
+      await request(app.getHttpServer()).get("/api/v1/families").set("Authorization", `Bearer ${accessToken}`).expect(200);
+    });
+
+    it("login rejects a wrong password and an unknown email with the identical 401 error", async () => {
+      const email = uniqueEmail("badpw");
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+
+      const wrongPwRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({ email, password: "wrong-password" })
+        .expect(401);
+      const unknownEmailRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({ email: uniqueEmail("nobody"), password: "whatever-123" })
+        .expect(401);
+      expect(wrongPwRes.body.error.message).toBe(unknownEmailRes.body.error.message);
+    });
+
+    it("logout invalidates the refresh token: a subsequent /auth/refresh with it is rejected", async () => {
+      const email = uniqueEmail("logout");
+      const registerRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+      const refreshToken = registerRes.body.data.refreshToken;
+
+      await request(app.getHttpServer()).post("/api/v1/auth/logout").send({ refreshToken }).expect(201);
+      await request(app.getHttpServer()).post("/api/v1/auth/refresh").send({ refreshToken }).expect(401);
+    });
+
+    it("an unauthenticated request to a protected endpoint is rejected (401)", async () => {
+      await request(app.getHttpServer()).get("/api/v1/auth/me").expect(401);
+      await request(app.getHttpServer()).get("/api/v1/families").expect(401);
+    });
+
+    it("forgot-password + reset-password: a valid token lets the user set a new password and log in with it; the old password stops working", async () => {
+      const email = uniqueEmail("reset");
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "old-password-123", confirmPassword: "old-password-123" })
+        .expect(201);
+
+      await request(app.getHttpServer()).post("/api/v1/auth/forgot-password").send({ email }).expect(201);
+      const token = await readResetTokenFromRedis(email);
+
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/reset-password")
+        .send({ email, token, newPassword: "new-password-456", confirmPassword: "new-password-456" })
+        .expect(201);
+
+      await request(app.getHttpServer()).post("/api/v1/auth/login").send({ email, password: "old-password-123" }).expect(401);
+      await request(app.getHttpServer()).post("/api/v1/auth/login").send({ email, password: "new-password-456" }).expect(201);
+
+      // Single-use: the same reset token cannot be replayed.
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/reset-password")
+        .send({ email, token, newPassword: "yet-another-789", confirmPassword: "yet-another-789" })
+        .expect(401);
+    });
+
+    it("forgot-password never reveals whether an email is registered: unknown email still returns sent:true with no Redis token written", async () => {
+      const email = uniqueEmail("unknown-forgot");
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/forgot-password").send({ email }).expect(201);
+      expect(res.body.data.sent).toBe(true);
+      const token = await redis.get(`auth:reset:${email}`);
+      expect(token).toBeNull();
+    });
+
+    it("existing Admin email+password login still works, unaffected by the User-entity/users-table changes", async () => {
+      const res = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      expect(res.body.data.accessToken).toBeDefined();
+
+      await request(app.getHttpServer())
+        .get("/api/v1/admin/dashboard/summary")
+        .set("Authorization", `Bearer ${res.body.data.accessToken}`)
+        .expect(200);
+    });
+
+    it("existing phone/OTP login still works, unaffected by the AUTH V1 additions", async () => {
+      const phone = "+84955500099";
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const res = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      expect(res.body.data.accessToken).toBeDefined();
+    });
+  });
 });

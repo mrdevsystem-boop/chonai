@@ -17,6 +17,17 @@ export interface AppConfig {
     accessTokenTtlSeconds: number;
     refreshTokenTtlSeconds: number;
     otpTtlSeconds: number;
+    /** AUTH V1 (2026-08-23): password reset token TTL, Redis-backed — same pattern as otpTtlSeconds. */
+    passwordResetTtlSeconds: number;
+  };
+  /**
+   * AUTH V1 (2026-08-23): brute-force protection on POST /auth/login, same
+   * documented-technical-default pattern as otpRateLimit — no canonical
+   * source specifies a numeric value.
+   */
+  loginRateLimit: {
+    limit: number;
+    windowSeconds: number;
   };
   /**
    * C12 (OPEN_ISSUES.md): invitation-link expiry duration is an
@@ -124,6 +135,11 @@ export default (): AppConfig => ({
     accessTokenTtlSeconds: parseInt(process.env.JWT_ACCESS_TOKEN_TTL_SECONDS ?? "900", 10),
     refreshTokenTtlSeconds: parseInt(process.env.JWT_REFRESH_TOKEN_TTL_SECONDS ?? "2592000", 10),
     otpTtlSeconds: parseInt(process.env.OTP_TTL_SECONDS ?? "300", 10),
+    passwordResetTtlSeconds: parseInt(process.env.PASSWORD_RESET_TTL_SECONDS ?? "900", 10),
+  },
+  loginRateLimit: {
+    limit: parseInt(process.env.LOGIN_RATE_LIMIT ?? "5", 10),
+    windowSeconds: parseInt(process.env.LOGIN_RATE_WINDOW_SECONDS ?? "60", 10),
   },
   invitationExpirySeconds: parseInt(process.env.INVITATION_EXPIRY_SECONDS ?? "604800", 10),
   otpRateLimit: {

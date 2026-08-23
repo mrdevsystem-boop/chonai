@@ -6,8 +6,17 @@ export class User {
   id!: string;
 
   @Index({ unique: true })
-  @Column({ type: "varchar", length: 32 })
-  phone!: string;
+  @Column({ type: "varchar", length: 32, nullable: true })
+  phone!: string | null;
+
+  /** AUTH V1 (2026-08-23): email+password identity, nullable — phone/OTP users have none. */
+  @Index({ unique: true })
+  @Column({ type: "varchar", length: 160, nullable: true })
+  email!: string | null;
+
+  /** bcrypt hash, never returned by any API response — see AuthService.me()/register()/login(). */
+  @Column({ type: "varchar", length: 255, nullable: true, name: "password_hash" })
+  passwordHash!: string | null;
 
   @Column({ type: "varchar", length: 120, nullable: true, name: "display_name" })
   displayName!: string | null;
