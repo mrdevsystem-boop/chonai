@@ -60,6 +60,39 @@ class _FamilyScreenBodyState extends State<FamilyScreenBody> {
     }
   }
 
+  Future<void> _changeRole(FamilyMember member, String role) async {
+    if (_family == null) return;
+    try {
+      await ApiClient.patch('/families/${_family!.id}/members/${member.id}', {'role': role});
+      _load();
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _removeMember(FamilyMember member) async {
+    if (_family == null) return;
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Xóa thành viên?'),
+            content: Text('Xóa ${member.displayName ?? member.phone} khỏi gia đình?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Hủy')),
+              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Xóa')),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
+    try {
+      await ApiClient.delete('/families/${_family!.id}/members/${member.id}');
+      _load();
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_error != null) return Center(child: Text(_error!, style: const TextStyle(color: ChonaiColors.statusError)));
@@ -92,7 +125,28 @@ class _FamilyScreenBodyState extends State<FamilyScreenBody> {
               ListTile(
                 title: Text(m.displayName ?? m.phone),
                 subtitle: Text(m.phone),
-                trailing: Text(m.role, style: const TextStyle(color: ChonaiColors.actionPrimary, fontWeight: FontWeight.bold)),
+                trailing: canInvite && m.role != 'OWNER'
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DropdownButton<String>(
+                            value: m.role,
+                            underline: const SizedBox.shrink(),
+                            items: const [
+                              DropdownMenuItem(value: 'ADMIN', child: Text('ADMIN')),
+                              DropdownMenuItem(value: 'MEMBER', child: Text('MEMBER')),
+                            ],
+                            onChanged: (role) {
+                              if (role != null && role != m.role) _changeRole(m, role);
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: ChonaiColors.statusError),
+                            onPressed: () => _removeMember(m),
+                          ),
+                        ],
+                      )
+                    : Text(m.role, style: const TextStyle(color: ChonaiColors.actionPrimary, fontWeight: FontWeight.bold)),
               ),
           if (canInvite) ...[
             const Divider(),

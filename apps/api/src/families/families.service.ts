@@ -41,7 +41,18 @@ export class FamiliesService {
     return this.cache.getOrSet(this.listKey(userId), async () => {
       const memberships = await this.members.find({ where: { userId } });
       if (memberships.length === 0) return [];
-      return this.families.findBy({ id: In(memberships.map((m) => m.familyId)) });
+      // Local Onboarding + Family + Demo Data Phase (2026-08-23): explicit
+      // ordering, was an unordered findBy(). Multi-family-per-user isn't the
+      // normal case going forward (every new user gets exactly one via
+      // AuthService.createUserWithDefaultFamily), but this dev DB was found
+      // to already have pre-existing duplicate rows for one seeded demo
+      // account — without an ORDER BY, Web's useCurrentFamily() (which
+      // always takes families[0]) could inconsistently show a different one
+      // on every request. createdAt ASC picks the same (oldest) family
+      // every time; §15 (Slice 01 simplification: "uses the user's first
+      // family") already assumed a stable order, this just makes that
+      // guarantee real for any account with more than one.
+      return this.families.find({ where: { id: In(memberships.map((m) => m.familyId)) }, order: { createdAt: "ASC" } });
     });
   }
 

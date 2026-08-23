@@ -1490,4 +1490,104 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
       expect(res.body.data.accessToken).toBeDefined();
     });
   });
+
+  /**
+   * Onboarding (Owner decision, 2026-08-23): a brand-new user must be able
+   * to use Family/AI-scoped features immediately after register — no manual
+   * "create a family first" step. See AuthService.createUserWithDefaultFamily.
+   */
+  describe("Onboarding — default Family on first identity creation", () => {
+    it("register creates exactly one default Family, names it correctly, and makes the new user its OWNER", async () => {
+      const email = `e2e-onboarding-register-${Date.now()}@example.com`;
+      const registerRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+      const accessToken = registerRes.body.data.accessToken;
+      const userId = registerRes.body.data.userId;
+
+      const familiesRes = await request(app.getHttpServer())
+        .get("/api/v1/families")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(familiesRes.body.data).toHaveLength(1);
+      const family = familiesRes.body.data[0];
+      expect(family.name).toBe("Gia đình của tôi");
+
+      const membersRes = await request(app.getHttpServer())
+        .get(`/api/v1/families/${family.id}/members`)
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(membersRes.body.data).toHaveLength(1);
+      expect(membersRes.body.data[0].userId).toBe(userId);
+      expect(membersRes.body.data[0].role).toBe("OWNER");
+    });
+
+    it("a newly-registered user can immediately create an AI conversation and send a message (no manual family setup needed)", async () => {
+      const email = `e2e-onboarding-ai-${Date.now()}@example.com`;
+      const registerRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+      const accessToken = registerRes.body.data.accessToken;
+
+      const familiesRes = await request(app.getHttpServer())
+        .get("/api/v1/families")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      const familyId = familiesRes.body.data[0].id;
+
+      const convRes = await request(app.getHttpServer())
+        .post("/api/v1/ai/conversations")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ familyId })
+        .expect(201);
+      expect(convRes.body.data.id).toBeDefined();
+
+      fakeLlm.complete.mockResolvedValueOnce({
+        content: "Chào bạn!",
+        toolCall: null,
+        usage: { promptTokens: 5, completionTokens: 5, totalTokens: 10 },
+      });
+      const msgRes = await request(app.getHttpServer())
+        .post(`/api/v1/ai/conversations/${convRes.body.data.id}/messages`)
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ content: "Xin chào" })
+        .expect(201);
+      expect(msgRes.body.data.messages.some((m: { role: string }) => m.role === "assistant")).toBe(true);
+    });
+
+    it("a brand-new phone number's first OTP verification also gets a default Family (OWNER) — parity with email+password", async () => {
+      const phone = "+84955500098";
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone }).expect(201);
+      const code = await readOtpFromRedis(phone);
+      const verifyRes = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone, code }).expect(201);
+      const accessToken = verifyRes.body.data.accessToken;
+
+      const familiesRes = await request(app.getHttpServer())
+        .get("/api/v1/families")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .expect(200);
+      expect(familiesRes.body.data).toHaveLength(1);
+      expect(familiesRes.body.data[0].name).toBe("Gia đình của tôi");
+    });
+
+    it("duplicate registration attempts never create a second default Family (no orphan/duplicate state)", async () => {
+      const email = `e2e-onboarding-dup-${Date.now()}@example.com`;
+      const firstRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/register")
+        .send({ email, password: "correct-horse-battery", confirmPassword: "correct-horse-battery" })
+        .expect(409);
+
+      const familiesRes = await request(app.getHttpServer())
+        .get("/api/v1/families")
+        .set("Authorization", `Bearer ${firstRes.body.data.accessToken}`)
+        .expect(200);
+      expect(familiesRes.body.data).toHaveLength(1);
+    });
+  });
 });

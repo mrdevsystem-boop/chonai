@@ -1,17 +1,22 @@
 import { ConflictException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
-import { InjectRepository } from "@nestjs/typeorm";
+import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
 import { randomBytes, randomUUID } from "crypto";
 import * as bcrypt from "bcrypt";
 import Redis from "ioredis";
-import { Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import { AppConfig } from "../config/configuration";
 import { REDIS_CLIENT } from "../redis/redis.module";
 import { User } from "../database/entities/user.entity";
+import { Family } from "../database/entities/family.entity";
+import { FamilyMember, FamilyRole } from "../database/entities/family-member.entity";
 import { OtpService } from "./otp.service";
 import { RateLimitService } from "../common/rate-limit.service";
 import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
+
+/** Onboarding (Owner decision, 2026-08-23): every brand-new user gets one, so AI/Family-scoped features work immediately after register — see AuthService.createUserWithDefaultFamily. */
+const DEFAULT_FAMILY_NAME = "Gia đình của tôi";
 
 export interface TokenPair {
   accessToken: string;
@@ -33,12 +38,35 @@ function toPublicUser(user: User): PublicUser {
 export class AuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectDataSource() private readonly dataSource: DataSource,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly otp: OtpService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly rateLimit: RateLimitService
   ) {}
+
+  /**
+   * Onboarding (Owner decision, 2026-08-23): a brand-new user must be able
+   * to use Family/AI-scoped features immediately — the existing
+   * FamiliesService.create() is deliberately NOT reused here because it
+   * requires an authenticated request context that doesn't exist yet
+   * mid-registration; this mirrors its exact same two inserts instead.
+   * Wrapped in one DB transaction so a User row is never left orphaned
+   * without its Family — Owner Decision requirement: "no orphan state if
+   * Family creation fails." Callers only invoke this on a genuinely new
+   * user (guarded by their own existing-row checks), so a retried/duplicate
+   * register or OTP-verify call never reaches this a second time for the
+   * same identity.
+   */
+  private async createUserWithDefaultFamily(userData: Partial<User>): Promise<User> {
+    return this.dataSource.transaction(async (manager: EntityManager) => {
+      const user = await manager.save(User, manager.create(User, userData));
+      const family = await manager.save(Family, manager.create(Family, { name: DEFAULT_FAMILY_NAME, ownerId: user.id }));
+      await manager.save(FamilyMember, manager.create(FamilyMember, { familyId: family.id, userId: user.id, role: FamilyRole.OWNER }));
+      return user;
+    });
+  }
 
   async requestOtp(phone: string): Promise<{ sent: true }> {
     const limits = this.config.get("otpRateLimit", { infer: true });
@@ -84,7 +112,7 @@ export class AuthService {
     }
     let user = await this.users.findOne({ where: { phone } });
     if (!user) {
-      user = await this.users.save(this.users.create({ phone }));
+      user = await this.createUserWithDefaultFamily({ phone });
     }
     const tokens = await this.issueTokenPair(user.id, user.phone);
     return { ...tokens, userId: user.id };
@@ -130,7 +158,7 @@ export class AuthService {
       throw new ConflictException("An account with this email already exists");
     }
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-    const user = await this.users.save(this.users.create({ email, passwordHash }));
+    const user = await this.createUserWithDefaultFamily({ email, passwordHash });
     const tokens = await this.issueTokenPair(user.id, user.phone);
     return { ...tokens, userId: user.id };
   }

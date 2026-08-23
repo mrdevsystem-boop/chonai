@@ -20,6 +20,7 @@ describe("FamiliesService — role matrix (C7/C14)", () => {
   beforeEach(() => {
     familiesRepo = {
       create: jest.fn((x) => x),
+      find: jest.fn(async () => []),
       findOne: jest.fn(async () => ({ id: familyId, name: "Test Family" })),
       save: jest.fn(async (x) => x),
       softDelete: jest.fn(),
@@ -32,6 +33,21 @@ describe("FamiliesService — role matrix (C7/C14)", () => {
     audit = { record: jest.fn() };
     cache = { getOrSet: jest.fn((_key: string, loader: () => Promise<unknown>) => loader()), invalidate: jest.fn(), invalidateMany: jest.fn() };
     service = new FamiliesService(familiesRepo, membersRepo, invitationsRepo, usersRepo, config, notifications, audit, cache);
+  });
+
+  describe("listForUser", () => {
+    it("orders families by createdAt ASC (Local Onboarding + Family + Demo Data Phase: this dev DB was found to have pre-existing duplicate-named rows for one account; an unordered query made useCurrentFamily()'s families[0] pick inconsistently)", async () => {
+      membersRepo.find.mockResolvedValue([{ familyId: "fam-a" }, { familyId: "fam-b" }]);
+      await service.listForUser("user-1");
+      expect(familiesRepo.find).toHaveBeenCalledWith(expect.objectContaining({ order: { createdAt: "ASC" } }));
+    });
+
+    it("returns an empty array without querying families when the user has no memberships", async () => {
+      membersRepo.find.mockResolvedValue([]);
+      const result = await service.listForUser("user-1");
+      expect(result).toEqual([]);
+      expect(familiesRepo.find).not.toHaveBeenCalled();
+    });
   });
 
   describe("updateMemberRole", () => {

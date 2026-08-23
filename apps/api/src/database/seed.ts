@@ -72,7 +72,18 @@ async function seed() {
   const admin = await findOrCreateUser("+84900000002", "Linh (Admin)");
   const member = await findOrCreateUser("+84900000003", "Bin (Member)");
 
-  let family = await families.findOne({ where: { ownerId: owner.id, name: "Gia đình Minh" } });
+  // Local Onboarding + Family + Demo Data Phase: ordered explicitly (was a
+  // plain findOne) — this dev DB was discovered during this phase to
+  // already have 2 pre-existing rows both named "Gia đình Minh" for the
+  // same owner (createdAt 2026-08-15 and 2026-08-20, predating this
+  // phase's work), almost certainly from an early seed re-run before this
+  // find-or-create's idempotency was solid. Not resolved here — deleting or
+  // merging demo data is a data-destructive call left to the Owner (see
+  // LOCAL_ONBOARDING_FAMILY_DEMO_DATA_IMPLEMENTATION_REPORT.md "Known
+  // limitations"). Ordering by createdAt ASC just makes every future
+  // find-or-create in this script target the same (oldest) row
+  // deterministically, instead of whichever one Postgres happens to return.
+  let family = (await families.find({ where: { ownerId: owner.id, name: "Gia đình Minh" }, order: { createdAt: "ASC" }, take: 1 }))[0];
   if (!family) {
     family = await families.save(families.create({ name: "Gia đình Minh", ownerId: owner.id }));
     await members.save([
@@ -90,6 +101,23 @@ async function seed() {
       tasks.create({ familyId: family.id, title: "Đặt bàn nhà hàng", createdBy: owner.id, priority: TaskPriority.LOW, status: TaskStatus.CANCELLED, cancelledAt: new Date() }),
     ]);
   }
+
+  // --- Local Onboarding + Family + Demo Data Phase (2026-08-23): extends
+  // the demo family's tasks to 8-12 rows (Part 5B) with a mix of
+  // pending/completed/deadline/priority/assignee — per-title find-or-create
+  // (not the coarse count-guard above) so re-running seed against this
+  // already-partially-seeded dev DB still converges to the full target set.
+  async function findOrCreateTask(title: string, fields: Partial<Task>): Promise<void> {
+    const existing = await tasks.findOne({ where: { familyId: family!.id, title } });
+    if (!existing) await tasks.save(tasks.create({ familyId: family!.id, title, createdBy: owner.id, ...fields }));
+  }
+  const inDays = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+  await findOrCreateTask("Thanh toán tiền điện", { assigneeId: admin.id, priority: TaskPriority.NORMAL, status: TaskStatus.TODO, dueAt: inDays(2) });
+  await findOrCreateTask("Đặt lịch khám", { assigneeId: member.id, priority: TaskPriority.HIGH, status: TaskStatus.TODO, dueAt: inDays(1) });
+  await findOrCreateTask("Mua quà sinh nhật", { assigneeId: owner.id, priority: TaskPriority.NORMAL, status: TaskStatus.TODO, dueAt: inDays(3) });
+  await findOrCreateTask("Kiểm tra bảo hiểm", { assigneeId: admin.id, priority: TaskPriority.LOW, status: TaskStatus.IN_PROGRESS });
+  await findOrCreateTask("Đặt vé cuối tuần", { assigneeId: owner.id, priority: TaskPriority.HIGH, status: TaskStatus.TODO, dueAt: inDays(5) });
+  await findOrCreateTask("Mua đồ dùng học tập", { assigneeId: member.id, priority: TaskPriority.NORMAL, status: TaskStatus.COMPLETED, completedAt: new Date() });
 
   const passwordHash = await bcrypt.hash("chonai-dev-password", 10);
   async function findOrCreateAdmin(email: string, displayName: string, role: AdminRole): Promise<void> {
@@ -122,12 +150,50 @@ async function seed() {
     ]);
   }
 
+  // --- Local Onboarding + Family + Demo Data Phase: extends calendar to
+  // 6-10 events (Part 5C) — today, upcoming, family-linked. Per-title
+  // find-or-create, same reasoning as the tasks extension above.
+  async function findOrCreateEvent(title: string, startAt: Date, endAt: Date | null, attendeeIds: string[]): Promise<void> {
+    const existing = await calendarEvents.findOne({ where: { familyId: family!.id, title } });
+    if (existing) return;
+    const event = await calendarEvents.save(calendarEvents.create({ familyId: family!.id, title, startAt, endAt, createdBy: owner.id }));
+    await eventMembers.save(attendeeIds.map((userId) => eventMembers.create({ eventId: event.id, userId })));
+  }
+  const atToday = (hour: number) => {
+    const d = new Date();
+    d.setHours(hour, 0, 0, 0);
+    return d;
+  };
+  const atInDays = (n: number, hour: number) => {
+    const d = new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+    d.setHours(hour, 0, 0, 0);
+    return d;
+  };
+  await findOrCreateEvent("Đưa con đi học", atToday(7), atToday(8), [owner.id, member.id]);
+  await findOrCreateEvent("Xem phim gia đình", atToday(20), atToday(22), [owner.id, admin.id, member.id]);
+  await findOrCreateEvent("Họp phụ huynh", atInDays(2, 18), atInDays(2, 19), [admin.id]);
+  await findOrCreateEvent("Đi siêu thị cuối tuần", atInDays(3, 9), atInDays(3, 11), [owner.id, admin.id]);
+  await findOrCreateEvent("Sinh nhật con", atInDays(5, 18), atInDays(5, 21), [owner.id, admin.id, member.id]);
+  await findOrCreateEvent("Khám sức khỏe định kỳ", atInDays(7, 9), atInDays(7, 10), [member.id]);
+
   if ((await checklists.count({ where: { familyId: family.id } })) === 0) {
     const checklist = await checklists.save(checklists.create({ familyId: family.id, title: "Chuẩn bị đi du lịch", createdBy: owner.id }));
     await checklistItems.save([
       checklistItems.create({ checklistId: checklist.id, label: "Đặt vé máy bay", position: 0, completedAt: new Date() }),
       checklistItems.create({ checklistId: checklist.id, label: "Đặt khách sạn", position: 1 }),
       checklistItems.create({ checklistId: checklist.id, label: "Đóng gói hành lý", position: 2 }),
+    ]);
+  }
+
+  // --- Local Onboarding + Family + Demo Data Phase: 2nd checklist (Part 5D
+  // needs "at least 2"), mixed completed/uncompleted.
+  if ((await checklists.count({ where: { familyId: family.id, title: "Chuẩn bị sinh nhật con" } })) === 0) {
+    const checklist = await checklists.save(checklists.create({ familyId: family.id, title: "Chuẩn bị sinh nhật con", createdBy: owner.id }));
+    await checklistItems.save([
+      checklistItems.create({ checklistId: checklist.id, label: "Đặt bánh kem", position: 0, completedAt: new Date() }),
+      checklistItems.create({ checklistId: checklist.id, label: "Chuẩn bị quà tặng", position: 1, completedAt: new Date() }),
+      checklistItems.create({ checklistId: checklist.id, label: "Mua bóng bay trang trí", position: 2 }),
+      checklistItems.create({ checklistId: checklist.id, label: "Gửi thiệp mời", position: 3 }),
     ]);
   }
 
@@ -139,6 +205,27 @@ async function seed() {
       shoppingItems.create({ shoppingListId: list.id, name: "Gạo", quantity: "5 kg", status: ShoppingItemStatus.PURCHASED, createdBy: owner.id }),
       shoppingItems.create({ shoppingListId: list.id, name: "Nước ngọt", status: ShoppingItemStatus.CANCELLED, createdBy: owner.id }),
     ]);
+  }
+
+  // --- Local Onboarding + Family + Demo Data Phase: extends shopping to
+  // 10-15 items (Part 5E). Per-name find-or-create within the same demo
+  // list, same reasoning as the tasks/calendar extensions above.
+  {
+    const list = await shoppingLists.findOne({ where: { familyId: family.id, name: "Danh sách mua sắm" } });
+    if (list) {
+      const findOrCreateShoppingItem = async (name: string, quantity: string | null, status: ShoppingItemStatus, createdBy: string): Promise<void> => {
+        const existing = await shoppingItems.findOne({ where: { shoppingListId: list.id, name } });
+        if (!existing) await shoppingItems.save(shoppingItems.create({ shoppingListId: list.id, name, quantity, status, createdBy }));
+      };
+      await findOrCreateShoppingItem("Rau củ", "1 kg", ShoppingItemStatus.NEEDED, member.id);
+      await findOrCreateShoppingItem("Thịt heo", "500 g", ShoppingItemStatus.NEEDED, owner.id);
+      await findOrCreateShoppingItem("Cá", "1 con", ShoppingItemStatus.IN_CART, admin.id);
+      await findOrCreateShoppingItem("Bánh mì", "3 ổ", ShoppingItemStatus.PURCHASED, member.id);
+      await findOrCreateShoppingItem("Nước rửa chén", "1 chai", ShoppingItemStatus.NEEDED, owner.id);
+      await findOrCreateShoppingItem("Giấy vệ sinh", "1 lốc", ShoppingItemStatus.PURCHASED, admin.id);
+      await findOrCreateShoppingItem("Dầu ăn", "1 chai", ShoppingItemStatus.IN_CART, owner.id);
+      await findOrCreateShoppingItem("Bột giặt", "1 túi", ShoppingItemStatus.NEEDED, member.id);
+    }
   }
 
   // --- Slice 06: Shopping catalog + Deal Radar (seeded/mock data only, PriceIngestionPort stub boundary) ---
@@ -203,6 +290,53 @@ async function seed() {
     await priceHistoryPoints.save(priceHistoryPoints.create({ productId: fryer.id, merchantId: null, price: "1690000", observedAt: new Date() }));
   }
 
+  // --- Local Onboarding + Family + Demo Data Phase: 3 more Deal Radar
+  // products (Part 5F's named examples), each with a declining price
+  // history so the "giảm giá" UI state is visible without waiting for the
+  // real PriceCheckScheduler tick.
+  const airpods = await findOrCreateProduct("AirPods Pro 2", { brand: "Apple", category: "electronics", aiScore: 88, dealScore: 80 });
+  const robotVacuum = await findOrCreateProduct("Robot hút bụi Xiaomi", { brand: "Xiaomi", category: "home-appliance", aiScore: 75, dealScore: 82 });
+  const vacuum = await findOrCreateProduct("Máy hút bụi cầm tay", { brand: "Dyson", category: "home-appliance", aiScore: 80, dealScore: 65 });
+
+  if ((await productMerchantPrices.count({ where: { productId: airpods.id } })) === 0) {
+    const now = new Date();
+    await productMerchantPrices.save([
+      productMerchantPrices.create({ productId: airpods.id, merchantId: cellphoneS.id, price: "4990000", productUrl: "https://cellphones.example/airpods-pro-2", observedAt: now }),
+      productMerchantPrices.create({ productId: airpods.id, merchantId: dienMayXanh.id, price: "5190000", productUrl: "https://dienmayxanh.example/airpods-pro-2", observedAt: now }),
+    ]);
+  }
+  if ((await productMerchantPrices.count({ where: { productId: robotVacuum.id } })) === 0) {
+    await productMerchantPrices.save(
+      productMerchantPrices.create({ productId: robotVacuum.id, merchantId: dienMayXanh.id, price: "5990000", productUrl: "https://dienmayxanh.example/robot-hut-bui", observedAt: new Date() })
+    );
+  }
+  if ((await productMerchantPrices.count({ where: { productId: vacuum.id } })) === 0) {
+    await productMerchantPrices.save(
+      productMerchantPrices.create({ productId: vacuum.id, merchantId: cellphoneS.id, price: "3490000", productUrl: "https://cellphones.example/may-hut-bui", observedAt: new Date() })
+    );
+  }
+
+  if ((await priceHistoryPoints.count({ where: { productId: airpods.id } })) === 0) {
+    const points: { price: string; daysAgo: number }[] = [
+      { price: "5990000", daysAgo: 30 },
+      { price: "5590000", daysAgo: 15 },
+      { price: "4990000", daysAgo: 0 },
+    ];
+    await priceHistoryPoints.save(
+      points.map((p) => {
+        const observedAt = new Date();
+        observedAt.setDate(observedAt.getDate() - p.daysAgo);
+        return priceHistoryPoints.create({ productId: airpods.id, merchantId: null, price: p.price, observedAt });
+      })
+    );
+  }
+  if ((await priceHistoryPoints.count({ where: { productId: robotVacuum.id } })) === 0) {
+    await priceHistoryPoints.save(priceHistoryPoints.create({ productId: robotVacuum.id, merchantId: null, price: "5990000", observedAt: new Date() }));
+  }
+  if ((await priceHistoryPoints.count({ where: { productId: vacuum.id } })) === 0) {
+    await priceHistoryPoints.save(priceHistoryPoints.create({ productId: vacuum.id, merchantId: null, price: "3490000", observedAt: new Date() }));
+  }
+
   // --- Slice 07: Business solutions catalog (seeded/demo data only, Owner Decision 5 — static, never computed) ---
 
   const seededSolutions: { name: string; vendor: string; category: BusinessSolutionCategory; priceFrom: string; priceUnit: string; aiFitScore: number; trustedByCount: number; rating: string }[] = [
@@ -241,6 +375,16 @@ async function seed() {
       watchlistItems.create({ userId: owner.id, productId: tv.id, targetPrice: "9000000", status: DealWatchlistStatus.WATCHING }),
     ]);
   }
+
+  // --- Local Onboarding + Family + Demo Data Phase: watchlist entries for
+  // the 3 new Deal Radar products, per-product find-or-create.
+  async function findOrCreateWatchlistItem(productId: string, targetPrice: string, status: DealWatchlistStatus): Promise<void> {
+    const existing = await watchlistItems.findOne({ where: { userId: owner.id, productId } });
+    if (!existing) await watchlistItems.save(watchlistItems.create({ userId: owner.id, productId, targetPrice, status }));
+  }
+  await findOrCreateWatchlistItem(airpods.id, "5000000", DealWatchlistStatus.TARGET_REACHED);
+  await findOrCreateWatchlistItem(robotVacuum.id, "5000000", DealWatchlistStatus.WATCHING);
+  await findOrCreateWatchlistItem(vacuum.id, "3000000", DealWatchlistStatus.WATCHING);
   if ((await priceAlerts.count({ where: { userId: owner.id } })) === 0) {
     await priceAlerts.save(
       priceAlerts.create({
@@ -264,6 +408,28 @@ async function seed() {
     ]);
   }
 
+  // --- Local Onboarding + Family + Demo Data Phase: a few more AI
+  // conversations (Part 5G's named examples) illustrating family context
+  // (tasks/calendar/shopping), per-title find-or-create.
+  async function findOrCreateConversation(title: string, messages: { role: "user" | "assistant"; content: string }[]): Promise<void> {
+    const existing = await aiConversations.findOne({ where: { userId: owner.id, title } });
+    if (existing) return;
+    const conversation = await aiConversations.save(aiConversations.create({ familyId: family!.id, userId: owner.id, title }));
+    await aiMessages.save(messages.map((m) => aiMessages.create({ conversationId: conversation.id, role: m.role, content: m.content })));
+  }
+  await findOrCreateConversation("Kế hoạch cuối tuần", [
+    { role: "user", content: "Giúp tôi lên kế hoạch cuối tuần cho cả nhà." },
+    { role: "assistant", content: "Gia đình mình có sự kiện 'Đi siêu thị cuối tuần' và task 'Đặt vé cuối tuần' đang chờ — mình có thể sắp xếp đi siêu thị buổi sáng, sau đó xử lý việc đặt vé nhé." },
+  ]);
+  await findOrCreateConversation("Danh sách mua sắm", [
+    { role: "user", content: "Danh sách mua sắm nhà mình còn thiếu gì không?" },
+    { role: "assistant", content: "Hiện còn 'Rau củ', 'Thịt heo', 'Nước rửa chén' và 'Bột giặt' đang ở trạng thái cần mua trong danh sách 'Danh sách mua sắm' của gia đình." },
+  ]);
+  await findOrCreateConversation("Chuẩn bị sinh nhật cho con", [
+    { role: "user", content: "Sinh nhật con còn thiếu chuẩn bị gì?" },
+    { role: "assistant", content: "Trong checklist 'Chuẩn bị sinh nhật con', bánh kem và quà tặng đã xong — còn bóng bay trang trí và thiệp mời chưa hoàn thành." },
+  ]);
+
   // --- AI Memory: one entry per category so all filter chips have content ---
   if ((await aiMemoryEntries.count({ where: { userId: owner.id } })) === 0) {
     await aiMemoryEntries.save([
@@ -271,6 +437,11 @@ async function seed() {
       aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.FAMILY, summary: "Có 2 con nhỏ, cần lên kế hoạch việc nhà cẩn thận", itemRef: null }),
       aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.PREFERENCES, summary: "Ưu tiên mua hàng online vào buổi tối", itemRef: null }),
     ]);
+  }
+  if ((await aiMemoryEntries.count({ where: { userId: owner.id, category: AiMemoryCategory.BUSINESS } })) === 0) {
+    await aiMemoryEntries.save(
+      aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.BUSINESS, summary: "Quan tâm phần mềm kế toán đơn giản cho hộ kinh doanh nhỏ", itemRef: null })
+    );
   }
 
   // --- Preferences: only the 3 Slice-08-exposed fields are set; the 4 reserved columns stay null ---
@@ -292,6 +463,18 @@ async function seed() {
       notifications.create({ userId: owner.id, familyId: null, type: NotificationType.PRICE_ALERT_TRIGGERED, title: "Giá đã giảm!", body: "Nồi chiên không dầu 5L đã đạt giá mục tiêu" }),
     ]);
   }
+
+  // --- Local Onboarding + Family + Demo Data Phase: extends notifications
+  // to 5-8 rows (Part 5I) — task reminder, deal alert, family activity,
+  // calendar reminder. Per-title find-or-create.
+  async function findOrCreateNotification(type: NotificationType, title: string, body: string, familyId: string | null): Promise<void> {
+    const existing = await notifications.findOne({ where: { userId: owner.id, title } });
+    if (!existing) await notifications.save(notifications.create({ userId: owner.id, familyId, type, title, body }));
+  }
+  await findOrCreateNotification(NotificationType.CALENDAR_REMINDER, "Sắp diễn ra: Họp phụ huynh", "Còn 2 ngày nữa", family.id);
+  await findOrCreateNotification(NotificationType.TASK_COMPLETED, "Đã hoàn thành: Mua đồ dùng học tập", "Bin đã hoàn thành việc này", family.id);
+  await findOrCreateNotification(NotificationType.FAMILY_INVITATION, "Hoạt động gia đình", "Linh đã thêm 1 checklist mới: Chuẩn bị sinh nhật con", family.id);
+  await findOrCreateNotification(NotificationType.PRICE_ALERT_TRIGGERED, "AirPods Pro 2 đã giảm giá", "Đã đạt giá mục tiêu 5.000.000đ", null);
 
   // --- Business: one demo lead (Owner Decision from business-lead.entity.ts's own requestCode format, CHN-YYMMDD-XXXXXX) ---
   if ((await businessLeads.count({ where: { userId: owner.id } })) === 0) {
@@ -317,7 +500,7 @@ async function seed() {
 
   // eslint-disable-next-line no-console
   console.log(
-    "Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06), business solutions catalog (Slice 07), watchlist+alerts+AI conversation+AI memory+preferences+notifications+business lead (Local Product Completion Phase)."
+    "Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06), business solutions catalog (Slice 07), watchlist+alerts+AI conversation+AI memory+preferences+notifications+business lead (Local Product Completion Phase), extended tasks/calendar/checklists/shopping/deal-radar-products/AI-conversations/notifications to demo-ready counts (Local Onboarding + Family + Demo Data Phase)."
   );
   await ds.destroy();
 }

@@ -2,10 +2,15 @@ import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { AuthService } from "./auth.service";
 import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
+import { User } from "../database/entities/user.entity";
+import { Family } from "../database/entities/family.entity";
+import { FamilyMember } from "../database/entities/family-member.entity";
 
 describe("AuthService", () => {
   let service: AuthService;
   let usersRepo: any;
+  let dataSource: any;
+  let txManager: any;
   let redis: any;
   let otp: any;
   let jwt: any;
@@ -30,21 +35,44 @@ describe("AuthService", () => {
       create: jest.fn((x) => x),
       save: jest.fn(async (x) => ({ id: "user-1", ...x })),
     };
+    // Mirrors what AuthService.createUserWithDefaultFamily actually does:
+    // manager.save(Entity, data) for User/Family/FamilyMember inside one
+    // transaction — real entity classes as keys so identity checks work.
+    txManager = {
+      create: jest.fn((_entity: unknown, data: unknown) => data),
+      save: jest.fn(async (entity: unknown, data: any) => {
+        if (entity === User) return { id: "user-1", ...data };
+        if (entity === Family) return { id: "family-1", ...data };
+        if (entity === FamilyMember) return { id: "member-1", ...data };
+        throw new Error("txManager.save called with unexpected entity");
+      }),
+    };
+    dataSource = { transaction: jest.fn((cb: (manager: unknown) => unknown) => cb(txManager)) };
     redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
     otp = { generateAndStore: jest.fn(async () => "123456"), verify: jest.fn() };
     jwt = { sign: jest.fn(() => "signed.jwt.token") };
     config = { get: jest.fn((key: string) => configValues[key]) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 2, retryAfterSeconds: 0 })) };
-    service = new AuthService(usersRepo, redis, otp, jwt, config, rateLimit);
+    service = new AuthService(usersRepo, dataSource, redis, otp, jwt, config, rateLimit);
   });
 
-  it("verifyOtp creates a new user on first login by phone", async () => {
+  it("verifyOtp creates a new user with a default Family (OWNER) on first login by phone", async () => {
     otp.verify.mockResolvedValue(true);
     usersRepo.findOne.mockResolvedValue(null);
     const result = await service.verifyOtp("+84900000000", "123456");
-    expect(usersRepo.save).toHaveBeenCalled();
+    expect(dataSource.transaction).toHaveBeenCalled();
+    expect(txManager.save).toHaveBeenCalledWith(User, expect.objectContaining({ phone: "+84900000000" }));
+    expect(txManager.save).toHaveBeenCalledWith(Family, expect.objectContaining({ name: "Gia đình của tôi", ownerId: "user-1" }));
+    expect(txManager.save).toHaveBeenCalledWith(FamilyMember, expect.objectContaining({ familyId: "family-1", userId: "user-1", role: "OWNER" }));
     expect(result.accessToken).toBe("signed.jwt.token");
     expect(result.refreshToken).toBeDefined();
+  });
+
+  it("verifyOtp does NOT create a new Family when the phone already has a user", async () => {
+    otp.verify.mockResolvedValue(true);
+    usersRepo.findOne.mockResolvedValue({ id: "existing-user", phone: "+84900000000" });
+    await service.verifyOtp("+84900000000", "123456");
+    expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
   it("verifyOtp reuses an existing user for the same phone", async () => {
@@ -99,22 +127,24 @@ describe("AuthService", () => {
   });
 
   describe("AUTH V1 — email + password (Owner decision, 2026-08-23)", () => {
-    it("register creates a user with a bcrypt hash (never the plaintext password) and returns tokens", async () => {
+    it("register creates a user with a bcrypt hash (never the plaintext password), a default Family (OWNER), and returns tokens", async () => {
       usersRepo.findOne.mockResolvedValue(null);
       const result = await service.register("New@Example.com", "correct-horse-battery");
       expect(usersRepo.findOne).toHaveBeenCalledWith({ where: { email: "New@Example.com" } });
-      const created = usersRepo.create.mock.calls[0][0];
+      const created = txManager.save.mock.calls.find((c: unknown[]) => c[0] === User)[1];
       expect(created.email).toBe("New@Example.com");
       expect(created.passwordHash).not.toBe("correct-horse-battery");
       expect(await bcrypt.compare("correct-horse-battery", created.passwordHash)).toBe(true);
+      expect(txManager.save).toHaveBeenCalledWith(Family, expect.objectContaining({ name: "Gia đình của tôi", ownerId: "user-1" }));
+      expect(txManager.save).toHaveBeenCalledWith(FamilyMember, expect.objectContaining({ familyId: "family-1", userId: "user-1", role: "OWNER" }));
       expect(result.accessToken).toBe("signed.jwt.token");
       expect(result.userId).toBe("user-1");
     });
 
-    it("register rejects a duplicate email", async () => {
+    it("register rejects a duplicate email and never touches the transaction (no orphan User/Family)", async () => {
       usersRepo.findOne.mockResolvedValue({ id: "existing", email: "dup@example.com" });
       await expect(service.register("dup@example.com", "correct-horse-battery")).rejects.toBeInstanceOf(ConflictException);
-      expect(usersRepo.save).not.toHaveBeenCalled();
+      expect(dataSource.transaction).not.toHaveBeenCalled();
     });
 
     it("login succeeds with the correct password and returns tokens, never the hash", async () => {

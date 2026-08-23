@@ -32,6 +32,28 @@ export default function FamilyPage() {
 
   const myRole = members?.find((m) => m.userId === userId)?.role;
   const canInvite = myRole === "OWNER" || myRole === "ADMIN";
+  const canManageMembers = myRole === "OWNER" || myRole === "ADMIN";
+
+  async function onChangeRole(member: MemberRowData, role: "ADMIN" | "MEMBER") {
+    if (!family) return;
+    try {
+      await apiFetch(`/families/${family.id}/members/${member.id}`, { method: "PATCH", body: JSON.stringify({ role }) });
+      load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+    }
+  }
+
+  async function onRemoveMember(member: MemberRowData) {
+    if (!family) return;
+    if (!confirm(`Xóa ${member.displayName ?? member.phone} khỏi gia đình?`)) return;
+    try {
+      await apiFetch(`/families/${family.id}/members/${member.id}`, { method: "DELETE" });
+      load();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+    }
+  }
 
   async function onInvite(e: React.FormEvent) {
     e.preventDefault();
@@ -57,7 +79,10 @@ export default function FamilyPage() {
       </div>
       {!members && !error && <Skeleton />}
       {error && <ErrorState message={error} onRetry={load} />}
-      {members && members.map((m) => <MemberRow key={m.id} member={m} />)}
+      {members &&
+        members.map((m) => (
+          <MemberRow key={m.id} member={m} canManage={canManageMembers} onChangeRole={onChangeRole} onRemove={onRemoveMember} />
+        ))}
 
       {canInvite && (
         <form onSubmit={onInvite} style={{ padding: "var(--spacing-16)", display: "flex", gap: "var(--spacing-12)" }}>
