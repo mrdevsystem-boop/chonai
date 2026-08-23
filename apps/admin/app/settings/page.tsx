@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearAdminToken, getCurrentAdminRole } from "../../lib/api";
 import { NavShell } from "../../components/NavShell";
@@ -12,7 +13,15 @@ import { NavShell } from "../../components/NavShell";
  */
 export default function AdminSettingsPage() {
   const router = useRouter();
-  const role = getCurrentAdminRole();
+  // role starts null on both server and first client render (localStorage
+  // isn't available server-side) and is filled in after mount, so the
+  // hydration pass always matches — see ADMIN_TASKS_NOTIFICATIONS
+  // hydration-mismatch fix.
+  const [role, setRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRole(getCurrentAdminRole());
+  }, []);
 
   function logout() {
     clearAdminToken();
