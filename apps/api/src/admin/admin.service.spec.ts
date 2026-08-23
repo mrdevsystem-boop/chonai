@@ -34,6 +34,7 @@ describe("AdminService — audit logs (C17)", () => {
       {} as any,
       auditLogsRepo,
       {} as any,
+      {} as any,
       audit
     );
   });
@@ -68,5 +69,91 @@ describe("AdminService — audit logs (C17)", () => {
   it("getAuditLog throws NotFoundException for a missing id", async () => {
     auditLogsRepo.findOne.mockResolvedValue(null);
     await expect(service.getAuditLog(ctx, "missing")).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+/** Admin Tasks + Notifications completion — Admin Web.dc.html `tasks`/`taskDetail`/`notifications`/`notificationDetail`. */
+describe("AdminService — tasks + notifications", () => {
+  let service: AdminService;
+  let tasksRepo: any;
+  let notificationsRepo: any;
+  let audit: any;
+  const ctx: AdminRequestContext = { adminUserId: "admin-1", requestId: "req-1", ipAddress: "127.0.0.1", userAgent: "jest" };
+
+  beforeEach(() => {
+    const taskQb = {
+      orderBy: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getMany: jest.fn(async () => [{ id: "task-1", familyId: "fam-1", status: "TODO" }]),
+    };
+    tasksRepo = { createQueryBuilder: jest.fn(() => taskQb), findOne: jest.fn() };
+    notificationsRepo = { find: jest.fn(async () => [{ id: "notif-1", familyId: "fam-1" }]), findOne: jest.fn() };
+    audit = { record: jest.fn() };
+    service = new AdminService(
+      {} as any,
+      {} as any,
+      {} as any,
+      tasksRepo,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      notificationsRepo,
+      audit
+    );
+  });
+
+  it("listTasks returns rows and writes an ADMIN_TASKS_LIST_VIEW audit entry", async () => {
+    const result = await service.listTasks(ctx, {});
+    expect(result).toEqual([{ id: "task-1", familyId: "fam-1", status: "TODO" }]);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_TASKS_LIST_VIEW", actorType: "ADMIN" }));
+  });
+
+  it("listTasks applies status/familyId filters when provided", async () => {
+    const qb = tasksRepo.createQueryBuilder();
+    await service.listTasks(ctx, { status: "TODO" as any, familyId: "fam-1" });
+    expect(qb.andWhere).toHaveBeenCalledWith("task.status = :status", { status: "TODO" });
+    expect(qb.andWhere).toHaveBeenCalledWith("task.familyId = :familyId", { familyId: "fam-1" });
+  });
+
+  it("listTasks does not filter when status/familyId are omitted", async () => {
+    const qb = tasksRepo.createQueryBuilder();
+    await service.listTasks(ctx, {});
+    expect(qb.andWhere).not.toHaveBeenCalled();
+  });
+
+  it("getTask returns the row and writes an ADMIN_TASK_VIEW audit entry with familyId", async () => {
+    tasksRepo.findOne.mockResolvedValue({ id: "task-1", familyId: "fam-1" });
+    const result = await service.getTask(ctx, "task-1");
+    expect(result).toEqual({ id: "task-1", familyId: "fam-1" });
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_TASK_VIEW", resourceId: "task-1", familyId: "fam-1" }));
+  });
+
+  it("getTask throws NotFoundException for a missing id", async () => {
+    tasksRepo.findOne.mockResolvedValue(null);
+    await expect(service.getTask(ctx, "missing")).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("listNotifications returns rows and writes an ADMIN_NOTIFICATIONS_LIST_VIEW audit entry", async () => {
+    const result = await service.listNotifications(ctx);
+    expect(result).toEqual([{ id: "notif-1", familyId: "fam-1" }]);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_NOTIFICATIONS_LIST_VIEW", actorType: "ADMIN" }));
+    expect(notificationsRepo.find).toHaveBeenCalledWith(expect.objectContaining({ take: 200 }));
+  });
+
+  it("getNotification returns the row and writes an ADMIN_NOTIFICATION_VIEW audit entry", async () => {
+    notificationsRepo.findOne.mockResolvedValue({ id: "notif-1", familyId: "fam-1" });
+    const result = await service.getNotification(ctx, "notif-1");
+    expect(result).toEqual({ id: "notif-1", familyId: "fam-1" });
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_NOTIFICATION_VIEW", resourceId: "notif-1", familyId: "fam-1" }));
+  });
+
+  it("getNotification throws NotFoundException for a missing id", async () => {
+    notificationsRepo.findOne.mockResolvedValue(null);
+    await expect(service.getNotification(ctx, "missing")).rejects.toBeInstanceOf(NotFoundException);
   });
 });

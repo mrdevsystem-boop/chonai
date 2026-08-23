@@ -11,6 +11,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { DealRadarController } from "./deal-radar.controller";
 import { DealRadarService } from "./deal-radar.service";
 import { PriceCheckProcessor } from "./queue/price-check.processor";
+import { PriceCheckScheduler } from "./queue/price-check.scheduler";
 import { PRICE_CHECK_QUEUE } from "./queue/price-check.constants";
 
 @Module({
@@ -21,7 +22,7 @@ import { PRICE_CHECK_QUEUE } from "./queue/price-check.constants";
     NotificationsModule,
   ],
   controllers: [DealRadarController],
-  providers: [DealRadarService, PriceCheckProcessor],
+  providers: [DealRadarService, PriceCheckProcessor, PriceCheckScheduler],
   exports: [DealRadarService],
 })
 export class DealRadarModule {}

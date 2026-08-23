@@ -66,7 +66,12 @@ export async function adminApiFetch<T>(path: string, options: RequestInit = {}):
   const body = (await res.json()) as ApiSuccess<T> | ApiError;
   if (!res.ok || "error" in body) {
     const err = body as ApiError;
-    throw new ApiClientError(err.error?.code ?? "UNKNOWN", err.error?.message ?? "Request failed");
+    const code = err.error?.code ?? "UNKNOWN";
+    if (code === "UNAUTHORIZED" && typeof window !== "undefined") {
+      clearAdminToken();
+      window.location.href = "/login";
+    }
+    throw new ApiClientError(code, err.error?.message ?? "Request failed");
   }
   return (body as ApiSuccess<T>).data;
 }

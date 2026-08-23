@@ -318,6 +318,96 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
     });
   });
 
+  describe("Admin Tasks + Notifications completion (Admin Web.dc.html `tasks`/`taskDetail`/`notifications`/`notificationDetail`)", () => {
+    let ownerToken: string;
+    let familyId: string;
+    let taskId: string;
+    let adminToken: string;
+
+    beforeAll(async () => {
+      await request(app.getHttpServer()).post("/api/v1/auth/request-otp").send({ phone: "+84955500060" }).expect(201);
+      const code = await readOtpFromRedis("+84955500060");
+      const loginRes = await request(app.getHttpServer()).post("/api/v1/auth/verify-otp").send({ phone: "+84955500060", code }).expect(201);
+      ownerToken = loginRes.body.data.accessToken;
+
+      const familyRes = await request(app.getHttpServer())
+        .post("/api/v1/families")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ name: "Admin Tasks E2E Family" })
+        .expect(201);
+      familyId = familyRes.body.data.id;
+
+      const taskRes = await request(app.getHttpServer())
+        .post("/api/v1/tasks")
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({ familyId, title: "Admin tasks E2E task", status: "TODO" })
+        .expect(201);
+      taskId = taskRes.body.data.id;
+
+      const adminLoginRes = await request(app.getHttpServer())
+        .post("/api/v1/admin/auth/login")
+        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .expect(201);
+      adminToken = adminLoginRes.body.data.accessToken;
+    });
+
+    it("GET /admin/tasks lists the real task, and status/familyId filters narrow it correctly", async () => {
+      const listRes = await request(app.getHttpServer())
+        .get("/api/v1/admin/tasks")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      expect(listRes.body.data.some((t: { id: string }) => t.id === taskId)).toBe(true);
+
+      const filteredRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/tasks?status=TODO&familyId=${familyId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      expect(filteredRes.body.data.map((t: { id: string }) => t.id)).toContain(taskId);
+      expect(filteredRes.body.data.every((t: { familyId: string; status: string }) => t.familyId === familyId && t.status === "TODO")).toBe(true);
+
+      const wrongStatusRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/tasks?status=COMPLETED&familyId=${familyId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      expect(wrongStatusRes.body.data.map((t: { id: string }) => t.id)).not.toContain(taskId);
+    });
+
+    it("GET /admin/tasks/:id returns the real task; a missing id 404s", async () => {
+      const detailRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/tasks/${taskId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200);
+      expect(detailRes.body.data).toMatchObject({ id: taskId, familyId, title: "Admin tasks E2E task", status: "TODO" });
+
+      await request(app.getHttpServer())
+        .get("/api/v1/admin/tasks/00000000-0000-0000-0000-000000000000")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(404);
+    });
+
+    it("GET /admin/notifications and /admin/notifications/:id are real, read-only endpoints; a missing id 404s", async () => {
+      await request(app.getHttpServer()).get("/api/v1/admin/notifications").set("Authorization", `Bearer ${adminToken}`).expect(200);
+      await request(app.getHttpServer())
+        .get("/api/v1/admin/notifications/00000000-0000-0000-0000-000000000000")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(404);
+    });
+
+    it("no mutation route exists for Admin tasks/notifications (GET-only, per IMPLEMENTATION_PLAN.md §16)", async () => {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/admin/tasks/${taskId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ status: "COMPLETED" })
+        .expect(404);
+      await request(app.getHttpServer()).patch("/api/v1/admin/notifications/read-all").set("Authorization", `Bearer ${adminToken}`).expect(404);
+    });
+
+    it("RBAC: a non-admin (consumer) token is rejected from both new endpoints", async () => {
+      await request(app.getHttpServer()).get("/api/v1/admin/tasks").set("Authorization", `Bearer ${ownerToken}`).expect(401);
+      await request(app.getHttpServer()).get("/api/v1/admin/notifications").set("Authorization", `Bearer ${ownerToken}`).expect(401);
+    });
+  });
+
   describe("Slice 03 — Audit Logging + Redis/Queue Hardening (critical flows, IMPLEMENTATION_PLAN.md Slice 03)", () => {
     let ownerToken: string;
     let familyId: string;

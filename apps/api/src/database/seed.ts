@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { randomBytes } from "crypto";
 import * as bcrypt from "bcrypt";
 import { AppDataSource } from "./data-source";
 import { User } from "./entities/user.entity";
@@ -17,6 +18,14 @@ import { Merchant } from "./entities/merchant.entity";
 import { ProductMerchantPrice } from "./entities/product-merchant-price.entity";
 import { PriceHistoryPoint } from "./entities/price-history-point.entity";
 import { BusinessSolution, BusinessSolutionCategory } from "./entities/business-solution.entity";
+import { DealWatchlistItem, DealWatchlistStatus } from "./entities/deal-watchlist-item.entity";
+import { PriceAlert, PriceAlertType, PriceAlertChannel, PriceAlertStatus } from "./entities/price-alert.entity";
+import { AiConversation } from "./entities/ai-conversation.entity";
+import { AiMessage } from "./entities/ai-message.entity";
+import { AiMemoryEntry, AiMemoryCategory } from "./entities/ai-memory-entry.entity";
+import { UserPreference } from "./entities/user-preference.entity";
+import { Notification, NotificationType } from "./entities/notification.entity";
+import { BusinessLead, BusinessLeadStatus } from "./entities/business-lead.entity";
 
 /**
  * Dev/staging seed data (IMPLEMENTATION_PLAN.md §35 Slice 01/02
@@ -46,6 +55,14 @@ async function seed() {
   const productMerchantPrices = ds.getRepository(ProductMerchantPrice);
   const priceHistoryPoints = ds.getRepository(PriceHistoryPoint);
   const businessSolutions = ds.getRepository(BusinessSolution);
+  const watchlistItems = ds.getRepository(DealWatchlistItem);
+  const priceAlerts = ds.getRepository(PriceAlert);
+  const aiConversations = ds.getRepository(AiConversation);
+  const aiMessages = ds.getRepository(AiMessage);
+  const aiMemoryEntries = ds.getRepository(AiMemoryEntry);
+  const userPreferences = ds.getRepository(UserPreference);
+  const notifications = ds.getRepository(Notification);
+  const businessLeads = ds.getRepository(BusinessLead);
 
   async function findOrCreateUser(phone: string, displayName: string): Promise<User> {
     return (await users.findOne({ where: { phone } })) ?? (await users.save(users.create({ phone, displayName })));
@@ -203,8 +220,105 @@ async function seed() {
     }
   }
 
+  // --- Local Product Completion Phase (2026-08-22): demo data across the
+  // remaining pillars, so the Owner's first local run already has content
+  // to click through instead of empty states everywhere
+  // (LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md Phase 3). All idempotent
+  // via count guards on the owner's rows, matching this file's existing
+  // convention. Deliberately does NOT seed `audit_logs` — an audit trail's
+  // whole purpose is to record genuinely real actions, so a synthetic
+  // seed-time entry would misrepresent the log; the audit trail instead
+  // fills in naturally the moment the Owner performs real actions locally.
+
+  // Deal Radar: one item already past its target (fryer, target above
+  // current price) so PriceCheckScheduler flips it to TARGET_REACHED and
+  // fires a real notification on the very first tick after boot — and one
+  // item still genuinely watching (TV, target below current price, won't
+  // trigger) so both list states are visible immediately.
+  if ((await watchlistItems.count({ where: { userId: owner.id } })) === 0) {
+    await watchlistItems.save([
+      watchlistItems.create({ userId: owner.id, productId: fryer.id, targetPrice: "2000000", status: DealWatchlistStatus.WATCHING }),
+      watchlistItems.create({ userId: owner.id, productId: tv.id, targetPrice: "9000000", status: DealWatchlistStatus.WATCHING }),
+    ]);
+  }
+  if ((await priceAlerts.count({ where: { userId: owner.id } })) === 0) {
+    await priceAlerts.save(
+      priceAlerts.create({
+        userId: owner.id,
+        productId: phone.id,
+        alertType: PriceAlertType.PRICE_DROP_AMOUNT,
+        targetPrice: "1000000",
+        channels: [PriceAlertChannel.APP],
+        status: PriceAlertStatus.ACTIVE,
+      })
+    );
+  }
+
+  // --- AI: one demo conversation so the AI screen isn't empty on first load ---
+  if ((await aiConversations.count({ where: { userId: owner.id } })) === 0) {
+    const conversation = await aiConversations.save(aiConversations.create({ familyId: family.id, userId: owner.id, title: "Tư vấn mua TV" }));
+    await aiMessages.save([
+      aiMessages.create({ conversationId: conversation.id, role: "user", content: "Tôi nên mua TV nào cho phòng khách?" }),
+      aiMessages.create({ conversationId: conversation.id, role: "assistant", content: "Với ngân sách dưới 15 triệu, Tivi Samsung 55 inch 4K đang có giá tốt trên Deal Radar." }),
+      aiMessages.create({ conversationId: conversation.id, role: "user", content: "Giá này có giảm thêm không?" }),
+    ]);
+  }
+
+  // --- AI Memory: one entry per category so all filter chips have content ---
+  if ((await aiMemoryEntries.count({ where: { userId: owner.id } })) === 0) {
+    await aiMemoryEntries.save([
+      aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.SHOPPING, summary: "Thích TV Samsung, ngân sách dưới 15 triệu", itemRef: { productId: tv.id } }),
+      aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.FAMILY, summary: "Có 2 con nhỏ, cần lên kế hoạch việc nhà cẩn thận", itemRef: null }),
+      aiMemoryEntries.create({ userId: owner.id, category: AiMemoryCategory.PREFERENCES, summary: "Ưu tiên mua hàng online vào buổi tối", itemRef: null }),
+    ]);
+  }
+
+  // --- Preferences: only the 3 Slice-08-exposed fields are set; the 4 reserved columns stay null ---
+  if ((await userPreferences.count({ where: { userId: owner.id } })) === 0) {
+    await userPreferences.save(
+      userPreferences.create({
+        userId: owner.id,
+        interests: ["Điện tử", "Du lịch"],
+        budgetRange: "5-20 triệu",
+        preferredChannels: ["Shopee", "Tiki"],
+      })
+    );
+  }
+
+  // --- Notifications: 2 unread rows so Home's unreadCount > 0 on first load ---
+  if ((await notifications.count({ where: { userId: owner.id } })) === 0) {
+    await notifications.save([
+      notifications.create({ userId: owner.id, familyId: family.id, type: NotificationType.TASK_ASSIGNED, title: "Bạn được giao việc mới", body: "Dọn nhà" }),
+      notifications.create({ userId: owner.id, familyId: null, type: NotificationType.PRICE_ALERT_TRIGGERED, title: "Giá đã giảm!", body: "Nồi chiên không dầu 5L đã đạt giá mục tiêu" }),
+    ]);
+  }
+
+  // --- Business: one demo lead (Owner Decision from business-lead.entity.ts's own requestCode format, CHN-YYMMDD-XXXXXX) ---
+  if ((await businessLeads.count({ where: { userId: owner.id } })) === 0) {
+    const now = new Date();
+    const stamp = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const requestCode = `CHN-${stamp}-${randomBytes(3).toString("hex").toUpperCase()}`;
+    await businessLeads.save(
+      businessLeads.create({
+        userId: owner.id,
+        fullName: owner.displayName ?? "Minh (Owner)",
+        phone: owner.phone,
+        email: "minh@example.com",
+        companyName: "Gia đình Minh Co.",
+        companySizeRange: "1-10",
+        budgetRange: "5-20 triệu/tháng",
+        needs: "Cần phần mềm kế toán đơn giản cho hộ kinh doanh nhỏ",
+        consentAt: now,
+        requestCode,
+        status: BusinessLeadStatus.NEW,
+      })
+    );
+  }
+
   // eslint-disable-next-line no-console
-  console.log("Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06), business solutions catalog (Slice 07).");
+  console.log(
+    "Seed complete: family+members+tasks+admins (Slice 01), calendar event+checklist+shopping list (Slice 02), shopping catalog+deal radar (Slice 06), business solutions catalog (Slice 07), watchlist+alerts+AI conversation+AI memory+preferences+notifications+business lead (Local Product Completion Phase)."
+  );
   await ds.destroy();
 }
 

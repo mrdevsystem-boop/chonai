@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../api_client.dart';
 import '../tokens.dart';
 import 'login_screen.dart';
-import 'coming_soon_screen.dart';
+import 'ai_memory_screen.dart';
 import 'profile_screen.dart';
 
 /// Screen: settings (Mobile.dc.html `is.settings` block) — GET /auth/me
@@ -11,6 +11,13 @@ import 'profile_screen.dart';
 /// project, so it is shown per the approved layout but never wired to fake
 /// behavior (documented Slice 05 deviation). Ngôn ngữ/Giao diện are static
 /// info rows (no settings-change flow is in scope).
+///
+/// Local Product Completion Phase (2026-08-22): "AI & Quyền riêng tư" used
+/// to push an honest ComingSoonScreen, but AI Memory (with its own privacy/
+/// data-rights section) shipped as a real screen in Slice 08 — this entry
+/// point had simply gone stale (LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md
+/// §4) and now correctly repoints there instead of duplicating a second,
+/// separately-reachable "AI Memory" link under Tôi with a fake placeholder.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -58,8 +65,7 @@ class SettingsScreen extends StatelessWidget {
             child: ListTile(
               title: const Text('AI & Quyền riêng tư'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const ComingSoonScreen(title: 'AI & Quyền riêng tư'))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiMemoryScreen())),
             ),
           ),
           const SizedBox(height: ChonaiSpacing.s24),

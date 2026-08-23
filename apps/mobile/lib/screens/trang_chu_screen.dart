@@ -4,15 +4,21 @@ import '../current_family.dart';
 import '../models.dart';
 import '../tokens.dart';
 import 'family_hub_screen.dart';
-import 'coming_soon_screen.dart';
+import 'deal_radar_screen.dart';
+import 'business_screen.dart';
 
 /// Screen: trangChu (Mobile.dc.html purpose_vi: "Trang chủ tổng hợp CHỌNAI —
 /// điểm vào AI, Deal, Gia đình, Doanh nghiệp và gợi ý cá nhân hoá"). This is
 /// a SEPARATE screen from `home` (Slice 05 Decision A, Option 2 — literal
 /// canonical IA, do not merge). Approved reads only: GET /ai/suggestions,
-/// GET /tasks?due=today, GET /calendar/events?range=today. Deal/Doanh
-/// nghiệp sections are honest coming-soon placeholders — those pillars
-/// remain PARTIALLY READY, never fabricated (Slice 05 cross-pillar rule).
+/// GET /tasks?due=today, GET /calendar/events?range=today.
+///
+/// Local Product Completion Phase (2026-08-22): the Deal/Doanh nghiệp
+/// sections used to be honest coming-soon placeholders here, but both
+/// pillars gained real, functional screens in Slice 06/07 — this file's
+/// own placeholders had simply gone stale and were never repointed
+/// (LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md §4). Both now navigate to
+/// their real screens.
 ///
 /// Deviation note: the raw Mobile.dc.html mockup references a
 /// `GET /home/summary` aggregate endpoint that does not exist in
@@ -78,6 +84,8 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const _FamilyHubPushScreen()));
   }
 
+  void _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -120,7 +128,16 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
           ],
           const Text('DEAL DÀNH CHO BẠN', style: TextStyle(fontWeight: FontWeight.bold, color: ChonaiColors.textTertiary, fontSize: 12)),
           const SizedBox(height: ChonaiSpacing.s8),
-          const ComingSoonCard(icon: Icons.local_offer_outlined, title: 'Deal Radar'),
+          Card(
+            margin: const EdgeInsets.only(bottom: ChonaiSpacing.s12),
+            child: ListTile(
+              leading: const Icon(Icons.local_offer_outlined, color: ChonaiColors.actionPrimary),
+              title: const Text('Deal Radar'),
+              subtitle: const Text('Theo dõi giá, cảnh báo khi có deal tốt'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(const DealRadarScreen()),
+            ),
+          ),
           const SizedBox(height: ChonaiSpacing.s16),
           const Text('GIA ĐÌNH', style: TextStyle(fontWeight: FontWeight.bold, color: ChonaiColors.textTertiary, fontSize: 12)),
           const SizedBox(height: ChonaiSpacing.s8),
@@ -139,7 +156,15 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
           const SizedBox(height: ChonaiSpacing.s16),
           const Text('DOANH NGHIỆP', style: TextStyle(fontWeight: FontWeight.bold, color: ChonaiColors.textTertiary, fontSize: 12)),
           const SizedBox(height: ChonaiSpacing.s8),
-          const ComingSoonCard(icon: Icons.storefront_outlined, title: 'Doanh nghiệp'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.storefront_outlined, color: ChonaiColors.actionPrimary),
+              title: const Text('Doanh nghiệp'),
+              subtitle: const Text('Giải pháp phần mềm cho doanh nghiệp của bạn'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(const BusinessScreen()),
+            ),
+          ),
         ],
       ),
     );

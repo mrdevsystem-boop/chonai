@@ -16,9 +16,13 @@ import { NavShell } from "../../components/NavShell";
  * approved cross-pillar teaser content (GET /ai/suggestions,
  * GET /calendar/events?range=today). Web's `home` was always meant to
  * serve both roles (no trangChu/home split here — that split is Mobile-only,
- * per Slice 05 Decision A). Deal/Doanh nghiệp remain honest coming-soon
- * placeholders — those pillars are PARTIALLY READY and must never show
- * fabricated data (Slice 05 cross-pillar rule).
+ * per Slice 05 Decision A).
+ *
+ * Local Product Completion Phase (2026-08-22): the Deal/Doanh nghiệp
+ * teaser cards below used to say "Sắp ra mắt" — stale since Slice 06/07
+ * shipped both pillars as real, functional pages (`/deal`,
+ * `/settings/business`) elsewhere in this same app
+ * (LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md §3). Both now link there.
  */
 export default function HomePage() {
   const router = useRouter();
@@ -81,18 +85,32 @@ export default function HomePage() {
       {family && (
         <div style={{ padding: "var(--spacing-16)", display: "flex", flexDirection: "column", gap: "var(--spacing-12)" }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DEAL DÀNH CHO BẠN</div>
-          <Card>
-            <div style={{ fontWeight: 600 }}>Deal Radar</div>
-            <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Sắp ra mắt</div>
-          </Card>
+          <Link href="/deal" style={{ textDecoration: "none", color: "inherit" }}>
+            <Card>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>Deal Radar</div>
+                  <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Theo dõi giá, cảnh báo khi có deal tốt</div>
+                </div>
+                <span>→</span>
+              </div>
+            </Card>
+          </Link>
 
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)", marginTop: "var(--spacing-12)" }}>
             DOANH NGHIỆP
           </div>
-          <Card>
-            <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
-            <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Sắp ra mắt</div>
-          </Card>
+          <Link href="/settings/business" style={{ textDecoration: "none", color: "inherit" }}>
+            <Card>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
+                  <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Giải pháp phần mềm cho doanh nghiệp của bạn</div>
+                </div>
+                <span>→</span>
+              </div>
+            </Card>
+          </Link>
         </div>
       )}
     </NavShell>

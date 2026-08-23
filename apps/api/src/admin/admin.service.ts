@@ -4,7 +4,7 @@ import { Repository } from "typeorm";
 import { User } from "../database/entities/user.entity";
 import { Family } from "../database/entities/family.entity";
 import { FamilyMember } from "../database/entities/family-member.entity";
-import { Task } from "../database/entities/task.entity";
+import { Task, TaskStatus } from "../database/entities/task.entity";
 import { CalendarEvent } from "../database/entities/calendar-event.entity";
 import { EventMember } from "../database/entities/event-member.entity";
 import { Checklist } from "../database/entities/checklist.entity";
@@ -13,6 +13,7 @@ import { ShoppingList } from "../database/entities/shopping-list.entity";
 import { ShoppingItem } from "../database/entities/shopping-item.entity";
 import { AuditLog } from "../database/entities/audit-log.entity";
 import { AiAction } from "../database/entities/ai-action.entity";
+import { Notification } from "../database/entities/notification.entity";
 import { AuditService } from "../audit/audit.service";
 
 export interface AuditLogListQuery {
@@ -20,6 +21,12 @@ export interface AuditLogListQuery {
   resourceType?: string;
   familyId?: string;
   limit?: number;
+}
+
+/** Admin Web.dc.html `tasks` screen: `GET /admin/tasks?status=&familyId=`. */
+export interface TaskListQuery {
+  status?: TaskStatus;
+  familyId?: string;
 }
 
 export interface AdminRequestContext {
@@ -50,6 +57,7 @@ export class AdminService {
     @InjectRepository(ShoppingItem) private readonly shoppingItems: Repository<ShoppingItem>,
     @InjectRepository(AuditLog) private readonly auditLogs: Repository<AuditLog>,
     @InjectRepository(AiAction) private readonly aiActions: Repository<AiAction>,
+    @InjectRepository(Notification) private readonly notifications: Repository<Notification>,
     private readonly audit: AuditService
   ) {}
 
@@ -163,6 +171,46 @@ export class AdminService {
       userAgent: ctx.userAgent,
     });
     return { ...event, attendeeIds: attendees.map((a) => a.userId) };
+  }
+
+  /**
+   * Admin Web.dc.html `tasks` screen (nav.tasks). `status`/`familyId` are the
+   * two filters the mockup's own `actions_vi`/`api` fields name ("Lọc theo
+   * trạng thái/gia đình" / `GET /admin/tasks?status=&familyId=`) — same
+   * optional-query-param shape as `listAuditLogs` above.
+   */
+  async listTasks(ctx: AdminRequestContext, query: TaskListQuery): Promise<Task[]> {
+    const qb = this.tasks.createQueryBuilder("task").orderBy("task.createdAt", "DESC");
+    if (query.status) qb.andWhere("task.status = :status", { status: query.status });
+    if (query.familyId) qb.andWhere("task.familyId = :familyId", { familyId: query.familyId });
+    const tasks = await qb.getMany();
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_TASKS_LIST_VIEW",
+      resourceType: "task",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return tasks;
+  }
+
+  async getTask(ctx: AdminRequestContext, id: string): Promise<Task> {
+    const task = await this.tasks.findOne({ where: { id } });
+    if (!task) throw new NotFoundException("Task not found");
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_TASK_VIEW",
+      resourceType: "task",
+      resourceId: id,
+      familyId: task.familyId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return task;
   }
 
   async listChecklists(ctx: AdminRequestContext): Promise<Checklist[]> {
@@ -310,5 +358,52 @@ export class AdminService {
       userAgent: ctx.userAgent,
     });
     return action;
+  }
+
+  /**
+   * Admin Web.dc.html `notifications` screen — `GET /admin/notifications`,
+   * platform-wide, read-only. The mockup's own action list also names
+   * "Đánh dấu đã đọc tất cả" bound to `PATCH /notifications/read-all", but
+   * that literal endpoint is the *consumer* notifications route
+   * (`NotificationsController.markAllRead`, scoped to the calling user's own
+   * `userId` under `JwtAuthGuard`) — not an admin-authenticated, namespace
+   * `/admin/*` mutation, and IMPLEMENTATION_PLAN.md §16 states the entire
+   * `/api/v1/admin/*` surface is GET-only (C15/C16). Wiring an Admin button
+   * to a consumer-JWT-guarded route would not work from an admin session,
+   * and no `PATCH /admin/notifications/read-all` exists in any canonical
+   * source. Flagged as a source conflict (ADMIN_TASKS_NOTIFICATIONS_
+   * IMPLEMENTATION_REPORT.md §9) rather than silently building a new
+   * admin-mutation endpoint or misrouting to the consumer one — list/detail
+   * only, same GET-only pattern as every other Admin screen.
+   */
+  async listNotifications(ctx: AdminRequestContext): Promise<Notification[]> {
+    const notifications = await this.notifications.find({ order: { createdAt: "DESC" }, take: 200 });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_NOTIFICATIONS_LIST_VIEW",
+      resourceType: "notification",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return notifications;
+  }
+
+  async getNotification(ctx: AdminRequestContext, id: string): Promise<Notification> {
+    const notification = await this.notifications.findOne({ where: { id } });
+    if (!notification) throw new NotFoundException("Notification not found");
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_NOTIFICATION_VIEW",
+      resourceType: "notification",
+      resourceId: id,
+      familyId: notification.familyId ?? undefined,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return notification;
   }
 }

@@ -2,11 +2,26 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Same base URL convention as the Web/Admin apps' lib/api.ts. For a real
-/// Android device/emulator this must point at the host machine's LAN IP,
-/// not localhost — not resolved here since no device/emulator was available
-/// to test against on this machine (Android SDK was not installed, see the
-/// Slice 01 report's disk-space note).
+/// Same base URL convention as the Web/Admin apps' lib/api.ts.
+///
+/// Local Product Completion Phase (2026-08-22): the default below
+/// (`http://localhost:3000/api/v1`) is correct for Web/Chrome and for the
+/// iOS Simulator (which reaches the host machine's own localhost
+/// directly), but NOT for Android — the emulator's `localhost` refers to
+/// the emulated device itself, never the host. Pass a real value at build
+/// or run time instead, via `--dart-define`:
+///
+///   Android emulator:        `--dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1`
+///   Android physical device: `--dart-define=API_BASE_URL=http://YOUR_HOST_LAN_IP:3000/api/v1`
+///   iOS Simulator / Web:     no override needed (the default already works)
+///   iOS physical device:     `--dart-define=API_BASE_URL=http://YOUR_HOST_LAN_IP:3000/api/v1`
+///
+/// See the root README's local-run instructions for the exact commands.
+/// The `10.0.2.2` emulator alias and `localhost` are both allow-listed for
+/// cleartext HTTP in android/app/src/main/res/xml/network_security_config.xml
+/// (Android blocks plain http:// to arbitrary hosts by default) — a LAN IP
+/// for a physical device is NOT pre-allow-listed there and needs its own
+/// entry added temporarily, per that file's own comment.
 const String apiBase = String.fromEnvironment(
   'API_BASE_URL',
   defaultValue: 'http://localhost:3000/api/v1',

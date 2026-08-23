@@ -91,6 +91,18 @@ export interface AppConfig {
       windowSeconds: number;
     };
   };
+  /**
+   * Local Product Completion Phase (2026-08-22): `price-check` had a
+   * fully-working queue/processor since Slice 06 but no producer anywhere
+   * — see PriceCheckScheduler's own doc comment for the full story. No
+   * canonical document specifies a check interval; this is a documented
+   * technical default, same pattern as every other *Seconds config in this
+   * file, deliberately short for local dev/demo responsiveness (a real
+   * deployment would likely want this much longer to bound query load).
+   */
+  dealRadar: {
+    priceCheckIntervalSeconds: number;
+  };
 }
 
 export default (): AppConfig => ({
@@ -120,7 +132,12 @@ export default (): AppConfig => ({
     verifyLimit: parseInt(process.env.OTP_VERIFY_RATE_LIMIT ?? "5", 10),
     verifyWindowSeconds: parseInt(process.env.OTP_VERIFY_RATE_WINDOW_SECONDS ?? "300", 10),
   },
-  corsOrigins: (process.env.CORS_ORIGINS ?? "http://localhost:3000,http://localhost:3001").split(",").map((s) => s.trim()),
+  // Local Product Completion Phase (2026-08-22): corrected default — this
+  // previously listed the API's own port (3000) instead of Web's real dev
+  // port. Admin = 3001 (apps/admin/package.json), Web = 3002
+  // (apps/web/package.json, fixed this same phase — it had no pinned port
+  // before and would have collided with this very API on 3000).
+  corsOrigins: (process.env.CORS_ORIGINS ?? "http://localhost:3001,http://localhost:3002").split(",").map((s) => s.trim()),
   calendarReminderLeadMinutes: parseInt(process.env.CALENDAR_REMINDER_LEAD_MINUTES ?? "30", 10),
   cacheTtlSeconds: parseInt(process.env.CACHE_TTL_SECONDS ?? "30", 10),
   mutationRateLimit: {
@@ -138,5 +155,8 @@ export default (): AppConfig => ({
       limit: parseInt(process.env.AI_RATE_LIMIT ?? "20", 10),
       windowSeconds: parseInt(process.env.AI_RATE_WINDOW_SECONDS ?? "3600", 10),
     },
+  },
+  dealRadar: {
+    priceCheckIntervalSeconds: parseInt(process.env.PRICE_CHECK_INTERVAL_SECONDS ?? "60", 10),
   },
 });

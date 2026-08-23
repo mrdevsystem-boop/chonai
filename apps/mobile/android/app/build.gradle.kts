@@ -15,7 +15,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Already a real, unique application ID (matches the iOS bundle
+        // identifier's sanitized form, com.chonai.chonaiMobile) — this
+        // template TODO was stale since Slice 01; nothing left to change
+        // here for local development.
         applicationId = "com.chonai.chonai_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -31,8 +34,13 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Local Product Completion Phase (2026-08-22): deliberately left
+            // as debug signing — the Owner's own instruction for this phase
+            // is explicitly "KHÔNG commit production signing credentials."
+            // This is sufficient for `flutter run --release`/local install
+            // on an emulator or a device with developer mode enabled; a real
+            // release keystore is a distribution-phase (Play Store) concern,
+            // out of scope here, not an oversight.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

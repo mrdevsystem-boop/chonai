@@ -4,6 +4,7 @@ import { AdminAuthGuard } from "./guards/admin-auth.guard";
 import { RequireAdminRole } from "./decorators/require-admin-role.decorator";
 import { CurrentAdmin, AuthenticatedAdmin } from "./decorators/current-admin.decorator";
 import { AdminRole } from "../database/entities/admin-user.entity";
+import { TaskStatus } from "../database/entities/task.entity";
 import { AdminService, AdminRequestContext } from "./admin.service";
 
 /** Approved namespace — C15: /api/v1/admin/*, GET-only, min PLATFORM_VIEWER. */
@@ -47,6 +48,21 @@ export class AdminController {
     return this.admin.getFamily(this.ctx(admin, req), id);
   }
 
+  @Get("tasks")
+  listTasks(
+    @CurrentAdmin() admin: AuthenticatedAdmin,
+    @Req() req: Request,
+    @Query("status") status?: TaskStatus,
+    @Query("familyId") familyId?: string
+  ) {
+    return this.admin.listTasks(this.ctx(admin, req), { status, familyId });
+  }
+
+  @Get("tasks/:id")
+  getTask(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
+    return this.admin.getTask(this.ctx(admin, req), id);
+  }
+
   @Get("calendar/events")
   listCalendarEvents(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request) {
     return this.admin.listCalendarEvents(this.ctx(admin, req));
@@ -75,6 +91,16 @@ export class AdminController {
   @Get("shopping/:id")
   getShoppingList(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
     return this.admin.getShoppingList(this.ctx(admin, req), id);
+  }
+
+  @Get("notifications")
+  listNotifications(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request) {
+    return this.admin.listNotifications(this.ctx(admin, req));
+  }
+
+  @Get("notifications/:id")
+  getNotification(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
+    return this.admin.getNotification(this.ctx(admin, req), id);
   }
 
   @Get("audit-logs")

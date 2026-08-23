@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { clearTokens } from "../lib/api";
 
 /**
@@ -12,6 +12,41 @@ import { clearTokens } from "../lib/api";
  * báo/Đăng xuất remain top-level, unchanged from Slice 01. Slice 06 adds
  * "Deal" as its own top-level link, per the canonical User Web IA
  * (IMPLEMENTATION_PLAN.md §19: "Home · AI · Deal · Family · Profile").
+ *
+ * Local Product Completion Phase (2026-08-22): this component previously
+ * had zero responsive handling of any kind, despite
+ * `CHONAI_DESIGN_TO_CODE_PACKAGE.md` §11 explicitly requiring "Sidebar →
+ * icon rail → hamburger drawer" for User Web — confirmed as a real,
+ * unambiguous design-fidelity gap by `LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md`
+ * §3/§13. Fixed here in three tiers, matching `User Web.dc.html`'s own
+ * `viewport`/`isMobileVp`/`sidebarW`/`showLabels`/`navDrawerOpen` state
+ * model (lines 834-984) as closely as this codebase's actual nav structure
+ * allows:
+ *
+ * - Desktop (≥1024px): the original full sidebar, unchanged — width 220,
+ *   text labels, family sub-links expanded.
+ * - Tablet (768–1023px): a narrow icon-only rail (width 72, matching the
+ *   design source's own `sidebarW = viewport === 'desktop' ? 220 : 72`),
+ *   top-level items only. The design source's icon rail keeps the family
+ *   sub-items' *icons* individually visible even at rail width (it never
+ *   collapses the list, only hides text labels) — this implementation
+ *   deliberately simplifies that to a single "Gia đình" icon linking to
+ *   /family, since reproducing 5 additional icon-only sub-rows in a 72px
+ *   rail was judged not worth the added complexity for a first responsive
+ *   pass; documented here as a real, intentional deviation, not a silent
+ *   omission — the sub-pages remain one click away via /family itself.
+ * - Mobile (<768px): a 52px hamburger header + a 240px slide-in drawer
+ *   over a `rgba(23,23,23,0.4)` scrim, exact colors/dimensions from
+ *   `User Web.dc.html` lines 472-486 — full link list (including the
+ *   family sub-items, matching the design source's own drawer, which does
+ *   NOT collapse them). Closes on navigation, on scrim click, and on Escape.
+ *
+ * Breakpoint pixel values (768/1024) are NOT specified anywhere in the
+ * canonical source (`CHONAI_DESIGN_TO_CODE_PACKAGE.md` §11: "No breakpoint
+ * pixel values beyond the above are specified in source — none are
+ * invented here [by that document]") — chosen here as an ordinary,
+ * industry-standard technical default (same discipline as every other
+ * undocumented numeric default in this codebase, e.g. cacheTtlSeconds).
  */
 const familyLinks = [
   { href: "/tasks", label: "Nhiệm vụ" },
@@ -21,9 +56,89 @@ const familyLinks = [
   { href: "/family", label: "Thành viên" },
 ];
 
+type Viewport = "desktop" | "tablet" | "mobile";
+
+function useViewport(): Viewport {
+  const [viewport, setViewport] = useState<Viewport>("desktop");
+  useEffect(() => {
+    function compute() {
+      const w = window.innerWidth;
+      setViewport(w < 768 ? "mobile" : w < 1024 ? "tablet" : "desktop");
+    }
+    compute();
+    window.addEventListener("resize", compute);
+    return () => window.removeEventListener("resize", compute);
+  }, []);
+  return viewport;
+}
+
+function Icon({ path, size = 18 }: { path: ReactNode; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0 }}>
+      {path}
+    </svg>
+  );
+}
+
+const icons: Record<string, ReactNode> = {
+  home: <path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />,
+  ai: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M17.5 15.5 20 18M6 18l2.5-2.5M17.5 8.5 20 6" />,
+  deal: (
+    <>
+      <path d="M20.59 13.41 12 22l-9.41-9.41A2 2 0 0 1 2 11.17V4a2 2 0 0 1 2-2h7.17a2 2 0 0 1 1.41.59L21.41 12a2 2 0 0 1-.82 1.41z" />
+      <circle cx="7.5" cy="7.5" r="1.5" />
+    </>
+  ),
+  family: (
+    <>
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  notifications: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </>
+  ),
+};
+
+const hamburgerIcon = (
+  <>
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <line x1="3" y1="12" x2="21" y2="12" />
+    <line x1="3" y1="18" x2="21" y2="18" />
+  </>
+);
+const closeIcon = (
+  <>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </>
+);
+
 export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; unreadCount?: number }) {
   const router = useRouter();
   const pathname = usePathname();
+  const viewport = useViewport();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => setDrawerOpen(false), [pathname]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function logout() {
     clearTokens();
@@ -31,12 +146,144 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
   }
 
   const inFamilySection = familyLinks.some((l) => pathname?.startsWith(l.href));
+  const showLabels = viewport === "desktop";
+  const sidebarWidth = viewport === "desktop" ? 220 : 72;
+
+  const topLinks = (
+    <>
+      <Link
+        href="/home"
+        title="Trang chủ"
+        style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/home" ? 700 : 400 }}
+      >
+        <Icon path={icons.home} /> {showLabels && "Trang chủ"}
+      </Link>
+      <Link href="/ai" title="AI" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/ai" ? 700 : 400 }}>
+        <Icon path={icons.ai} /> {showLabels && "AI"}
+      </Link>
+      <Link href="/deal" title="Deal" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/deal" ? 700 : 400 }}>
+        <Icon path={icons.deal} /> {showLabels && "Deal"}
+      </Link>
+    </>
+  );
+
+  const notificationsSettingsLogout = (
+    <>
+      <Link
+        href="/notifications"
+        title="Thông báo"
+        style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "var(--spacing-12)", fontWeight: pathname === "/notifications" ? 700 : 400 }}
+      >
+        <Icon path={icons.notifications} /> {showLabels && `Thông báo${unreadCount > 0 ? ` (${unreadCount})` : ""}`}
+      </Link>
+      <Link
+        href="/settings"
+        title="Cài đặt"
+        style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname?.startsWith("/settings") ? 700 : 400 }}
+      >
+        <Icon path={icons.settings} /> {showLabels && "Cài đặt"}
+      </Link>
+      <button
+        onClick={logout}
+        title="Đăng xuất"
+        style={{
+          marginTop: "auto",
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          textAlign: "left",
+          background: "none",
+          border: "none",
+          color: "var(--color-status-error)",
+          cursor: "pointer",
+          padding: 0,
+        }}
+      >
+        <Icon path={<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>} />
+        {showLabels && "Đăng xuất"}
+      </button>
+    </>
+  );
+
+  if (viewport === "mobile") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+        <div
+          style={{
+            height: 52,
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "0 16px",
+            borderBottom: "1px solid var(--color-border-default)",
+          }}
+        >
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Mở menu"
+            style={{ border: "none", background: "none", cursor: "pointer", padding: 4, display: "flex" }}
+          >
+            <Icon path={hamburgerIcon} size={20} />
+          </button>
+          <strong>CHỌNAI</strong>
+        </div>
+
+        {drawerOpen && (
+          <>
+            <div
+              onClick={() => setDrawerOpen(false)}
+              aria-hidden="true"
+              style={{ position: "fixed", inset: 0, background: "rgba(23,23,23,0.4)", zIndex: 20 }}
+            />
+            <nav
+              aria-label="Điều hướng chính"
+              style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                bottom: 0,
+                width: 240,
+                background: "var(--color-background-primary, #fff)",
+                zIndex: 21,
+                boxShadow: "2px 0 16px rgba(0,0,0,0.12)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "var(--spacing-8)",
+                padding: "16px 12px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <strong>CHỌNAI</strong>
+                <button onClick={() => setDrawerOpen(false)} aria-label="Đóng menu" style={{ border: "none", background: "none", cursor: "pointer", padding: 4 }}>
+                  <Icon path={closeIcon} size={18} />
+                </button>
+              </div>
+              {topLinks}
+              <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>GIA ĐÌNH</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-8)", paddingLeft: 4 }}>
+                {familyLinks.map((l) => (
+                  <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+              {notificationsSettingsLogout}
+            </nav>
+          </>
+        )}
+
+        <main style={{ flex: 1 }}>{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
       <nav
         style={{
-          width: 220,
+          width: sidebarWidth,
+          flexShrink: 0,
           borderRight: "1px solid var(--color-border-default)",
           padding: "var(--spacing-16)",
           display: "flex",
@@ -44,50 +291,41 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
           gap: "var(--spacing-8)",
         }}
       >
-        <strong style={{ marginBottom: "var(--spacing-8)" }}>CHỌNAI</strong>
-        <Link href="/home" style={{ fontWeight: pathname === "/home" ? 700 : 400 }}>
-          Trang chủ
-        </Link>
-        <Link href="/ai" style={{ fontWeight: pathname === "/ai" ? 700 : 400 }}>
-          AI
-        </Link>
-        <Link href="/deal" style={{ fontWeight: pathname === "/deal" ? 700 : 400 }}>
-          Deal
-        </Link>
+        {showLabels && <strong style={{ marginBottom: "var(--spacing-8)" }}>CHỌNAI</strong>}
+        {topLinks}
 
-        <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>
-          GIA ĐÌNH
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--spacing-8)",
-            paddingLeft: "var(--spacing-12)",
-            borderLeft: inFamilySection ? "2px solid var(--color-action-primary)" : "2px solid transparent",
-          }}
-        >
-          {familyLinks.map((l) => (
-            <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        {showLabels ? (
+          <>
+            <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>GIA ĐÌNH</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "var(--spacing-8)",
+                paddingLeft: "var(--spacing-12)",
+                borderLeft: inFamilySection ? "2px solid var(--color-action-primary)" : "2px solid transparent",
+              }}
+            >
+              {familyLinks.map((l) => (
+                <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : (
+          // Tablet icon rail: sub-items are collapsed into a single "Gia
+          // đình" icon rather than 5 additional icon-only rows — see the
+          // file-level doc comment for why this is a documented
+          // simplification, not a silent omission.
+          <Link href="/family" title="Gia đình" style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "var(--spacing-4)", fontWeight: inFamilySection ? 700 : 400 }}>
+            <Icon path={icons.family} />
+          </Link>
+        )}
 
-        <Link href="/notifications" style={{ marginTop: "var(--spacing-12)", fontWeight: pathname === "/notifications" ? 700 : 400 }}>
-          Thông báo{unreadCount > 0 ? ` (${unreadCount})` : ""}
-        </Link>
-        <Link href="/settings" style={{ fontWeight: pathname?.startsWith("/settings") ? 700 : 400 }}>
-          Cài đặt
-        </Link>
-        <button
-          onClick={logout}
-          style={{ marginTop: "auto", textAlign: "left", background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer" }}
-        >
-          Đăng xuất
-        </button>
+        {notificationsSettingsLogout}
       </nav>
-      <main style={{ flex: 1 }}>{children}</main>
+      <main style={{ flex: 1, minWidth: 0 }}>{children}</main>
     </div>
   );
 }
