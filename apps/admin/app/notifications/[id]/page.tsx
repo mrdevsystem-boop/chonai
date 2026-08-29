@@ -38,7 +38,7 @@ export default function AdminNotificationDetailPage() {
         {error && <ErrorState message={error} onRetry={load} />}
         {notification && (
           <Card>
-            <h1 style={{ fontSize: 17, marginBottom: 8 }}>{notification.title}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h3)", fontWeight: "var(--font-weight-h3)", lineHeight: "var(--line-height-h3)", marginBottom: "var(--spacing-8)" }}>{notification.title}</h1>
             {notification.body && <p style={{ fontSize: 14, color: "var(--color-text-secondary)" }}>{notification.body}</p>}
             <div style={{ fontSize: 14, color: "var(--color-text-secondary)", marginTop: 8 }}>
               {notification.userId.slice(0, 8)}… · {notification.familyId ? `${notification.familyId.slice(0, 8)}…` : "—"} ·{" "}

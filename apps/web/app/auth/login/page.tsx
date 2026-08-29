@@ -42,7 +42,7 @@ export default function LoginPage() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 28 }}>CHỌNAI</h1>
+      <h1 style={{ fontSize: "var(--font-size-h1)", fontWeight: "var(--font-weight-h1)", lineHeight: "var(--line-height-h1)" }}>CHỌNAI</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input
           type="email"

@@ -6,7 +6,11 @@
 
 body {
   margin: 0;
-  font-family: var(--font-family);
+  /* var(--font-be-vietnam-pro) is the next/font-loaded, actually-available
+     Be Vietnam Pro; var(--font-family) (packages/design-tokens) restates
+     the same canonical name plus its system-ui/sans-serif fallback chain
+     for browsers where the self-hosted font somehow fails to apply. */
+  font-family: var(--font-be-vietnam-pro), var(--font-family);
   color: var(--color-text-primary);
   background: var(--color-background-secondary);
 }
@@ -17,4 +21,83 @@ a {
 
 button {
   font-family: inherit;
+}
+
+/* Phase 6 (Business module) — Web's `ComparisonTable` is the first place
+   this app renders a real <table> on Web (every other "list" is a flex-row
+   pattern). Mirrors Admin's already-approved table/th/td rules exactly
+   (apps/admin/app/globals.css) — same tokens, same values — not a new
+   design decision, just extending the existing one to the platform that
+   didn't need it yet. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--spacing-12);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+th {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+}
+
+/*
+ * Button/Input interactive states — COMPONENT_SPEC.md requires "States:
+ * default, pressed, disabled, loading" + "Focus-visible ring" for Button
+ * (variants: primary, secondary, ghost, destructive) and "default,
+ * focused, filled, error, disabled" for Input. Previously entirely
+ * missing (LOCAL_UX_DESIGN_CONFORMANCE_REPORT.md findings #9-11).
+ * Colors reference the same tokens used everywhere else in this file.
+ */
+.chonai-btn--primary {
+  background: var(--color-action-primary);
+  color: var(--color-text-inverse);
+}
+.chonai-btn--secondary {
+  background: var(--color-action-secondary);
+  color: var(--color-action-primary);
+}
+.chonai-btn--ghost {
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default) !important;
+}
+.chonai-btn--destructive {
+  background: var(--color-status-error);
+  color: var(--color-text-inverse);
+}
+.chonai-btn:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.chonai-btn:active:not(:disabled) {
+  filter: brightness(0.86);
+}
+.chonai-btn:focus-visible {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}
+.chonai-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chonai-input:focus {
+  outline: none;
+  border-color: var(--color-action-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-action-secondary);
+}
+.chonai-input:disabled {
+  background: var(--color-background-secondary);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.chonai-input--error {
+  border-color: var(--color-status-error) !important;
 }

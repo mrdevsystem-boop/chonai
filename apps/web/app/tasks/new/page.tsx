@@ -37,7 +37,7 @@ export default function CreateTaskPage() {
   return (
     <NavShell>
       <form onSubmit={onSubmit} style={{ maxWidth: 420, padding: "var(--spacing-24)", display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20 }}>Tạo nhiệm vụ</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Tạo nhiệm vụ</h1>
         <Input placeholder="Tiêu đề" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <Input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
         {error && <span style={{ color: "var(--color-status-error)" }}>{error}</span>}

@@ -58,7 +58,7 @@ export default function DealPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)", maxWidth: 900 }}>
-        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-16)" }}>Deal Radar</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-16)" }}>Deal Radar</h1>
         <div style={{ display: "flex", gap: "var(--spacing-8)", marginBottom: "var(--spacing-16)" }}>
           {(["target_reached", "watching"] as const).map((s) => (
             <button
@@ -70,7 +70,7 @@ export default function DealPage() {
                 borderRadius: "var(--radius-pill)",
                 border: "none",
                 background: status === s ? "var(--color-text-primary)" : "var(--color-background-secondary)",
-                color: status === s ? "#FFFFFF" : "var(--color-text-secondary)",
+                color: status === s ? "var(--color-text-inverse)" : "var(--color-text-secondary)",
                 fontWeight: 600,
                 fontSize: 12,
                 cursor: "pointer",

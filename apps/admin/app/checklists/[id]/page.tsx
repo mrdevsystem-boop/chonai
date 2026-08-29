@@ -35,7 +35,7 @@ export default function AdminChecklistDetailPage() {
         {error && <ErrorState message={error} />}
         {checklist && (
           <Card>
-            <h1 style={{ fontSize: 20 }}>{checklist.title}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{checklist.title}</h1>
             <ul>
               {checklist.items.map((item) => (
                 <li key={item.id} style={{ textDecoration: item.completedAt ? "line-through" : "none" }}>

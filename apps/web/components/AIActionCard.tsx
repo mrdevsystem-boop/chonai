@@ -45,12 +45,11 @@ export function AIActionCard({ action, onConfirm, onCancel }: { action: AIAction
       {action.status === "PROPOSED" && (
         <div style={{ display: "flex", gap: "var(--spacing-8)", marginTop: "var(--spacing-12)" }}>
           <Button onClick={onConfirm}>Xác nhận</Button>
-          <button
-            onClick={onCancel}
-            style={{ background: "none", border: "1px solid var(--color-border-default)", borderRadius: "var(--radius-md)", padding: "var(--spacing-12) var(--spacing-20)", cursor: "pointer" }}
-          >
-            Huỷ
-          </button>
+          {/* Final Design Audit: this raw <button> hand-copied the exact
+              padding/border/background the `ghost` variant (used correctly
+              right above for "Xác nhận"'s sibling) already provides — same
+              recurring bug class, converted to the real component. */}
+          <Button variant="ghost" onClick={onCancel}>Huỷ</Button>
         </div>
       )}
     </div>

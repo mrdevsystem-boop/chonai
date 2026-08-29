@@ -32,5 +32,26 @@
   --radius-xxl: 24px;
   --radius-pill: 9999px;
   --font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-size-h1: 28px;
+  --line-height-h1: 36px;
+  --font-weight-h1: 700;
+  --font-size-h2: 20px;
+  --line-height-h2: 28px;
+  --font-weight-h2: 600;
+  --font-size-h3: 16px;
+  --line-height-h3: 24px;
+  --font-weight-h3: 600;
+  --font-size-body: 14px;
+  --line-height-body: 20px;
+  --font-weight-body: 400;
+  --font-size-bodyMedium: 14px;
+  --line-height-bodyMedium: 20px;
+  --font-weight-bodyMedium: 500;
+  --font-size-caption: 12px;
+  --line-height-caption: 16px;
+  --font-weight-caption: 400;
+  --font-size-button: 14px;
+  --line-height-button: 20px;
+  --font-weight-button: 600;
   --touch-target-min: 44px;
 }

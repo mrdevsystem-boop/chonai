@@ -25,7 +25,7 @@ export default function UsersPage() {
 
   return (
     <NavShell>
-      <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Users</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Users</h1>
       {!users && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {users && users.length === 0 && <EmptyState message="No users." />}

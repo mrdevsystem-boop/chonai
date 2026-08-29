@@ -42,7 +42,7 @@ export default function AdminNotificationsPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20 }}>Thông báo</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Thông báo</h1>
       </div>
       {!notifications && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
@@ -60,7 +60,7 @@ export default function AdminNotificationsPage() {
                 gap: 10,
                 padding: "14px 16px",
                 borderRadius: "var(--radius-md)",
-                background: n.readAt ? "transparent" : "var(--color-action-primary-tint, #EFEBFC)",
+                background: n.readAt ? "transparent" : "var(--color-action-secondary)",
               }}
             >
               <span

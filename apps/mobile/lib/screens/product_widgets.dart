@@ -19,7 +19,7 @@ class DealScoreBadge extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         'Deal Score $score',
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 11),
+        style: const TextStyle(color: ChonaiColors.textInverse, fontWeight: FontWeight.w600, fontSize: 11),
       ),
     );
   }

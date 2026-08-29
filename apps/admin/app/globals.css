@@ -6,9 +6,25 @@
 
 body {
   margin: 0;
-  font-family: var(--font-family);
+  /* var(--font-be-vietnam-pro) is the next/font-loaded, actually-available
+     Be Vietnam Pro; var(--font-family) (packages/design-tokens) restates
+     the same canonical name plus its system-ui/sans-serif fallback chain
+     for browsers where the self-hosted font somehow fails to apply. */
+  font-family: var(--font-be-vietnam-pro), var(--font-family);
   color: var(--color-text-primary);
   background: var(--color-background-secondary);
+}
+
+/* Design conformance (Phase 4): apps/web/app/globals.css has had this rule
+   from Round 1 of the design-conformance audit; Admin's copy never got it.
+   Caught live via Login's new "Quên mật khẩu?" link, which rendered the
+   literal browser-default blue (rgb(0,0,238)) instead of any token —
+   confirmed the same gap exists on every plain, unstyled <Link> across
+   Admin (table row links on Users/Families/Tasks/Checklists/AI/Audit
+   Logs), not just this one auth screen. Matches Web's rule exactly — not
+   a new design decision. */
+a {
+  color: inherit;
 }
 
 table {
@@ -21,4 +37,69 @@ td {
   text-align: left;
   padding: var(--spacing-12);
   border-bottom: 1px solid var(--color-border-default);
+}
+
+/* Design conformance pass (LOCAL_UX_DESIGN_CONFORMANCE_REPORT.md): <th>
+   had no font-size/weight/color rule at all, so every Admin table header
+   rendered the browser's UA-stylesheet default (16px, bold, inherited
+   color) instead of any token. fontSize/lineHeight match the canonical
+   `caption` type-scale step (tokens/typography.json); color/weight match
+   the section-label convention already used consistently elsewhere in
+   this codebase (NavShell's "GIA ĐÌNH" label, Shopping's "CẦN MUA"/"ĐÃ
+   MUA" labels — all 12px/600/text-tertiary). */
+th {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+}
+
+/*
+ * Button/Input interactive states — same fix and same rules as the Web
+ * copy of this file (LOCAL_UX_DESIGN_CONFORMANCE_REPORT.md findings #9-11).
+ */
+.chonai-btn--primary {
+  background: var(--color-action-primary);
+  color: var(--color-text-inverse);
+}
+.chonai-btn--secondary {
+  background: var(--color-action-secondary);
+  color: var(--color-action-primary);
+}
+.chonai-btn--ghost {
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default) !important;
+}
+.chonai-btn--destructive {
+  background: var(--color-status-error);
+  color: var(--color-text-inverse);
+}
+.chonai-btn:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+.chonai-btn:active:not(:disabled) {
+  filter: brightness(0.86);
+}
+.chonai-btn:focus-visible {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}
+.chonai-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chonai-input:focus {
+  outline: none;
+  border-color: var(--color-action-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-action-secondary);
+}
+.chonai-input:disabled {
+  background: var(--color-background-secondary);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.chonai-input--error {
+  border-color: var(--color-status-error) !important;
 }

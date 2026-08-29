@@ -89,7 +89,7 @@ export default function PreferencesPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-24)", maxWidth: 480 }}>
-        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-16)" }}>Sở thích &amp; thói quen</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-16)" }}>Sở thích &amp; thói quen</h1>
         {loading && <Skeleton />}
         {error && <ErrorState message={error} />}
         {!loading && (

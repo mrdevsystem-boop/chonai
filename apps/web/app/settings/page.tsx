@@ -23,11 +23,18 @@ export default function SettingsPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-24)", maxWidth: 480, display: "flex", flexDirection: "column", gap: "var(--spacing-12)" }}>
-        <h1 style={{ fontSize: 20 }}>Cài đặt</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Cài đặt</h1>
 
         <Card>
           <Link href="/settings/profile" style={{ display: "flex", justifyContent: "space-between" }}>
             <span>Xem hồ sơ</span>
+            <span>→</span>
+          </Link>
+        </Card>
+
+        <Card>
+          <Link href="/settings/change-password" style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>Đổi mật khẩu</span>
             <span>→</span>
           </Link>
         </Card>
@@ -74,8 +81,14 @@ export default function SettingsPage() {
           </Link>
         </Card>
 
+        {/* Final Design Audit: same bug class already fixed on Admin's
+            Settings logout (Phase 4) and MemberRow's remove button (Phase
+            5) — raw <button> with no `chonai-btn` class, so zero hover/
+            focus-visible/disabled feedback. `chonai-btn` (base only)
+            preserves the exact existing destructive-outline colors. */}
         <button
           onClick={logout}
+          className="chonai-btn"
           style={{
             marginTop: "var(--spacing-16)",
             textAlign: "center",

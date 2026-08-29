@@ -47,7 +47,7 @@ export default function AdminTaskDetailPage() {
             <span style={{ color: statusColor[task.status], fontWeight: 600, fontSize: 12, display: "block", marginBottom: 8 }}>
               {task.status}
             </span>
-            <h1 style={{ fontSize: 20, marginBottom: 16 }}>{task.title}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: 16 }}>{task.title}</h1>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 16 }}>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-tertiary)", textTransform: "uppercase" }}>Gia đình</div>

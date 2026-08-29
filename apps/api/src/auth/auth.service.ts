@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import { InjectDataSource, InjectRepository } from "@nestjs/typeorm";
@@ -227,6 +227,39 @@ export class AuthService {
     await this.users.save(user);
     await this.redis.del(key); // single-use
     return { reset: true };
+  }
+
+  /**
+   * Phase 4 (Authentication): authenticated password change — the gap
+   * flagged in LOCAL_UX_AUTH_DATA_COMPLETION_REPORT.md/design-conformance
+   * follow-up ("AUTH V1 shipped register/login/forgot/reset but never
+   * change-password"). Requires the current password (defense against a
+   * hijacked/left-open session), same bcrypt/hash convention as every
+   * other password path in this file.
+   *
+   * "Wrong current password" is deliberately a 400 (BadRequestException),
+   * not 401 — caught live during Phase 4 UAT: this endpoint is called from
+   * an already-authenticated session, and `apps/web/lib/api.ts`'s apiFetch
+   * treats ANY 401 from a non-UNAUTHENTICATED_PATHS route as "the session
+   * itself is invalid," clearing tokens and redirecting to /login before
+   * the "Current password is incorrect" message could ever render — the
+   * exact bug class already fixed once for /auth/login (AUTH V1 FINAL UAT).
+   * A bad *session token* still correctly 401s via JwtAuthGuard before this
+   * method ever runs; only "the password field is wrong" needed to stop
+   * being a 401.
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<{ changed: true }> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user || !user.passwordHash) {
+      throw new BadRequestException("This account has no password set");
+    }
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new BadRequestException("Current password is incorrect");
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+    await this.users.save(user);
+    return { changed: true };
   }
 
   private resetKey(email: string): string {

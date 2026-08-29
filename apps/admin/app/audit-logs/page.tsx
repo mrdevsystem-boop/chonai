@@ -39,43 +39,45 @@ export default function AdminAuditLogsPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-12)" }}>Audit Logs</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Audit Logs</h1>
         <SearchInput value={query} onChange={setQuery} placeholder="Tìm theo action, resource..." />
       </div>
       {!logs && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {filtered && filtered.length === 0 && <EmptyState message="Không có audit log." />}
       {filtered && filtered.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>Resource</th>
-              <th>Actor</th>
-              <th>Family</th>
-              <th>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((l) => (
-              <tr key={l.id}>
-                <td>
-                  <Link href={`/audit-logs/${l.id}`}>{l.action}</Link>
-                </td>
-                <td>
-                  {l.resourceType}
-                  {l.resourceId ? ` (${l.resourceId.slice(0, 8)}…)` : ""}
-                </td>
-                <td>
-                  {l.actorType}
-                  {l.actorUserId ? ` ${l.actorUserId.slice(0, 8)}…` : ""}
-                </td>
-                <td>{l.familyId ? `${l.familyId.slice(0, 8)}…` : "—"}</td>
-                <td>{new Date(l.createdAt).toLocaleString()}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ minWidth: 800 }}>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Resource</th>
+                <th>Actor</th>
+                <th>Family</th>
+                <th>Time</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((l) => (
+                <tr key={l.id}>
+                  <td>
+                    <Link href={`/audit-logs/${l.id}`}>{l.action}</Link>
+                  </td>
+                  <td>
+                    {l.resourceType}
+                    {l.resourceId ? ` (${l.resourceId.slice(0, 8)}…)` : ""}
+                  </td>
+                  <td>
+                    {l.actorType}
+                    {l.actorUserId ? ` ${l.actorUserId.slice(0, 8)}…` : ""}
+                  </td>
+                  <td>{l.familyId ? `${l.familyId.slice(0, 8)}…` : "—"}</td>
+                  <td>{new Date(l.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </NavShell>
   );

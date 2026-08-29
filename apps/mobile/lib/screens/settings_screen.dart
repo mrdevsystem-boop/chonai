@@ -4,6 +4,7 @@ import '../tokens.dart';
 import 'login_screen.dart';
 import 'ai_memory_screen.dart';
 import 'profile_screen.dart';
+import 'change_password_screen.dart';
 
 /// Screen: settings (Mobile.dc.html `is.settings` block) — GET /auth/me
 /// (via ProfileScreen), logout. "Thông báo đẩy" renders as a disabled
@@ -42,6 +43,14 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('Xem hồ sơ'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+            ),
+          ),
+          const SizedBox(height: ChonaiSpacing.s12),
+          Card(
+            child: ListTile(
+              title: const Text('Đổi mật khẩu'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
             ),
           ),
           const SizedBox(height: ChonaiSpacing.s12),

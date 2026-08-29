@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminApiFetch, ApiClientError, setAdminToken } from "../../lib/api";
 import { Button, Input } from "../../components/ui";
@@ -32,7 +33,7 @@ export default function AdminLoginPage() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 24 }}>CHỌNAI Admin</h1>
+      <h1 style={{ fontSize: "var(--font-size-h1)", fontWeight: "var(--font-weight-h1)", lineHeight: "var(--line-height-h1)" }}>CHỌNAI Admin</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input
@@ -46,6 +47,9 @@ export default function AdminLoginPage() {
         <Button type="submit" disabled={loading}>
           {loading ? "Đang đăng nhập..." : "Đăng nhập"}
         </Button>
+        <Link href="/forgot-password" style={{ fontSize: 13 }}>
+          Quên mật khẩu?
+        </Link>
       </form>
     </main>
   );

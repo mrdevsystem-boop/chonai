@@ -36,7 +36,7 @@ export default function FamilyDetailPage() {
         {error && <ErrorState message={error} />}
         {family && (
           <Card>
-            <h1 style={{ fontSize: 20 }}>{family.name}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{family.name}</h1>
             <p style={{ color: "var(--color-text-tertiary)" }}>Created {new Date(family.createdAt).toLocaleDateString()}</p>
             <h3>Members ({family.members.length})</h3>
             <ul>

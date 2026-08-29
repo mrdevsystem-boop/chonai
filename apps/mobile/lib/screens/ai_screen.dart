@@ -200,7 +200,7 @@ class _MessageBubble extends StatelessWidget {
           color: isUser ? ChonaiColors.actionPrimary : ChonaiColors.backgroundSecondary,
           borderRadius: BorderRadius.circular(ChonaiRadius.lg),
         ),
-        child: Text(message.content, style: TextStyle(color: isUser ? Colors.white : ChonaiColors.textPrimary)),
+        child: Text(message.content, style: TextStyle(color: isUser ? ChonaiColors.textInverse : ChonaiColors.textPrimary)),
       ),
     );
   }

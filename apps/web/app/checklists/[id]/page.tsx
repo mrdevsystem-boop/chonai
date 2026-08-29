@@ -48,7 +48,7 @@ export default function ChecklistDetailPage() {
         {error && <ErrorState message={error} onRetry={load} />}
         {checklist && (
           <>
-            <h1 style={{ fontSize: 20 }}>{checklist.title}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{checklist.title}</h1>
             {checklist.items.length === 0 && <EmptyState message="Chưa có mục nào." />}
             {checklist.items.map((item) => (
               <ChecklistItemRow key={item.id} item={item} onToggle={item.completedAt ? undefined : () => completeItem(item.id)} />

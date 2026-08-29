@@ -27,7 +27,7 @@ export default function NotificationsPage() {
   return (
     <NavShell>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20 }}>Thông báo</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Thông báo</h1>
         {items && items.length > 0 && <Button onClick={markAllRead}>Đánh dấu tất cả đã đọc</Button>}
       </div>
       {!items && !error && <Skeleton />}

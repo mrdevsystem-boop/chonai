@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch, ApiClientError } from "../../lib/api";
 import { useCurrentFamily } from "../../lib/useCurrentFamily";
-import { Button, Card, EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, Skeleton } from "../../components/ui";
 import { Modal } from "../../components/Modal";
 import { NavShell } from "../../components/NavShell";
 
@@ -32,7 +32,7 @@ export default function ChecklistsPage() {
   return (
     <NavShell>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20 }}>Checklists</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Checklists</h1>
         {family && <Button onClick={() => setShowCreate(true)}>+ Tạo checklist</Button>}
       </div>
       {!checklists && !error && <Skeleton />}
@@ -75,13 +75,10 @@ function CreateChecklistModal({ familyId, onClose, onCreated }: { familyId: stri
   return (
     <Modal title="Tạo checklist" onClose={onClose}>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
-        <input
-          placeholder="Tên checklist"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
-          style={{ border: "1px solid var(--color-border-default)", borderRadius: "var(--radius-md)", padding: "var(--spacing-12)" }}
-        />
+        {/* Final Design Audit: same bug class fixed on Calendar's equivalent
+            create/edit modal — raw <input>, missing width/font tokens and
+            the focus ring entirely. */}
+        <Input placeholder="Tên checklist" value={title} onChange={(e) => setTitle(e.target.value)} required />
         {error && <span style={{ color: "var(--color-status-error)" }}>{error}</span>}
         <Button type="submit" disabled={loading}>
           {loading ? "Đang tạo..." : "Tạo"}

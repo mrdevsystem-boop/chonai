@@ -89,7 +89,7 @@ export default function AiMemoryPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-24)", maxWidth: 640 }}>
-        <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-8)" }}>AI Memory</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-8)" }}>AI Memory</h1>
         <p style={{ color: "var(--color-text-secondary)", marginBottom: "var(--spacing-16)" }}>
           Những gì CHỌNAI ghi nhớ để cá nhân hoá trải nghiệm của bạn.
         </p>
@@ -117,9 +117,14 @@ export default function AiMemoryPage() {
                       <div>{item.summary}</div>
                       <div style={{ color: "var(--color-text-tertiary)", fontSize: 12 }}>{CATEGORY_LABELS[item.category] ?? item.category}</div>
                     </div>
+                    {/* Final Design Audit: same bug class already fixed
+                        elsewhere this session (Admin/Web Settings logout,
+                        MemberRow, Family Settings) — raw <button>, no
+                        `chonai-btn` class, zero hover/focus/disabled. */}
                     <button
                       onClick={() => deleteOne(item.id)}
                       aria-label="Xoá"
+                      className="chonai-btn"
                       style={{ background: "none", border: "none", color: "var(--color-status-error)", cursor: "pointer", fontSize: 13 }}
                     >
                       Xoá
@@ -148,6 +153,7 @@ export default function AiMemoryPage() {
                   <button
                     onClick={() => setConfirmingDeleteAll(true)}
                     disabled={items.length === 0}
+                    className="chonai-btn"
                     style={{
                       background: "none",
                       border: "1px solid var(--color-status-error)",
@@ -163,10 +169,10 @@ export default function AiMemoryPage() {
                 ) : (
                   <div style={{ display: "flex", gap: "var(--spacing-8)", alignItems: "center" }}>
                     <span style={{ fontSize: 13 }}>Bạn có chắc chắn?</span>
-                    <button onClick={deleteAll} style={{ background: "var(--color-status-error)", color: "#FFFFFF", border: "none", borderRadius: "var(--radius-md)", padding: "0 var(--spacing-12)", height: 36, cursor: "pointer" }}>
+                    <button onClick={deleteAll} className="chonai-btn chonai-btn--destructive" style={{ borderRadius: "var(--radius-md)", padding: "0 var(--spacing-12)", height: 36, cursor: "pointer" }}>
                       Xoá
                     </button>
-                    <button onClick={() => setConfirmingDeleteAll(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>
+                    <button onClick={() => setConfirmingDeleteAll(false)} className="chonai-btn" style={{ background: "none", border: "none", cursor: "pointer" }}>
                       Huỷ
                     </button>
                   </div>

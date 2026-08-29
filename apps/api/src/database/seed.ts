@@ -119,14 +119,34 @@ async function seed() {
   await findOrCreateTask("Đặt vé cuối tuần", { assigneeId: owner.id, priority: TaskPriority.HIGH, status: TaskStatus.TODO, dueAt: inDays(5) });
   await findOrCreateTask("Mua đồ dùng học tập", { assigneeId: member.id, priority: TaskPriority.NORMAL, status: TaskStatus.COMPLETED, completedAt: new Date() });
 
-  const passwordHash = await bcrypt.hash("chonai-dev-password", 10);
-  async function findOrCreateAdmin(email: string, displayName: string, role: AdminRole): Promise<void> {
+  // Phase 4 (Authentication) bootstrap fix: the initial PLATFORM_ADMIN
+  // password used to be a literal string committed in this source file —
+  // the exact anti-pattern flagged ("Owner phải biết một account/password
+  // hardcode bí mật trong source code"). It now comes from
+  // ADMIN_BOOTSTRAP_PASSWORD (apps/api/.env, gitignored, never committed —
+  // see .gitignore) with a loud, impossible-to-miss console warning if that
+  // var is unset, rather than a silent insecure default. The demo
+  // viewer/support accounts (not "the" initial admin — RBAC-matrix test
+  // fixtures) keep a separate, clearly-dev-only fallback password so
+  // existing local/E2E flows that reference them by name are unaffected.
+  const bootstrapPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD;
+  if (!bootstrapPassword) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      "[seed] ADMIN_BOOTSTRAP_PASSWORD is not set in apps/api/.env — falling back to an insecure dev-only " +
+        "password for admin@chonai.dev. Set ADMIN_BOOTSTRAP_PASSWORD before running this against anything " +
+        "other than a throwaway local database, then change it via Admin Settings → Change Password."
+    );
+  }
+  const adminPasswordHash = await bcrypt.hash(bootstrapPassword ?? "chonai-dev-password", 10);
+  const demoPasswordHash = await bcrypt.hash(process.env.ADMIN_DEMO_PASSWORD ?? "chonai-dev-password", 10);
+  async function findOrCreateAdmin(email: string, displayName: string, role: AdminRole, passwordHash: string): Promise<void> {
     const existing = await adminUsers.findOne({ where: { email } });
     if (!existing) await adminUsers.save(adminUsers.create({ email, displayName, passwordHash, role }));
   }
-  await findOrCreateAdmin("viewer@chonai.dev", "Admin Viewer", AdminRole.PLATFORM_VIEWER);
-  await findOrCreateAdmin("support@chonai.dev", "Admin Support", AdminRole.PLATFORM_SUPPORT);
-  await findOrCreateAdmin("admin@chonai.dev", "Admin Platform", AdminRole.PLATFORM_ADMIN);
+  await findOrCreateAdmin("viewer@chonai.dev", "Admin Viewer", AdminRole.PLATFORM_VIEWER, demoPasswordHash);
+  await findOrCreateAdmin("support@chonai.dev", "Admin Support", AdminRole.PLATFORM_SUPPORT, demoPasswordHash);
+  await findOrCreateAdmin("admin@chonai.dev", "Admin Platform", AdminRole.PLATFORM_ADMIN, adminPasswordHash);
 
   // --- Slice 02: Calendar, Checklists, Family Shopping List ---
 

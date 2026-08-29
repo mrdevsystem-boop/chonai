@@ -74,7 +74,7 @@ export default function FamilyPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)", display: "flex", justifyContent: "space-between" }}>
-        <h1 style={{ fontSize: 20 }}>{family?.name ?? "Gia đình"}</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{family?.name ?? "Gia đình"}</h1>
         {myRole === "OWNER" && <Link href="/family/settings">Cài đặt gia đình</Link>}
       </div>
       {!members && !error && <Skeleton />}

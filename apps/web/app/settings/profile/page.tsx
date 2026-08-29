@@ -57,7 +57,7 @@ export default function ProfilePage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-24)", maxWidth: 420 }}>
-        <h1 style={{ fontSize: 20 }}>Hồ sơ</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Hồ sơ</h1>
         {loading && <Skeleton />}
         {error && <ErrorState message={error} />}
         {me && (

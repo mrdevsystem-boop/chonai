@@ -26,7 +26,7 @@ export default function TasksPage() {
   return (
     <NavShell>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: 20 }}>Nhiệm vụ</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Nhiệm vụ</h1>
         {family && (
           <Link href="/tasks/new">
             <Button>+ Tạo mới</Button>

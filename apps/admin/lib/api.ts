@@ -52,6 +52,18 @@ export function getCurrentAdminRole(): string | null {
   }
 }
 
+/**
+ * Endpoints that are inherently unauthenticated — a 401 from one of these
+ * is always a normal business error ("invalid credentials", "invalid/expired
+ * reset token"), never a signal that an existing admin session was
+ * invalidated. Same bug/fix as apps/web/lib/api.ts's UNAUTHENTICATED_PATHS
+ * (AUTH V1 FINAL UAT, 2026-08-23) — that fix was never mirrored here, so a
+ * wrong-password admin login unconditionally cleared the token and
+ * force-navigated to /login before the "Invalid credentials" error could
+ * ever render (Phase 4, Authentication).
+ */
+const UNAUTHENTICATED_PATHS = ["/admin/auth/login", "/admin/auth/forgot-password", "/admin/auth/reset-password"];
+
 /** Separate storage key + separate client from User Web's api.ts — C15's dedicated admin auth model. */
 export async function adminApiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getAdminToken();
@@ -67,7 +79,8 @@ export async function adminApiFetch<T>(path: string, options: RequestInit = {}):
   if (!res.ok || "error" in body) {
     const err = body as ApiError;
     const code = err.error?.code ?? "UNKNOWN";
-    if (code === "UNAUTHORIZED" && typeof window !== "undefined") {
+    const isUnauthenticatedEndpoint = UNAUTHENTICATED_PATHS.some((p) => path.startsWith(p));
+    if (code === "UNAUTHORIZED" && !isUnauthenticatedEndpoint && typeof window !== "undefined") {
       clearAdminToken();
       window.location.href = "/login";
     }

@@ -7,7 +7,7 @@ export function DealScoreBadge({ score }: { score: number }) {
         padding: "0 var(--spacing-8)",
         borderRadius: "var(--radius-pill)",
         background: "var(--color-accent-deal)",
-        color: "#FFFFFF",
+        color: "var(--color-text-inverse)",
         fontWeight: 600,
         fontSize: 11,
         display: "inline-flex",

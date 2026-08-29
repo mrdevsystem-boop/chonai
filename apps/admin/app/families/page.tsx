@@ -24,7 +24,7 @@ export default function FamiliesPage() {
 
   return (
     <NavShell>
-      <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Families</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Families</h1>
       {!families && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {families && families.length === 0 && <EmptyState message="No families." />}

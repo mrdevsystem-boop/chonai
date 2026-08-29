@@ -31,7 +31,7 @@ export default function UserDetailPage() {
         {error && <ErrorState message={error} />}
         {user && (
           <Card>
-            <h1 style={{ fontSize: 20 }}>{user.displayName ?? "(no name)"}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{user.displayName ?? "(no name)"}</h1>
             <p>{user.phone}</p>
             <p style={{ color: "var(--color-text-tertiary)" }}>Joined {new Date(user.createdAt).toLocaleDateString()}</p>
           </Card>

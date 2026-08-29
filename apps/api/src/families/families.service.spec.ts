@@ -132,10 +132,15 @@ describe("FamiliesService — role matrix (C7/C14)", () => {
   });
 
   describe("update/delete — audit", () => {
-    it("update writes FAMILY_UPDATE and invalidates the detail cache", async () => {
+    it("update writes FAMILY_UPDATE and invalidates both the detail cache and the actor's list cache", async () => {
+      // Phase 5 (Family Management): live-caught bug — update() previously
+      // invalidated only the detail cache, so useCurrentFamily()/the Family
+      // page (both read GET /families, the list endpoint) kept showing the
+      // pre-rename name to the very user who just renamed it, for up to
+      // cacheTtlSeconds. Fixed to match delete()'s existing pattern below.
       await service.update(familyId, "Renamed", ctx);
       expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "FAMILY_UPDATE", resourceId: familyId }));
-      expect(cache.invalidate).toHaveBeenCalledWith(`families:detail:${familyId}`);
+      expect(cache.invalidateMany).toHaveBeenCalledWith([`families:detail:${familyId}`, `families:list:${ctx.userId}`]);
     });
 
     it("delete writes FAMILY_DELETE", async () => {

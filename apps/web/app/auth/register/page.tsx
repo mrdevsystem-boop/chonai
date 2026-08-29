@@ -54,7 +54,7 @@ export default function RegisterPage() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 28 }}>Đăng ký</h1>
+      <h1 style={{ fontSize: "var(--font-size-h1)", fontWeight: "var(--font-weight-h1)", lineHeight: "var(--line-height-h1)" }}>Đăng ký</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input

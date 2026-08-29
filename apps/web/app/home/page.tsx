@@ -52,7 +52,7 @@ export default function HomePage() {
 
   return (
     <NavShell unreadCount={unreadCount}>
-      <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Trang chủ</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Trang chủ</h1>
       {(familyLoading || (family && !tasks && !error)) && (
         <div style={{ padding: "var(--spacing-16)" }}>
           <Skeleton />
@@ -61,56 +61,81 @@ export default function HomePage() {
       {(familyError || error) && <ErrorState message={familyError ?? error ?? ""} />}
       {family === null && !familyLoading && <EmptyState message="Bạn chưa thuộc gia đình nào." />}
 
-      {suggestions.length > 0 && (
-        <div style={{ display: "flex", gap: "var(--spacing-8)", flexWrap: "wrap", padding: "0 var(--spacing-16) var(--spacing-16)" }}>
-          {suggestions.map((s, i) => (
-            <AISuggestion key={i} text={s.text} onPress={() => router.push("/ai")} />
-          ))}
-        </div>
-      )}
-
-      {tasks && (
-        <>
-          {tasks.length === 0 && <EmptyState message="Không có việc nào hôm nay." />}
-          {tasks.map((t) => (
-            <TaskRow key={t.id} task={t} />
-          ))}
-          {events && events.map((e) => <EventRow key={e.id} event={e} />)}
-          <Link href="/tasks" style={{ display: "block", padding: "var(--spacing-16)", color: "var(--color-action-primary)" }}>
-            Xem tất cả nhiệm vụ →
-          </Link>
-        </>
-      )}
-
-      {family && (
-        <div style={{ padding: "var(--spacing-16)", display: "flex", flexDirection: "column", gap: "var(--spacing-12)" }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DEAL DÀNH CHO BẠN</div>
-          <Link href="/deal" style={{ textDecoration: "none", color: "inherit" }}>
-            <Card>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>Deal Radar</div>
-                  <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Theo dõi giá, cảnh báo khi có deal tốt</div>
-                </div>
-                <span>→</span>
-              </div>
-            </Card>
-          </Link>
-
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)", marginTop: "var(--spacing-12)" }}>
-            DOANH NGHIỆP
+      {/*
+        User Web.dc.html#home responsive: "CSS grid with auto-fit/minmax:
+        two columns (tasks+events / AI+family snapshot) on desktop, single
+        column on tablet/mobile — same content, no business-logic change."
+        auto-fit/minmax(300px,1fr) collapses to 1 column once the viewport
+        can't fit two 300px tracks side by side (never forces horizontal
+        overflow on real phone widths), matching that rule without a
+        hardcoded breakpoint duplicating NavShell's own.
+      */}
+      {(tasks || family) && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: "var(--spacing-16)",
+            padding: "0 var(--spacing-16) var(--spacing-16)",
+            alignItems: "start",
+          }}
+        >
+          <div>
+            {tasks && (
+              <>
+                {tasks.length === 0 && <EmptyState message="Không có việc nào hôm nay." />}
+                {tasks.map((t) => (
+                  <TaskRow key={t.id} task={t} />
+                ))}
+                {events && events.map((e) => <EventRow key={e.id} event={e} />)}
+                <Link href="/tasks" style={{ display: "block", paddingTop: "var(--spacing-16)", color: "var(--color-action-primary)" }}>
+                  Xem tất cả nhiệm vụ →
+                </Link>
+              </>
+            )}
           </div>
-          <Link href="/settings/business" style={{ textDecoration: "none", color: "inherit" }}>
-            <Card>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
-                  <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Giải pháp phần mềm cho doanh nghiệp của bạn</div>
-                </div>
-                <span>→</span>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-12)" }}>
+            {suggestions.length > 0 && (
+              <div style={{ display: "flex", gap: "var(--spacing-8)", flexWrap: "wrap" }}>
+                {suggestions.map((s, i) => (
+                  <AISuggestion key={i} text={s.text} onPress={() => router.push("/ai")} />
+                ))}
               </div>
-            </Card>
-          </Link>
+            )}
+
+            {family && (
+              <>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DEAL DÀNH CHO BẠN</div>
+                <Link href="/deal" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Card>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <div style={{ fontWeight: 600 }}>Deal Radar</div>
+                        <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Theo dõi giá, cảnh báo khi có deal tốt</div>
+                      </div>
+                      <span>→</span>
+                    </div>
+                  </Card>
+                </Link>
+
+                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)", marginTop: "var(--spacing-12)" }}>
+                  DOANH NGHIỆP
+                </div>
+                <Link href="/settings/business" style={{ textDecoration: "none", color: "inherit" }}>
+                  <Card>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
+                        <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Giải pháp phần mềm cho doanh nghiệp của bạn</div>
+                      </div>
+                      <span>→</span>
+                    </div>
+                  </Card>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       )}
     </NavShell>

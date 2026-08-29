@@ -88,7 +88,17 @@ export class FamiliesService {
     if (!family) throw new NotFoundException("Family not found");
     family.name = name;
     const saved = await this.families.save(family);
-    await this.cache.invalidate(this.detailKey(familyId));
+    // Phase 5 (Family Management): live-caught — this only invalidated
+    // detailKey, so the acting user's own `GET /families` (list) response —
+    // what useCurrentFamily()/Family Settings/the Family page header all
+    // actually read the name from, not the detail endpoint — kept serving
+    // the pre-rename name for up to cacheTtlSeconds (30s), even to the
+    // person who had just renamed it. delete() already invalidates both
+    // keys for exactly this reason (see its own comment on the same,
+    // documented, accepted trade-off for *other* members); update() had
+    // simply never been given the same fix. Other members' cached lists
+    // still self-heal within the TTL — unchanged, same accepted trade-off.
+    await this.cache.invalidateMany([this.detailKey(familyId), this.listKey(ctx.userId)]);
     await this.audit.record({
       actorUserId: ctx.userId,
       actorType: "USER",

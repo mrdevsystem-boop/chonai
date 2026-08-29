@@ -36,6 +36,22 @@ function flattenColors(obj, prefix = "color") {
   return out;
 }
 
+// Type-scale steps (h1/h2/h3/body/bodyMedium/caption/button) each carry
+// {size, lineHeight, weight} in typography.json but were never projected
+// into CSS variables — every page hand-wrote its own fontSize/fontWeight
+// number instead (LOCAL_UX_DESIGN_CONFORMANCE_REPORT.md finding #12).
+// Reprojecting them here, same as colors/spacing/radius already are —
+// no new value invented, just exposing what typography.json already says.
+const typeScaleKeys = ["h1", "h2", "h3", "body", "bodyMedium", "caption", "button"];
+const typeScaleVars = {};
+for (const key of typeScaleKeys) {
+  const step = typography[key];
+  if (!step) continue;
+  typeScaleVars[`--font-size-${key}`] = `${step.size}px`;
+  typeScaleVars[`--line-height-${key}`] = `${step.lineHeight}px`;
+  typeScaleVars[`--font-weight-${key}`] = `${step.weight}`;
+}
+
 const cssVars = {
   ...flattenColors(colors),
   ...Object.fromEntries(
@@ -48,6 +64,7 @@ const cssVars = {
     ])
   ),
   "--font-family": typography.fontFamily,
+  ...typeScaleVars,
   "--touch-target-min": `${dimensions.touchTargetMin}px`,
 };
 

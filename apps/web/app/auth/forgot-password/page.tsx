@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-        <h1 style={{ fontSize: 20 }}>Kiểm tra email của bạn</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Kiểm tra email của bạn</h1>
         <p style={{ color: "var(--color-text-secondary)" }}>
           Nếu {email} có tài khoản, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu. (LOCAL: chưa cấu hình gửi email thật —
           xem README để lấy mã đặt lại từ Redis.)
@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 20 }}>Quên mật khẩu?</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Quên mật khẩu?</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         {error && <span style={{ color: "var(--color-status-error)" }}>{error}</span>}

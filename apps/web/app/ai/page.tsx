@@ -103,7 +103,7 @@ export default function AiPage() {
   return (
     <NavShell>
       <div style={{ display: "flex", flexDirection: "column", height: "100vh", maxWidth: 640, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 20, padding: "var(--spacing-16)" }}>Trợ lý AI</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Trợ lý AI</h1>
         <div style={{ flex: 1, overflowY: "auto", padding: "0 var(--spacing-16)" }}>
           {loading && <Skeleton height={200} />}
           {error && <ErrorState message={error} />}

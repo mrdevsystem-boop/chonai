@@ -40,7 +40,7 @@ function ResetPasswordForm() {
   if (done) {
     return (
       <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-        <h1 style={{ fontSize: 20 }}>Đặt lại mật khẩu thành công</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Đặt lại mật khẩu thành công</h1>
         <Button onClick={() => router.push("/auth/login")} style={{ marginTop: "var(--spacing-16)" }}>
           Đăng nhập
         </Button>
@@ -50,7 +50,7 @@ function ResetPasswordForm() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 20 }}>Đặt lại mật khẩu</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Đặt lại mật khẩu</h1>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input type="text" placeholder="Mã đặt lại" value={token} onChange={(e) => setToken(e.target.value)} required />

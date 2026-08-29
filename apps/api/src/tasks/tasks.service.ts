@@ -136,7 +136,7 @@ export class TasksService {
       ...(dto.description !== undefined && { description: dto.description }),
       ...(dto.assigneeId !== undefined && { assigneeId: dto.assigneeId }),
       ...(dto.priority !== undefined && { priority: dto.priority }),
-      ...(dto.dueAt !== undefined && { dueAt: new Date(dto.dueAt) }),
+      ...(dto.dueAt !== undefined && { dueAt: dto.dueAt ? new Date(dto.dueAt) : null }),
     });
     const saved = await this.tasks.save(task);
     await this.invalidateTask(saved);

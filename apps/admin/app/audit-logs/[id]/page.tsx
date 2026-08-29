@@ -52,7 +52,7 @@ export default function AdminAuditLogDetailPage() {
         {error && <ErrorState message={error} />}
         {log && (
           <Card>
-            <h1 style={{ fontSize: 20, marginBottom: "var(--spacing-12)" }}>Audit Log</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Audit Log</h1>
             <table>
               <tbody>
                 {FIELD_LABELS.map(([field, label]) => (

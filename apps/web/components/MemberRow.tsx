@@ -57,8 +57,16 @@ export function MemberRow({
               </select>
             )}
             {onRemove && (
+              // Phase 5 (Family Management, design conformance): User
+              // Web.dc.html's `family` screen names components:["MemberRow",
+              // "Avatar","Button"] — this raw <button> had no `chonai-btn`
+              // class, so (same bug class as Admin Settings, Phase 4) it had
+              // zero hover/focus-visible/disabled feedback. `chonai-btn`
+              // (base only, no variant) preserves the exact existing
+              // destructive-outline look while restoring the shared states.
               <button
                 onClick={() => onRemove(member)}
+                className="chonai-btn"
                 style={{
                   fontSize: 12,
                   color: "var(--color-status-error)",

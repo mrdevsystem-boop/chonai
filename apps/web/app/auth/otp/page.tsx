@@ -39,7 +39,7 @@ function OtpForm() {
 
   return (
     <main style={{ maxWidth: 360, margin: "80px auto", padding: "var(--spacing-24)" }}>
-      <h1 style={{ fontSize: 20 }}>Nhập mã OTP</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Nhập mã OTP</h1>
       <p style={{ color: "var(--color-text-secondary)" }}>Đã gửi tới {phone}</p>
       <form onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-16)" }}>
         <Input

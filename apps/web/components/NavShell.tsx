@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode, useEffect, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useState } from "react";
 import { clearTokens } from "../lib/api";
 
 /**
@@ -55,6 +55,31 @@ const familyLinks = [
   { href: "/shopping", label: "Shopping" },
   { href: "/family", label: "Thành viên" },
 ];
+
+/**
+ * Canonical active/inactive nav-item colors — read directly from
+ * `User Web.dc.html`'s own state (`navActiveBg`/`navActiveColor`, line
+ * 977-978): active = background '#EFEBFC' + color '#6C5CE7'; inactive =
+ * transparent + '#5F6368'. No token file entry names '#EFEBFC' exactly,
+ * so this maps to the closest existing token pairing with the same
+ * intent (a light tint of action.primary behind the active item) —
+ * `--color-action-secondary` — rather than hardcoding a one-off hex not
+ * in the token system. Was previously entirely missing: only a
+ * bold/normal fontWeight toggle existed, no color or background change.
+ */
+function navLinkStyle(active: boolean): CSSProperties {
+  return {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    padding: "9px 8px",
+    borderRadius: "var(--radius-md)",
+    background: active ? "var(--color-action-secondary)" : "transparent",
+    color: active ? "var(--color-action-primary)" : "var(--color-text-secondary)",
+    fontWeight: 500,
+    textDecoration: "none",
+  };
+}
 
 type Viewport = "desktop" | "tablet" | "mobile";
 
@@ -151,17 +176,13 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
 
   const topLinks = (
     <>
-      <Link
-        href="/home"
-        title="Trang chủ"
-        style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/home" ? 700 : 400 }}
-      >
+      <Link href="/home" title="Trang chủ" style={navLinkStyle(pathname === "/home")}>
         <Icon path={icons.home} /> {showLabels && "Trang chủ"}
       </Link>
-      <Link href="/ai" title="AI" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/ai" ? 700 : 400 }}>
+      <Link href="/ai" title="AI" style={navLinkStyle(pathname === "/ai")}>
         <Icon path={icons.ai} /> {showLabels && "AI"}
       </Link>
-      <Link href="/deal" title="Deal" style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname === "/deal" ? 700 : 400 }}>
+      <Link href="/deal" title="Deal" style={navLinkStyle(pathname === "/deal")}>
         <Icon path={icons.deal} /> {showLabels && "Deal"}
       </Link>
     </>
@@ -172,15 +193,11 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
       <Link
         href="/notifications"
         title="Thông báo"
-        style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "var(--spacing-12)", fontWeight: pathname === "/notifications" ? 700 : 400 }}
+        style={{ ...navLinkStyle(pathname === "/notifications"), marginTop: "var(--spacing-12)" }}
       >
         <Icon path={icons.notifications} /> {showLabels && `Thông báo${unreadCount > 0 ? ` (${unreadCount})` : ""}`}
       </Link>
-      <Link
-        href="/settings"
-        title="Cài đặt"
-        style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: pathname?.startsWith("/settings") ? 700 : 400 }}
-      >
+      <Link href="/settings" title="Cài đặt" style={navLinkStyle(pathname?.startsWith("/settings") ?? false)}>
         <Icon path={icons.settings} /> {showLabels && "Cài đặt"}
       </Link>
       <button
@@ -263,7 +280,7 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
               <div style={{ marginTop: "var(--spacing-12)", fontSize: 12, color: "var(--color-text-tertiary)", fontWeight: 600 }}>GIA ĐÌNH</div>
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-8)", paddingLeft: 4 }}>
                 {familyLinks.map((l) => (
-                  <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
+                  <Link key={l.href} href={l.href} style={navLinkStyle(pathname?.startsWith(l.href) ?? false)}>
                     {l.label}
                   </Link>
                 ))}
@@ -306,8 +323,17 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
                 borderLeft: inFamilySection ? "2px solid var(--color-action-primary)" : "2px solid transparent",
               }}
             >
+              {/* Design conformance (Phase 5): this desktop-sidebar branch
+                  previously used only `fontWeight` for its active state —
+                  inconsistent with (a) every other desktop nav item (Home/
+                  AI/Deal/Settings, all via navLinkStyle()) and (b) this
+                  exact same familyLinks array's own drawer/mobile rendering
+                  a few lines above, which already correctly calls
+                  navLinkStyle(). Not a new style — reusing the function
+                  already used everywhere else; the borderLeft group-accent
+                  above is untouched/additive. */}
               {familyLinks.map((l) => (
-                <Link key={l.href} href={l.href} style={{ fontWeight: pathname?.startsWith(l.href) ? 700 : 400 }}>
+                <Link key={l.href} href={l.href} style={navLinkStyle(pathname?.startsWith(l.href) ?? false)}>
                   {l.label}
                 </Link>
               ))}
@@ -318,7 +344,7 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
           // đình" icon rather than 5 additional icon-only rows — see the
           // file-level doc comment for why this is a documented
           // simplification, not a silent omission.
-          <Link href="/family" title="Gia đình" style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "var(--spacing-4)", fontWeight: inFamilySection ? 700 : 400 }}>
+          <Link href="/family" title="Gia đình" style={{ ...navLinkStyle(inFamilySection), marginTop: "var(--spacing-4)" }}>
             <Icon path={icons.family} />
           </Link>
         )}
