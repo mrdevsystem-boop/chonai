@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
+import '../auth_prompt.dart';
 import '../current_family.dart';
 import '../models.dart';
 import '../tokens.dart';
@@ -34,6 +35,7 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
   Family? _family;
   List<Task>? _tasks;
   int _unreadCount = 0;
+  bool _needsAuth = false;
   String? _error;
 
   @override
@@ -42,8 +44,20 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
     _load();
   }
 
+  /// Phase 7B (Mobile public-first audit, Owner decision 2026-08-30):
+  /// Family Management is the Owner's own flagship "must remain protected"
+  /// example. `_needsAuth` gates the ENTIRE tab body (build() below, not
+  /// just the overview card) — this is deliberately more than the
+  /// AI/Deal/Tôi tabs get, because this screen's own `items` list is the
+  /// only way to reach Nhiệm vụ/Calendar/Checklists/Shopping/Thành viên
+  /// (none of those 5 screens are individually gated — they're unreachable
+  /// without first clearing this gate, so gating here protects all of them
+  /// transitively, per "minimum required change").
   Future<void> _load() async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _needsAuth = false;
+    });
     try {
       final family = await fetchCurrentFamily();
       if (family == null) {
@@ -60,12 +74,28 @@ class _FamilyHubScreenState extends State<FamilyHubScreen> {
         _unreadCount = (results[1] as List).length;
       });
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        if (e.code == 'UNAUTHORIZED') {
+          _needsAuth = true;
+        } else {
+          _error = e.message;
+        }
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_needsAuth) {
+      return ListView(
+        padding: const EdgeInsets.all(ChonaiSpacing.s16),
+        children: [
+          Text('Gia đình', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: ChonaiSpacing.s16),
+          AuthRequiredPrompt(message: 'Đăng nhập để xem gia đình của bạn.', onAuthenticated: _load),
+        ],
+      );
+    }
     final items = <(IconData, String, WidgetBuilder)>[
       (Icons.check_circle_outline, 'Nhiệm vụ', (_) => const TasksPushScreen()),
       (Icons.calendar_today_outlined, 'Calendar', (_) => const CalendarScreen()),

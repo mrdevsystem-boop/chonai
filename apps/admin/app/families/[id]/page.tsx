@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { adminApiFetch } from "../../../lib/api";
 import { Card, ErrorState, Skeleton } from "../../../components/ui";
 import { NavShell } from "../../../components/NavShell";
@@ -9,6 +10,8 @@ interface MemberRow {
   id: string;
   userId: string;
   role: string;
+  displayName: string | null;
+  phone: string;
 }
 interface FamilyDetail {
   id: string;
@@ -17,7 +20,13 @@ interface FamilyDetail {
   members: MemberRow[];
 }
 
-/** Screen: familyDetail — GET /admin/families/:id. Read-only by design for this release (C16). */
+/**
+ * Screen: familyDetail — GET /admin/families/:id. Read-only by design for
+ * this release (C16). Phase 7: `Admin Web.dc.html#familyDetail` names
+ * `actions_vi:["Nhấp thành viên để mở User Detail"]` — each member row now
+ * shows their real name/phone (backend enrichment, `admin.service.ts`) and
+ * links to `/users/:userId`.
+ */
 export default function FamilyDetailPage() {
   const params = useParams<{ id: string }>();
   const [family, setFamily] = useState<FamilyDetail | null>(null);
@@ -38,12 +47,51 @@ export default function FamilyDetailPage() {
           <Card>
             <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{family.name}</h1>
             <p style={{ color: "var(--color-text-tertiary)" }}>Created {new Date(family.createdAt).toLocaleDateString()}</p>
-            <h3>Members ({family.members.length})</h3>
-            <ul>
-              {family.members.map((m) => (
-                <li key={m.id}>{m.role}</li>
-              ))}
-            </ul>
+            <div style={{ marginTop: "var(--spacing-16)", paddingTop: "var(--spacing-16)", borderTop: "1px solid var(--color-border-default)" }}>
+              <div style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)", marginBottom: "var(--spacing-8)" }}>
+                THÀNH VIÊN ({family.members.length})
+              </div>
+              {/* Phase 7 deep-verify: live-caught via a real zero-member
+                  family in the dataset — this branch previously rendered
+                  nothing (an empty flex div), inconsistent with User
+                  Detail's own "Không thuộc gia đình nào." empty state for
+                  the symmetric case. Reusing that exact pattern, not
+                  inventing new copy/styling. */}
+              {family.members.length === 0 ? (
+                <p style={{ color: "var(--color-text-tertiary)" }}>Chưa có thành viên.</p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-8)" }}>
+                  {family.members.map((m) => (
+                    <Link
+                      key={m.id}
+                      href={`/users/${m.userId}`}
+                      /* Phase 7 deep-verify: live-caught — this row's height
+                         (37px for a single-line "(name) · phone" member)
+                         drops below `--touch-target-min` (44px). The
+                         earlier check that judged this link "OK" happened
+                         to hit a member whose wrapped 2-line content pushed
+                         it to 77px — that was a lucky case, not a general
+                         guarantee. Same token fix as User/Task Detail's
+                         links, applied here for consistency. */
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        minHeight: "var(--touch-target-min)",
+                        padding: "var(--spacing-8) 0",
+                        borderBottom: "1px solid var(--color-border-default)",
+                      }}
+                    >
+                      <span>
+                        <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName ?? m.phone ?? "(no name)"}</span>
+                        {m.displayName && <span style={{ color: "var(--color-text-tertiary)", fontSize: "var(--font-size-caption)" }}> · {m.phone}</span>}
+                      </span>
+                      <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)" }}>{m.role}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </Card>
         )}
       </div>

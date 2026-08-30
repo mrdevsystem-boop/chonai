@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
+import '../auth_prompt.dart';
 import '../models.dart';
 import '../tokens.dart';
 import 'product_widgets.dart';
@@ -31,6 +32,7 @@ class _DealRadarScreenState extends State<DealRadarScreen> {
   List<WatchlistItem>? _items;
   final Map<String, Product> _products = {};
   bool _loading = true;
+  bool _needsAuth = false;
   String? _error;
 
   @override
@@ -39,10 +41,16 @@ class _DealRadarScreenState extends State<DealRadarScreen> {
     _load();
   }
 
+  /// Phase 7B (Mobile public-first audit): Deal is a top-level tab reachable
+  /// without ever passing through Family. A guest's 401 here now sets
+  /// `_needsAuth` (checked below the always-rendered header/filter chips —
+  /// see nav_shell_test.dart, which asserts those render regardless of
+  /// load state) instead of the raw `_error` text.
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
+      _needsAuth = false;
     });
     try {
       final res = await ApiClient.get('/deal-radar/watchlist?status=$_statusFilter') as Map<String, dynamic>;
@@ -58,7 +66,13 @@ class _DealRadarScreenState extends State<DealRadarScreen> {
       }));
       if (mounted) setState(() => _items = items);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        if (e.code == 'UNAUTHORIZED') {
+          _needsAuth = true;
+        } else {
+          _error = e.message;
+        }
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -100,6 +114,9 @@ class _DealRadarScreenState extends State<DealRadarScreen> {
           Expanded(
             child: Builder(builder: (context) {
               if (_loading) return const Center(child: CircularProgressIndicator());
+              if (_needsAuth) {
+                return AuthRequiredPrompt(message: 'Đăng nhập để xem Deal Radar của bạn.', onAuthenticated: _load);
+              }
               if (_error != null) return Center(child: Text(_error!, style: const TextStyle(color: ChonaiColors.statusError)));
               if (_items == null || _items!.isEmpty) {
                 return const Center(child: Text('Chưa theo dõi sản phẩm nào', style: TextStyle(color: ChonaiColors.textTertiary)));

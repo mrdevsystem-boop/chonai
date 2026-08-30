@@ -76,6 +76,7 @@ describe("AdminService — audit logs (C17)", () => {
 describe("AdminService — tasks + notifications", () => {
   let service: AdminService;
   let tasksRepo: any;
+  let familiesRepo: any;
   let notificationsRepo: any;
   let audit: any;
   const ctx: AdminRequestContext = { adminUserId: "admin-1", requestId: "req-1", ipAddress: "127.0.0.1", userAgent: "jest" };
@@ -87,11 +88,15 @@ describe("AdminService — tasks + notifications", () => {
       getMany: jest.fn(async () => [{ id: "task-1", familyId: "fam-1", status: "TODO" }]),
     };
     tasksRepo = { createQueryBuilder: jest.fn(() => taskQb), findOne: jest.fn() };
+    // Phase 7 (Admin cross-navigation): getTask() now also reads the task's
+    // family (for the Family Detail link's display name) — findOne here
+    // stands in for that one extra read.
+    familiesRepo = { findOne: jest.fn(async () => ({ id: "fam-1", name: "Test Family" })) };
     notificationsRepo = { find: jest.fn(async () => [{ id: "notif-1", familyId: "fam-1" }]), findOne: jest.fn() };
     audit = { record: jest.fn() };
     service = new AdminService(
       {} as any,
-      {} as any,
+      familiesRepo,
       {} as any,
       tasksRepo,
       {} as any,
@@ -126,10 +131,11 @@ describe("AdminService — tasks + notifications", () => {
     expect(qb.andWhere).not.toHaveBeenCalled();
   });
 
-  it("getTask returns the row and writes an ADMIN_TASK_VIEW audit entry with familyId", async () => {
+  it("getTask returns the row (enriched with familyName) and writes an ADMIN_TASK_VIEW audit entry with familyId", async () => {
     tasksRepo.findOne.mockResolvedValue({ id: "task-1", familyId: "fam-1" });
     const result = await service.getTask(ctx, "task-1");
-    expect(result).toEqual({ id: "task-1", familyId: "fam-1" });
+    expect(result).toEqual({ id: "task-1", familyId: "fam-1", familyName: "Test Family" });
+    expect(familiesRepo.findOne).toHaveBeenCalledWith({ where: { id: "fam-1" } });
     expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_TASK_VIEW", resourceId: "task-1", familyId: "fam-1" }));
   });
 

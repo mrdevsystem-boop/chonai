@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { adminApiFetch } from "../../../lib/api";
 import { Card, ErrorState, Skeleton } from "../../../components/ui";
 import { NavShell } from "../../../components/NavShell";
@@ -9,6 +10,7 @@ interface TaskDetail {
   id: string;
   title: string;
   familyId: string;
+  familyName: string | null;
   assigneeId: string | null;
   status: "TODO" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
   priority: "LOW" | "NORMAL" | "HIGH" | "URGENT";
@@ -51,7 +53,18 @@ export default function AdminTaskDetailPage() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 16 }}>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-tertiary)", textTransform: "uppercase" }}>Gia đình</div>
-                <div>{task.familyId.slice(0, 8)}…</div>
+                {/* Phase 7 deep-verify: live-caught — computed height was
+                    20px (inline text), under the canonical
+                    `--touch-target-min` (44px). Same token/fix as User
+                    Detail's family links. */}
+                <div>
+                  <Link
+                    href={`/families/${task.familyId}`}
+                    style={{ display: "inline-flex", alignItems: "center", minHeight: "var(--touch-target-min)", color: "var(--color-action-primary)", fontWeight: 500 }}
+                  >
+                    {task.familyName ?? `${task.familyId.slice(0, 8)}…`}
+                  </Link>
+                </div>
               </div>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-text-tertiary)", textTransform: "uppercase" }}>Người thực hiện</div>

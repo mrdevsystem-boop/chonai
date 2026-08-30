@@ -55,6 +55,21 @@ class ChonaiRadius {
 /// CHONAI_SOURCE_CONFLICT_DECISIONS.md) — loaded via the `google_fonts`
 /// package (the same official Google Fonts source Web/Admin pull from via
 /// next/font), not a substitute typeface.
+/// tokens/dimensions.json: `touchTargetMin: 44` — same value as Web/Admin's
+/// `--touch-target-min: 44px` (already used for every cross-nav link fix
+/// on Web/Admin this session). No Dart constant existed for it here; kept
+/// local to this file since it's only needed once, below.
+const double _touchTargetMin = 44.0;
+
+/// FINAL OWNER GATE: live-caught — with no `elevatedButtonTheme` set,
+/// every `ElevatedButton` in the app (Login/Register/Forgot-Password's
+/// submit buttons, and the new `AuthRequiredPrompt`'s "Đăng nhập" button)
+/// fell back to Material 3's own default `minimumSize` of `Size(64, 40)` —
+/// 40dp tall, under the canonical 44px minimum (COMPONENT_SPEC.md line 43,
+/// "Touch target ≥44px on all platforms"). Component-level fix (the
+/// theme, not per-button) since the gap was systemic across the whole app,
+/// not specific to any one screen — same discipline as Web's
+/// `navLinkStyle()` fix in this same gate.
 final chonaiTheme = ThemeData(
   useMaterial3: true,
   scaffoldBackgroundColor: ChonaiColors.backgroundSecondary,
@@ -65,5 +80,8 @@ final chonaiTheme = ThemeData(
   ),
   textTheme: GoogleFonts.beVietnamProTextTheme().copyWith(
     bodyMedium: GoogleFonts.beVietnamPro(color: ChonaiColors.textPrimary),
+  ),
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(minimumSize: const Size(64, _touchTargetMin)),
   ),
 );

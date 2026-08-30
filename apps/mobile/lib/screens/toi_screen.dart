@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
+import '../auth_prompt.dart';
 import '../tokens.dart';
 import 'ai_memory_screen.dart';
 import 'business_screen.dart';
@@ -20,6 +21,7 @@ class ToiScreen extends StatefulWidget {
 
 class _ToiScreenState extends State<ToiScreen> {
   Map<String, dynamic>? _me;
+  bool _needsAuth = false;
   String? _error;
 
   @override
@@ -28,12 +30,24 @@ class _ToiScreenState extends State<ToiScreen> {
     _load();
   }
 
+  /// Phase 7B (Mobile public-first audit): "Tôi" (Profile) is inherently
+  /// account identity — there's no meaningful guest version of this screen
+  /// (an empty avatar/name with a settings-links list would just be
+  /// confusing), so a guest's 401 gates the whole tab, same treatment as
+  /// AI/Deal/Family.
   Future<void> _load() async {
+    setState(() => _needsAuth = false);
     try {
       final me = await ApiClient.get('/auth/me') as Map<String, dynamic>;
       setState(() => _me = me);
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        if (e.code == 'UNAUTHORIZED') {
+          _needsAuth = true;
+        } else {
+          _error = e.message;
+        }
+      });
     }
   }
 
@@ -41,6 +55,11 @@ class _ToiScreenState extends State<ToiScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_needsAuth) {
+      return Center(
+        child: AuthRequiredPrompt(message: 'Đăng nhập để xem hồ sơ của bạn.', onAuthenticated: _load),
+      );
+    }
     final displayName = _me?['displayName'] as String? ?? _me?['phone'] as String? ?? '';
     final initials = displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : '?';
 

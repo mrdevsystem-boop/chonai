@@ -26,7 +26,7 @@ import { NavShell } from "../../components/NavShell";
  */
 export default function HomePage() {
   const router = useRouter();
-  const { family, loading: familyLoading, error: familyError } = useCurrentFamily();
+  const { family, loading: familyLoading, error: familyError, isAuthenticated } = useCurrentFamily({ allowGuest: true });
   const [tasks, setTasks] = useState<TaskRowData[] | null>(null);
   const [events, setEvents] = useState<EventRowData[] | null>(null);
   const [suggestions, setSuggestions] = useState<{ text: string }[]>([]);
@@ -59,7 +59,35 @@ export default function HomePage() {
         </div>
       )}
       {(familyError || error) && <ErrorState message={familyError ?? error ?? ""} />}
-      {family === null && !familyLoading && <EmptyState message="Bạn chưa thuộc gia đình nào." />}
+      {/*
+        Phase 7B (public-access audit, Owner decision 2026-08-30): guest
+        (no session) and "logged in, zero families" are different states
+        and need different copy — the old single EmptyState branch used
+        the logged-in wording for both, which is misleading for a guest
+        who was never asked to log in. No canonical copy exists for this
+        new guest state (it couldn't be reached before this pass), so this
+        is new but minimal text using only the existing action-primary
+        link pattern already used elsewhere in this file (see "Xem tất cả
+        nhiệm vụ →" below) — no new color/spacing/component invented.
+      */}
+      {!isAuthenticated && !familyLoading && (
+        <EmptyState message="Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn." />
+      )}
+      {isAuthenticated && family === null && !familyLoading && <EmptyState message="Bạn chưa thuộc gia đình nào." />}
+      {!isAuthenticated && !familyLoading && (
+        <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          {/* FINAL OWNER GATE: live-caught — this link measured 20px,
+              under COMPONENT_SPEC.md's canonical 44px touch target. Same
+              `--touch-target-min` token used everywhere else in this
+              codebase (Admin's cross-nav links, NavShell's own items). */}
+          <Link
+            href="/auth/login"
+            style={{ display: "inline-flex", alignItems: "center", minHeight: "var(--touch-target-min)", color: "var(--color-action-primary)", fontWeight: 500 }}
+          >
+            Đăng nhập →
+          </Link>
+        </div>
+      )}
 
       {/*
         User Web.dc.html#home responsive: "CSS grid with auto-fit/minmax:

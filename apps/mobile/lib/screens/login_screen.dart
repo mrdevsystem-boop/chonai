@@ -10,8 +10,19 @@ import 'forgot_password_screen.dart';
 /// sign-in path. OTP infrastructure (otp_screen.dart, POST
 /// /auth/request-otp|verify-otp) is preserved unchanged, just no longer
 /// linked from this screen — see the Owner's canonical flow diagram.
+///
+/// Phase 7B (Mobile public-first audit): [asGate] distinguishes two call
+/// sites. Default (`false`, unchanged): the app's own root entry point
+/// (`main.dart`) or manual navigation — success resets the stack to
+/// `HomeScreen`, as before. `true`: pushed on top of a protected screen by
+/// `AuthRequiredPrompt` (a feature gate, not the app's entry point) —
+/// success pops back to that screen (`Navigator.pop(context, true)`)
+/// instead of resetting to Home, so the caller can retry its own load and
+/// the user continues the exact feature they were trying to reach. This is
+/// the Flutter-idiomatic equivalent of Web's `?returnTo=` query param.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool asGate;
+  const LoginScreen({super.key, this.asGate = false});
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -34,10 +45,14 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       await ApiClient.setTokens(data['accessToken'], data['refreshToken']);
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
-        (route) => false,
-      );
+      if (widget.asGate) {
+        Navigator.of(context).pop(true);
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (route) => false,
+        );
+      }
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {

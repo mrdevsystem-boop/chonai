@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch, ApiClientError, setTokens } from "../../../lib/api";
 import { Button, Input } from "../../../components/ui";
 
@@ -17,9 +17,23 @@ interface LoginResponse {
  * sign-in path. The phone/OTP endpoints and `/auth/otp` page still exist
  * unchanged (see AuthService) — this screen's own flow just no longer
  * routes through them, per the Owner's canonical flow diagram.
+ *
+ * Phase 7B: wrapped in <Suspense> because `useSearchParams()` (added for
+ * the `returnTo` progressive-auth flow below) requires it for static
+ * prerendering — `next build` fails without this boundary
+ * ("useSearchParams() should be wrapped in a suspense boundary").
  */
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,7 +46,16 @@ export default function LoginPage() {
     try {
       const res = await apiFetch<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
       setTokens(res.accessToken, res.refreshToken);
-      router.push("/home");
+      // Phase 7B (progressive auth, Owner decision 2026-08-30): "quay lại
+      // đúng feature ban đầu" — a protected page's 401 redirect now carries
+      // ?returnTo=<path>, so login should hand the user back to it instead
+      // of always dropping them on /home. Only a same-origin relative path
+      // is honored (must start with "/", never "//") — an external
+      // ?returnTo value is untrusted input and must not become an
+      // open redirect.
+      const returnTo = searchParams.get("returnTo");
+      const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/home";
+      router.push(safeReturnTo);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Something went wrong");
     } finally {

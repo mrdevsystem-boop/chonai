@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api_client.dart';
+import '../auth_prompt.dart';
 import '../current_family.dart';
 import '../models.dart';
 import '../tokens.dart';
@@ -38,6 +39,7 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
   Task? _nextTask;
   CalendarEvent? _nextEvent;
   bool _loading = true;
+  bool _isGuest = false;
   String? _error;
 
   @override
@@ -46,13 +48,20 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
     _load();
   }
 
+  /// Phase 7B (Mobile public-first audit, Owner decision 2026-08-30):
+  /// mirrors apps/web/app/home/page.tsx's `useCurrentFamily({allowGuest:
+  /// true})` — a guest (no token) is the expected default now that this is
+  /// the app's public entry point, not an error. `_isGuest` distinguishes
+  /// that from "logged in, zero families" (`_family == null && !_isGuest`)
+  /// so `build()` doesn't reuse the wrong copy for the wrong state.
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
+    _isGuest = await ApiClient.accessToken == null;
     try {
-      final family = await fetchCurrentFamily();
+      final family = await fetchCurrentFamily(allowGuest: true);
       if (family == null) {
         setState(() {
           _family = null;
@@ -141,7 +150,20 @@ class _TrangChuScreenState extends State<TrangChuScreen> {
           const SizedBox(height: ChonaiSpacing.s16),
           const Text('GIA ĐÌNH', style: TextStyle(fontWeight: FontWeight.bold, color: ChonaiColors.textTertiary, fontSize: 12)),
           const SizedBox(height: ChonaiSpacing.s8),
-          if (_family == null)
+          // Phase 7B: "guest" and "logged in, zero families" are different
+          // states and shouldn't share copy — mirrors the same distinction
+          // made on Web's Home (apps/web/app/home/page.tsx).
+          if (_isGuest)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(ChonaiSpacing.s16),
+                child: AuthRequiredPrompt(
+                  message: 'Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn.',
+                  onAuthenticated: _load,
+                ),
+              ),
+            )
+          else if (_family == null)
             const Card(child: Padding(padding: EdgeInsets.all(ChonaiSpacing.s16), child: Text('Bạn chưa thuộc gia đình nào.')))
           else
             Card(

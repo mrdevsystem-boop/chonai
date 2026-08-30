@@ -23,6 +23,18 @@ function getAccessToken(): string | null {
 }
 
 /**
+ * Phase 7B (public-access + progressive-auth audit, Owner decision
+ * 2026-08-30): "Web/App mặc định KHÔNG cần đăng nhập. Chỉ yêu cầu đăng
+ * nhập khi người dùng đi vào tính năng cần tài khoản." Callers that need
+ * to render a public/guest state instead of triggering an authenticated
+ * fetch (Home's `useCurrentFamily`, in particular) need this without
+ * reaching into localStorage directly from a component.
+ */
+export function hasAccessToken(): boolean {
+  return getAccessToken() !== null;
+}
+
+/**
  * Decodes (never verifies — the backend is the only authority, C13/C14) the
  * access token's `sub` claim, purely so the UI can hide actions a role
  * cannot take. The backend independently re-checks every mutating call
@@ -87,7 +99,12 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     const isUnauthenticatedEndpoint = UNAUTHENTICATED_PATHS.some((p) => path.startsWith(p));
     if (code === "UNAUTHORIZED" && !isUnauthenticatedEndpoint && typeof window !== "undefined") {
       clearTokens();
-      window.location.href = "/auth/login";
+      // Phase 7B: preserve where the user was trying to go so login can
+      // send them back (progressive auth — "quay lại đúng feature ban
+      // đầu"), instead of always dropping them on /home. Only the current
+      // path+search is carried, never anything from response data.
+      const returnTo = window.location.pathname + window.location.search;
+      window.location.href = `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
     }
     throw new ApiClientError(code, err.error?.message ?? "Request failed");
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../api_client.dart';
+import '../auth_prompt.dart';
 import '../current_family.dart';
 import '../models.dart';
 import '../tokens.dart';
@@ -21,6 +22,7 @@ class _AiScreenState extends State<AiScreen> {
   final _inputController = TextEditingController();
   bool _loading = true;
   bool _sending = false;
+  bool _needsAuth = false;
   String? _error;
   final _scrollController = ScrollController();
 
@@ -30,8 +32,17 @@ class _AiScreenState extends State<AiScreen> {
     _load();
   }
 
+  /// Phase 7B (Mobile public-first audit): AI is a top-level tab reachable
+  /// without ever passing through Family, and `fetchCurrentFamily()` here
+  /// keeps its default (gated) behavior — a guest's `/families` call still
+  /// 401s. Previously that just became raw `_error` text under the AppBar;
+  /// now an UNAUTHORIZED result sets `_needsAuth` so `build()` can show
+  /// `AuthRequiredPrompt` instead, same treatment as Family/Deal/Tôi.
   Future<void> _load() async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _needsAuth = false;
+    });
     try {
       final family = await fetchCurrentFamily();
       if (family == null) {
@@ -54,7 +65,11 @@ class _AiScreenState extends State<AiScreen> {
       final suggestions = await ApiClient.get('/ai/suggestions?familyId=${family.id}') as List<dynamic>;
       _suggestions = suggestions.map((e) => AiSuggestion.fromJson(e)).toList();
     } on ApiException catch (e) {
-      _error = e.message;
+      if (e.code == 'UNAUTHORIZED') {
+        _needsAuth = true;
+      } else {
+        _error = e.message;
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -132,6 +147,9 @@ class _AiScreenState extends State<AiScreen> {
       appBar: AppBar(title: const Text('Trợ lý AI')),
       body: Builder(builder: (context) {
         if (_loading) return const Center(child: CircularProgressIndicator());
+        if (_needsAuth) {
+          return AuthRequiredPrompt(message: 'Đăng nhập để trò chuyện với AI.', onAuthenticated: _load);
+        }
         if (_error != null && _messages.isEmpty) return Center(child: Text(_error!, style: const TextStyle(color: ChonaiColors.statusError)));
         return Column(
           children: [

@@ -50,21 +50,26 @@ export default function AdminShoppingPage() {
       {!lists && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {filtered && filtered.length === 0 && <EmptyState message="Không có danh sách." />}
+      {/* Phase 7: same overflow-wrapper gap already fixed on Audit Logs/Tasks
+          (Round 2) — see Checklists' identical comment for why no minWidth
+          is forced on this single-column table. */}
       {filtered && filtered.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Tên</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((l) => (
-              <tr key={l.id} onClick={() => openDetail(l.id)} style={{ cursor: "pointer" }}>
-                <td>{l.name}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Tên</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((l) => (
+                <tr key={l.id} onClick={() => openDetail(l.id)} style={{ cursor: "pointer" }}>
+                  <td>{l.name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {detail && (

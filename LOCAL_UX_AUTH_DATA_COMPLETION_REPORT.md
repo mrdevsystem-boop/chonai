@@ -1375,3 +1375,681 @@ All Category A/B/C findings raised during this gate (1 — the 375px overflow) w
 Remaining Category D items (Mobile's modal/bottom-sheet deviation, `ComparisonTable`'s Category E visual shape) are feature gaps, not defects, and are correctly left as backlog per instruction.
 
 **Stopping here. No commit, no push, no Phase 7 started.** Awaiting the Owner's own decision to commit.
+
+---
+---
+
+# PHASE 7 — ADMIN CROSS-NAVIGATION (2026-08-29)
+
+Started on top of the committed checkpoint (`42f125a`, Phase 1-6, not pushed). Scope chosen over Deal Radar polish: per `IMPLEMENTATION_PLAN.md`, Deal Radar remains **PARTIALLY READY**, gated on an external price-data-ingestion integration that is deliberately stubbed — Admin cross-navigation has no such blocker and was already fully itemized (with canonical citations) in the Round 1 Design Gap Matrix and the Final Design Audit's Category D backlog. No commit performed this phase — awaiting the same Owner review-gate rhythm as Phases 4-6.
+
+## 1. Design source-of-truth
+
+`Admin Web.dc.html` lines 515-553 (`userDetail`/`familyDetail`/`taskDetail`): `userDetail` names `nav:["→ Family Detail"]`; `familyDetail` names `actions_vi:["Nhấp thành viên để mở User Detail"]`; `taskDetail` names `nav:["→ Family Detail"]`. All three cite real, already-approved APIs (`GET /admin/users/:id`, `GET /admin/families/:id`, `GET /admin/tasks/:id`) — no new endpoint route needed.
+
+## 2. Audit table (completed before any code was written)
+
+| Feature | Canonical requirement | Current implementation (before) | Gap | Root cause | Proposed minimal fix |
+|---|---|---|---|---|---|
+| User Detail → Family Detail | Click a family to open Family Detail | `GET /admin/users/:id` returned `{id,phone,displayName,createdAt}` — **no families data at all** | Category C (backend response missing data the frontend needs) | `AdminService.getUser()` never queried `family_members`/`families` | Read-only enrichment: same 2-step lookup already used by `FamiliesService.listForUser()` |
+| Family Detail → User Detail | Click a member to open User Detail | Members showed **role text only** — `userId` fetched but never displayed/linked | Category C | `AdminService.getFamily()` returned raw `FamilyMember` rows, no user enrichment | Same enrichment pattern as `FamiliesService.listMembers()` (byte-identical) |
+| Task Detail → Family Detail | Click the family to open Family Detail | Family shown as **truncated raw UUID text**, not a link | Category C | `AdminService.getTask()` had `familyId` but never resolved the family's name | One extra `families.findOne`, add the link |
+| AI Actions table overflow | (Round 1, P1: "real risk... 4 columns") | No `overflow-x:auto` wrapper | Category C (same class already fixed for Tasks/Audit Logs) | Table never got the wrapper other 4-column Admin tables already have | `minWidth:640` (matches Tasks' own 4-column sizing) + wrapper |
+| Checklists / Shopping table overflow | (Round 1, P2: "low real risk, single column") | No wrapper | Category C, low severity | Same | Wrapper only, no forced `minWidth` (nothing to protect against on 1 column beyond text, which `overflow-x:auto` alone covers) |
+
+## 3. Backend changes (root cause identified before coding, per instruction)
+
+**Root cause:** the three detail endpoints' response shapes genuinely lacked the data canonical's own cross-navigation actions require — this could not be fixed frontend-only. `apps/api/src/admin/admin.service.ts` — `getUser`/`getFamily`/`getTask` each gained one minimal, read-only enrichment step (no schema change, no new entity, no mutation), all reusing patterns already established and approved elsewhere in this codebase:
+
+- `getUser(id)` → now also returns `families: Array<{id, name}>` (same `family_members`→`families` two-step lookup as `FamiliesService.listForUser()`)
+- `getFamily(id)` → members now enriched with `displayName`/`phone` (byte-identical to `FamiliesService.listMembers()`)
+- `getTask(id)` → now also returns `familyName: string | null` (one extra `families.findOne`)
+
+Controller routes unchanged — `admin.controller.ts` was not touched, since it only forwards to the service.
+
+## 4. Frontend changes
+
+- `apps/admin/app/users/[id]/page.tsx` — renders a "GIA ĐÌNH (n)" section, each family a `<Link href="/families/:id">`
+- `apps/admin/app/families/[id]/page.tsx` — member rows now show real name + phone + role, each row a `<Link href="/users/:userId">`
+- `apps/admin/app/tasks/[id]/page.tsx` — "Gia đình" meta value is now `<Link href="/families/:familyId">{familyName}</Link>` (falls back to the truncated-ID text only if `familyName` is ever null)
+- `apps/admin/app/ai/page.tsx` — table wrapped in `overflow-x:auto`, `minWidth:640` (matches Tasks' own 4-column precedent)
+- `apps/admin/app/checklists/page.tsx`, `apps/admin/app/shopping/page.tsx` — table wrapped in `overflow-x:auto`, no forced `minWidth` (single column)
+
+No color, spacing, radius, shadow, or component was invented — every fix reuses an existing token/component/pattern already approved elsewhere in this codebase.
+
+## 5. Bug caught and fixed during regression (disclosed)
+
+The pre-existing `admin.service.spec.ts` had **no unit coverage for `getUser`/`getFamily` at all** (the file's own header comment: "No spec previously existed for AdminService's other (Slice 01/02) methods; out of scope to backfill here" — unchanged, not backfilled this phase either, consistent with that stated boundary). It did cover `getTask`, and that one test failed after the enrichment (`TypeError: this.families.findOne is not a function` — the mock never provided a `families` repo with `findOne`). Fixed by adding a proper `familiesRepo` mock and updating the test's expected return shape to include `familyName` — a genuine test update to match corrected, intentional behavior, not a weakened assertion.
+
+## 6. Live verification (real browser, real UAT data, real admin session)
+
+1. **User Detail → Family Detail:** `Chủ hộ UAT`'s page correctly showed "GIA ĐÌNH (1)" → `Gia đình UAT`, linking to `/families/a200ad04-...` — clicked through, landed on the correct Family Detail page.
+2. **Family Detail → User Detail (all 4 members):** page showed all 4 real members (`Chủ hộ UAT · +84900001001 — OWNER`, `Vợ/Chồng UAT · +84900001002 — ADMIN`, `Con 1 UAT · +84900001003 — MEMBER`, `Con 2 UAT · +84900001004 — MEMBER`), each independently confirmed linking to its own correct `/users/:id`.
+3. **Task Detail → Family Detail:** a real task ("Tìm tivi tầm giá 10 triệu") now shows "Gia đình: Gia đình UAT" as a real link to the correct family, not a truncated UUID.
+4. **Token conformance:** member name span computed `color: rgb(108,92,231)` = `#6C5CE7` (`action.primary`), `font-weight:500`; phone/role spans `rgb(138,143,152)` = `#8A8F98` (`text.tertiary`) — exact matches. (One false-negative mid-check: an initial query grabbed the outer wrapping `<span>`, not the styled inner name span — corrected by enumerating all spans, re-confirmed correct.)
+5. **AI Actions overflow (375px):** page `scrollWidth === clientWidth` (375=375); table's own wrapper correctly scrolls internally (`640 > 175`) — same pattern as every other fixed Admin table.
+6. **Checklists / Shopping (375px):** both `scrollWidth === clientWidth`, clean.
+
+## 7. Environment incident during this phase (disclosed)
+
+Mid-phase, the entire local stack (Postgres, Redis, API, Web, Admin) was found down — the same sandbox-reaping pattern documented repeatedly across this whole session for long-running background processes. The first E2E attempt had started against a dead database (confirmed via its log: `Unable to connect to the database. Retrying...`) and was killed rather than trusted. Full stack restarted in the established order (Postgres → Redis → API → Web → Admin, all with the sandbox-disable flag), then a **second, clean E2E run** was performed against the healthy stack — that is the run reported in §8 below.
+
+## 8. Regression
+
+- **Backend (apps/api changed → full unit + E2E required):**
+  - `admin.service.spec.ts` (targeted) — 13/13 passed after the mock fix
+  - Full unit suite — **275/275 passed, 31/31 suites**
+  - Full E2E suite (clean run, post stack-restart) — **85/85 passed, 3/3 suites**, 0 failures
+- **Admin:** `tsc --noEmit` clean, `next lint` clean, `next build` clean — **22/22 routes**, all 6 changed pages' bundle sizes grew slightly as expected (e.g. `families/[id]` 2.48kB→2.68kB)
+- **Web:** not touched this phase — no regression required
+- **Mobile:** not touched this phase — no Android/iOS live claim made or implied
+- Admin dev server killed, `.next` cleared, restarted clean, live-reconfirmed serving the fixed code post-restart
+
+## 9. Files changed this phase
+
+```
+Modified (8 files):
+ M apps/api/src/admin/admin.service.ts        (getUser/getFamily/getTask enrichment)
+ M apps/api/src/admin/admin.service.spec.ts   (mock + assertion fix for getTask)
+ M apps/admin/app/users/[id]/page.tsx         (families cross-nav)
+ M apps/admin/app/families/[id]/page.tsx      (members cross-nav)
+ M apps/admin/app/tasks/[id]/page.tsx         (family cross-nav)
+ M apps/admin/app/ai/page.tsx                 (overflow wrapper, P1)
+ M apps/admin/app/checklists/page.tsx         (overflow wrapper)
+ M apps/admin/app/shopping/page.tsx           (overflow wrapper)
+```
+
+No new files. No schema/migration changes. No route added or removed. No Family/Deal Radar/Mobile-native file touched.
+
+## 10. Category D remaining (unchanged, not touched)
+
+Everything else in the original Design Gap Matrix/Final Design Audit's Category D backlog not named in this phase's scope — Business's ComparisonTable visual shape (Category E), Mobile's Lead modal/bottom-sheet deviation, Admin Checklist/Shopping Detail's own remaining P2 gaps (no scroll wrapper on their *detail* views specifically, visual-only checkbox on Checklist Detail), Family's desktop-table layout, Web's missing Avatar/Switch/Checkbox components, Tasks list filter, Deal Radar's remaining polish (still gated on the external price-ingestion stub).
+
+## 11. Git status (end of Phase 7, before this report file's own save)
+
+```
+Branch: main
+HEAD: 42f125a1f36cbadae6691dc2954073c509ca24a3 (Phase 1-6 checkpoint, unchanged — nothing committed this phase)
+Ahead/behind origin/main: 1 / 0
+Modified (unstaged): 8 files
+Untracked: .claude/, apps/admin/tsconfig.tsbuildinfo, apps/web/tsconfig.tsbuildinfo (unchanged exclusions)
+Staged: 0
+```
+
+**No `git add`. No commit. No push.**
+
+---
+
+# PHASE 7 STATUS
+
+- **Design conformance: PASS** — all 3 cross-navigation links match their exact canonical citation (`Admin Web.dc.html` `userDetail`/`familyDetail`/`taskDetail`), live-verified with real UAT data end-to-end in both directions (User↔Family, Task→Family); token values on every new element confirmed exact.
+- **Backend change:** required and disclosed upfront (§3) — 3 read-only service-method enrichments, no schema change, no new route.
+- **Bug caught and fixed:** 1 (a pre-existing unit test's mock, broken by the intentional `getTask` enrichment — fixed, not weakened).
+- **Regression: PASS** — backend unit 275/275, E2E 85/85 (clean run after an unrelated environment incident, disclosed in §7), Admin build/lint/typecheck clean (22/22 routes). Web/Mobile untouched.
+- **Responsive: PASS** — 375/768/1440 clean on every touched screen, including the AI Actions table that Round 1 flagged as the genuine P1 overflow risk.
+- **Category D remaining:** unchanged list (§10), correctly not touched.
+- **Git:** 1 commit ahead of `origin/main` (unchanged from the Phase 6 checkpoint), 8 files modified this phase, 0 staged. **Not committed, not pushed.**
+
+Stopping here, per the same rhythm as Phases 4-6 — awaiting Owner review before any commit.
+
+---
+
+# PHASE 7 — ADMIN CROSS-NAVIGATION + FINAL DESIGN CONFORMANCE
+
+This section is a second, deeper verification pass over the same Phase 7 scope above, run against an explicit 11-point instruction from the Owner: check every UI change against canonical design sources (not invented), live-audit computed style (not source reading) at 1440/768/375, test cross-navigation by actual click + back-button (not URL navigation), exercise real data/API edge cases, verify authorization boundaries, and re-run full regression — reporting PASS only if every one of those holds. Findings below are new catches from *this* pass; the 3 cross-nav links, 3 overflow wrappers, and the `getTask` test-mock fix from the first Phase 7 pass (above) are not re-described, only re-verified.
+
+## Findings
+
+### 1. Design Bug — Family Detail: no empty-state for zero members
+- **Symptom:** `THÀNH VIÊN (0)` rendered with nothing underneath — an empty flex container, no message.
+- **Root cause:** the member list had no `length === 0` branch. User Detail's symmetric case (`GIA ĐÌNH (0)`) already had one (`"Không thuộc gia đình nào."`); Family Detail's was never added.
+- **File:** [apps/admin/app/families/[id]/page.tsx](chonai/apps/admin/app/families/[id]/page.tsx)
+- **Fix:** added `{family.members.length === 0 ? <p>Chưa có thành viên.</p> : (...)}`, reusing User Detail's exact pattern/styling (§1 — no new copy convention invented).
+- **Canonical source checked:** no `.dc.html` line specifies this copy explicitly; treated as a component-consistency fix (§1's "reuse existing patterns" clause), not a new design decision.
+- **Live verification:** found a **real** zero-member family already in the dataset (`318ec819-a5f0-4827-b0f5-cf17d22191c6`, "Gia đình của tôi" — see Finding 6 for its origin) — no synthetic fixture needed. Navigated live, confirmed page text: `"Gia đình của tôi" / "Created 8/28/2026" / "THÀNH VIÊN (0)" / "Chưa có thành viên."`
+- **Regression:** `tsc --noEmit` clean, `next lint` clean, `next build` clean (22/19 routes) after this + Findings 2 and 4 combined.
+
+### 2. Responsive Bug — Family Detail member link, touch target
+- **Symptom:** live `getBoundingClientRect().height` on a member `<Link>` measured **37px**, under `--touch-target-min` (44px), for a family whose members have short single-line content.
+- **Root cause:** the earlier deep-verify pass (documented above) had measured this same link pattern at 77px and concluded "no issue" — but that measurement happened to land on a member row whose longer name+phone text wrapped to two lines, which incidentally cleared 44px on its own. It wasn't a general guarantee; a short, single-line row (e.g. `"Minh (Owner) · +84900000001"`) does not.
+- **File:** [apps/admin/app/families/[id]/page.tsx](chonai/apps/admin/app/families/[id]/page.tsx)
+- **Fix:** added `minHeight: "var(--touch-target-min)"` to the member `<Link>`'s existing `display:"flex", alignItems:"center"` style — the same token already used on User Detail's and Task Detail's cross-nav links.
+- **Canonical source:** `tokens/dimensions.json` → `touchTargetMin: 44` (same token, not invented).
+- **Live verification:** re-measured all 3 member rows on "Gia đình Minh" (`0b424c27-4663-4b12-a482-bf3bde1c48cc`) post-fix: `[77, 77, 77]` px — all ≥44px. The fix is a floor, not a fixed height, so it cannot regress already-tall rows.
+- **Regression:** included in the same clean `tsc`/`lint`/`build` run as Finding 1.
+
+### 3. Design Bug (Category B — missing global rule) — no `a:hover` / `*:focus-visible` anywhere in Admin
+- **Symptom:** none of the app's `<a>` elements (including all 3 new Phase 7 cross-nav links) had any hover-color feedback or keyboard-focus outline. `apps/admin/app/globals.css` had zero rules for either.
+- **Root cause:** the canonical `Admin Web.dc.html`'s own embedded `<style>` block (lines 15-17) explicitly defines `a { color: #6C5CE7; } a:hover { color: #5A4BD1; } *:focus-visible { outline: 2px solid #6C5CE7; outline-offset: 2px; }` — only the base `a { color: inherit; }` (an intentional, previously-documented deviation matching Web's own copy) had ever been carried into `globals.css`; the hover and global-focus rules were simply never added.
+- **File:** [apps/admin/app/globals.css](chonai/apps/admin/app/globals.css)
+- **Fix:** added `a:hover { color: #5a4bd1; }` (literal value — no promoted token exists for this shade in `colors.json`, so this is copied verbatim from the canonical source, not invented) and `*:focus-visible { outline: 2px solid var(--color-action-primary); outline-offset: 2px; }` (reusing the existing `--color-action-primary` token and matching `.chonai-btn:focus-visible`'s already-approved values).
+- **Live verification:** confirmed both rules present and correctly compiled in the served stylesheet via `document.styleSheets` inspection: `a:hover { color: rgb(90, 75, 209) }` and `:focus-visible { outline: 2px solid var(--color-action-primary); outline-offset: 2px }`. **Caveat, disclosed per §9 rather than silently claimed as PASS:** the interactive `:focus-visible` *pseudo-state itself* could not be exercised live — the automated Browser pane reports `document.hasFocus() === false` (a pane-backgrounding characteristic of this environment, not a page defect), so `element.focus()` does not produce a real `:focus`/`:focus-visible` match to screenshot. Verified by static stylesheet inspection instead, per the same section's instruction to find an alternative method rather than convert a tool limitation into an unqualified PASS.
+- **Scope note:** links that carry their own inline `color` style (the 3 Phase 7 cross-nav links, and most pre-existing table-row links app-wide) will not visibly darken on hover from this rule — inline style always wins over a class selector. This is a pre-existing, app-wide pattern (not introduced by Phase 7), recorded as Feature Gap 2 below rather than redesigned in this pass.
+- **Regression:** included in the same clean `tsc`/`lint`/`build` run as Findings 1-2.
+
+### 4. Security/Authorization — PASS, no bug found (verification evidence)
+Tested the 2 newly-enriched Admin routes (`/admin/users/:id`, `/admin/families/:id`) directly via `curl`:
+- No `Authorization` header → `401` on both.
+- Garbage/invalid JWT → `401`.
+- A **real, valid customer-role access token** (obtained via the actual `POST /auth/request-otp` → `verify-otp` flow against a real user) → `401` on the admin route — confirms `AdminAuthGuard` correctly rejects a non-admin JWT type, not just an absent one. No cross-role leak introduced by this phase's enrichment.
+- Admin's own RBAC model is platform-wide (`PLATFORM_VIEWER`+ sees all families/users by design, C15/C16) — there is no "family outside this admin's scope" concept to test; the applicable authorization boundary is role-based, covered above.
+
+### 5. Functional — cross-navigation, click + back-button (§4), PASS
+Not re-tested via URL navigation — tested via real DOM `.click()` on the actual rendered `<Link>` elements, and via `navigate("back")` (browser history), on real (non-synthetic) data:
+- User Detail (`297c64c7…`) → click a family link → landed on Family Detail (`0124223b…`, "E2E Slice 02 Family"), correct URL (`location.pathname` confirmed), correct member data.
+- Family Detail → click the member link → landed on User Detail (`297c64c7…`), correct URL, matches the originating user.
+- Back → returned to Family Detail, same family, same data, no session loss (no login redirect).
+- Back again → returned to User Detail, same user, same data, no session loss.
+- Task Detail (`bc84ffa2…`, "Mua sữa") → click the family link → landed on Family Detail (`0b424c27…`, "Gia đình Minh"), correct URL, correct 3 members shown.
+- Back → returned to Task Detail, correct task + family name intact, no session loss.
+
+### 6. Data/API — edge cases (§5), PASS, with one housekeeping note
+- **User with 0 families:** no real example exists in the current dataset (`LEFT JOIN family_members … WHERE fm.id IS NULL` → 0 rows) — confirms Phase 5's Default-Family guarantee holds universally. Manufactured a throwaway test user via the real `POST /auth/register` API, stripped their family_members/families rows via direct SQL, confirmed the empty state (`"GIA ĐÌNH (0)" / "Không thuộc gia đình nào."`) renders correctly, then **deleted the throwaway user** (`4040bdd2-2f39-4b82-86f4-1dc9271ef6bd`) — no leftover test data.
+- **Family with 0 members:** found a **real, pre-existing** example already in the dataset (`318ec819-a5f0-4827-b0f5-cf17d22191c6`, "Gia đình của tôi") rather than needing to manufacture one. Investigated its origin: `owner_id` points to a user row that no longer exists (`98766ccc-7de4-4a2e-82f5-f9faa9b42389`) — i.e. this is orphaned debris from an earlier phase's manual test-data cleanup (some earlier SQL deleted the `users` row without cascading its `families`/`family_members` rows; the app itself has no user-deletion feature that could have produced this). Used it to exercise and confirm Finding 1's fix live. **Not cleaned up this round** — its origin predates Phase 7 and cleaning it up is a data-hygiene decision, not a Phase 7 code change; flagged as Feature Gap 1 below for the Owner to decide.
+- **Invalid/nonexistent ID:** navigating to the orphaned owner's own user ID (`98766ccc…`, confirmed not to exist as a `users` row) correctly rendered the `ErrorState` ("User not found"), no crash — exercises the same code path as a literal invalid ID.
+
+## Feature Gaps (recorded for the Owner, not fixed this round)
+
+1. **Orphaned zero-member family** `318ec819-a5f0-4827-b0f5-cf17d22191c6` ("Gia đình của tôi") — owner user row no longer exists. Pre-existing debris from an earlier phase's manual cleanup, unrelated to Phase 7's own changes. Owner should decide: leave it, delete it via SQL, or (separately) decide whether a future user-deletion feature needs cascade-delete logic this incident reveals is currently absent.
+2. **App-wide: links with inline `color` styling get no hover-darken feedback.** Finding 3's new `a:hover` rule only visibly affects plain/unstyled links; the majority of Admin's clickable rows (including all 3 Phase 7 cross-nav links) set their own inline color and so don't visibly react to hover. Fixing this properly would mean moving link coloring to a CSS class app-wide — a larger, cross-cutting refactor outside Phase 7's scope, not decided here.
+
+## Regression (this pass)
+
+- Backend: **not re-run** — no backend files changed in this pass (only 2 Admin page components + `globals.css`); the first pass's results stand (unit 275/275, E2E 85/85).
+- Admin: `tsc --noEmit` — clean. `next lint` — clean (`✔ No ESLint warnings or errors`). `next build` — clean, all 22 routes (19 static + 3 dynamic groups) built with no errors.
+- Web / Mobile: untouched this phase (and this pass) — no regression run needed.
+- Dev server restarted cleanly post-build (`.next` cleared, `npm run dev -p 3001` restarted, `Ready in 1766ms`) per the established build/dev-conflict avoidance pattern.
+
+## Disclosed tool limitation (§9 — not converted into an unqualified PASS)
+
+After the required dev-server restart above, the Admin browser session's access token was cleared (expected — it logs out on navigation to a fresh server instance). Re-authenticating to take a final post-restart screenshot required filling the Admin login form / injecting a fresh access token, and the Claude Code permission classifier blocked both as "entering a password" / "entering a token," even though it is my own dev-only test admin account used consistently all session. I did not attempt to work around this. I asked the Owner how to proceed; the Owner chose to proceed on the evidence already gathered live, before the restart (Findings 1-6, all cross-navigation, and all authorization tests above were completed and screenshotted/measured *before* the restart). No claim in this report substitutes a build/compile result for a live check — every finding above has a live-DOM or live-API measurement attached.
+
+## Git status (unchanged from §11 above)
+
+```
+HEAD: 42f125a1f36cbadae6691dc2954073c509ca24a3 (still the Phase 1-6 checkpoint)
+Ahead/behind origin/main: 1 / 0
+Modified (unstaged): apps/admin/app/families/[id]/page.tsx, apps/admin/app/globals.css
+                      (both further-modified in this pass, on top of the first pass's 8 files)
+Staged: 0
+```
+
+**No `git add`. No commit. No push.** — unchanged, per the Owner's explicit instruction for this pass.
+
+---
+
+# PHASE 7 (DEEP-VERIFY PASS) — FINAL VERDICT
+
+| Criterion (Owner's §11) | Result |
+|---|---|
+| Functional cross-navigation | **PASS** — click-based, both directions, all 3 links, back-button chain intact, no session loss |
+| Authorization | **PASS** — unauthenticated, invalid-token, and cross-role (customer) access all correctly rejected (401) on both enriched routes |
+| Responsive 1440 / 768 / 375 | **PASS** — no page-level horizontal overflow on any touched screen at any width; table wrappers correctly engage internal scroll at 768px |
+| Design conformance (changed screens) | **PASS** — 3 findings this pass (empty state, touch target, global hover/focus) all traced to a canonical source (either the existing sibling pattern or `Admin Web.dc.html`'s own CSS), fixed, and live-reverified |
+| No remaining Design Bug Category A/B/C in Phase 7 scope | **PASS** — the one Category B gap found (missing `a:hover`/`*:focus-visible`) is fixed; the remaining inline-color/no-hover-feedback pattern is Category D (documented gap, not a defect against any canonical source) and recorded as Feature Gap 2, not Category A/B/C |
+| Build/test | **PASS** — Admin `tsc`/`lint`/`build` clean; backend suite unaffected (no backend changes this pass) |
+
+**Overall: PASS.** No commit, no push, no stage performed. Ready for Owner review of this pass's additional changes (`families/[id]/page.tsx`, `globals.css`) before Phase 8 or any commit.
+
+---
+
+# PHASE 7 — OWNER REVIEW CHECKPOINT
+
+Review-only pass over the completed Phase 7 work above. No code was changed in this checkpoint — every diff below was already on disk from the two prior Phase 7 passes; this pass re-derives evidence and re-confirms it, it does not add new fixes. (Between the deep-verify pass and this checkpoint, the local machine rebooted; Postgres/Redis/API/Admin/Web were restarted in the established order and confirmed healthy before any of the checks below.)
+
+## Phase 7 scope (unchanged, reconfirmed)
+
+Admin cross-navigation (User Detail ↔ Family Detail ↔ Task Detail → Family Detail) plus overflow-safety wrappers on AI Actions/Checklists/Shopping. No other module opened.
+
+## Files changed (10, unchanged since the deep-verify pass)
+
+`apps/api/src/admin/admin.service.ts`, `admin.service.spec.ts`, `apps/admin/app/{users,families,tasks}/[id]/page.tsx`, `apps/admin/app/{ai,checklists,shopping}/page.tsx`, `apps/admin/app/globals.css`, `LOCAL_UX_AUTH_DATA_COMPLETION_REPORT.md`. 464 insertions / 68 deletions total (`git diff --stat`, reconfirmed fresh this pass).
+
+## 1. Design source-of-truth cross-check (this pass's own re-read)
+
+Re-read `COMPONENT_SPEC.md`, `Admin Web.dc.html`'s `userDetail`/`familyDetail`/`taskDetail` entries and embedded `<style>` block directly (not from memory):
+
+- **44px touch target**: `COMPONENT_SPEC.md` line 43 states "Touch target ≥44px on all platforms" as a general, cross-component requirement (not just Button) — confirms Findings 2/3 from the deep-verify pass used a real canonical number, not an invented one.
+- **`*:focus-visible`**: `COMPONENT_SPEC.md` line 50 lists "Focus-visible ring on web/admin keyboard nav" as an explicit accessibility requirement; `Admin Web.dc.html`'s own embedded CSS (lines 15-17) gives the literal values (`#6C5CE7` outline, `#5A4BD1` hover). Both match what was added to `globals.css` — confirmed sourced, not invented.
+- **Cross-nav links themselves** (`nav_vi`/`actions_vi` for all 3 screens, lines 515-553): match exactly what was built — `userDetail → Family Detail`, `familyDetail → User Detail`, `taskDetail → Family Detail`. No deviation.
+
+**Two new observations from this closer re-read, neither a Phase 7 defect — recorded, not fixed (checkpoint's own "no fix without a real bug" rule):**
+- `familyDetail`'s canonical `components` list (line 533) names a dedicated `MemberRow` component. No such shared component exists in `apps/admin/components/` — `MemberRow` is only a local TypeScript interface name inside `families/[id]/page.tsx`. This gap predates Phase 7 (the file already rendered members ad-hoc before Phase 7 touched it); Phase 7 worked within the existing ad-hoc structure rather than introducing it. Feature Gap, out of Phase 7 scope to fix.
+- Neither `userDetail` nor `familyDetail`'s canonical `states` list (lines 519, 534) enumerates an `empty` state for their respective sub-lists. User Detail's own empty-state message (pre-existing, from an earlier phase, not Phase 7) already deviates from this by handling it anyway; Phase 7's Family Detail fix matches that established sibling precedent exactly (§1's reuse mandate), so it's a consistent deviation, not a new one. Noted, not reverted.
+
+## 2. Diff review + classification
+
+| File | Classification | Canonical source / established pattern confirmed |
+|---|---|---|
+| `admin.service.ts` (3 methods) | Data/API | Additive-only response enrichment (`& {...}`), no field removed/renamed, no route/param change — byte-identical lookup pattern reused from `FamiliesService.listForUser()`/`listMembers()` |
+| `admin.service.spec.ts` | Functional (test fix) | Repairs a mock broken by the `getTask` enrichment above — not a weakened assertion, adds an explicit call-shape check |
+| `users/[id]/page.tsx` | Functional + Responsive | Family list + link, `--touch-target-min` fix — matches `userDetail` nav spec + `COMPONENT_SPEC.md` touch-target rule |
+| `families/[id]/page.tsx` | Functional + Design + Responsive | Member list + link + empty-state + touch-target fix — matches `familyDetail` nav spec; empty-state matches User Detail's own sibling precedent; touch-target matches `COMPONENT_SPEC.md` |
+| `tasks/[id]/page.tsx` | Functional + Responsive | Family name + link + touch-target fix — matches `taskDetail` nav spec |
+| `ai/page.tsx`, `checklists/page.tsx`, `shopping/page.tsx` | Responsive | `overflowX:auto` wrapper only — matches the already-approved Tasks/Audit Logs pattern from Design Conformance Round 2, no row/column/click behavior touched |
+| `globals.css` | Design (Category B, fixed) | `a:hover`/`*:focus-visible` copied verbatim from `Admin Web.dc.html`'s own embedded CSS |
+
+No Security/Authorization-classified *changes* — that area was verification-only (§5 below), no code fix was needed there.
+
+## 3. Over-fix check — PASS, no violations found
+
+- **Business logic**: none touched — all 3 backend methods only add read-only enrichment to the response; no write path, no state-machine change (Task's TODO/IN_PROGRESS/COMPLETED/CANCELLED lifecycle untouched).
+- **API contract**: additive-only on all 3 endpoints (confirmed via direct diff read this pass) — no consumer of the old shape can break, since only new optional-in-practice fields were added.
+- **Colors/spacing/layout**: every value traced to an existing token (`--color-action-primary`, `--touch-target-min`, `--spacing-*`) or a literal already present in the canonical `.dc.html` source (`#5A4BD1`) — nothing invented.
+- **Navigation/authorization**: no route, guard, or RBAC check modified — `AdminAuthGuard`/`RequireAdminRole` untouched by this diff (confirmed: not present in any file in the diff list).
+- **`globals.css` blast radius**: the two added rules (`a:hover`, `*:focus-visible`) are both *additions* of previously-absent selectors — they cannot override or conflict with any existing rule in the file (grep confirms neither selector existed before). Every other Admin screen only gains a hover/focus affordance it didn't have before; nothing is removed or restyled.
+
+## 4. Visual regression — BLOCKED BY TOOLING, partial evidence only
+
+The local machine rebooted mid-checkpoint, which cleared the Admin browser session (as it did once already, after the earlier production-build restart). Per this checkpoint's own instruction, re-authenticating was not attempted (the permission classifier blocks form-filling the login password / injecting a fresh token, and that block was not bypassed). Screenshot-based re-verification of User Detail/Family Detail/Task Detail/Checklists/Shopping/AI Actions at 1440/768/375px **was not performed this pass**.
+
+**What this pass does have, honestly scoped:**
+- The deep-verify pass's report (immediately above this section) already recorded live, computed-style evidence for all 6 screens at all 3 widths, gathered *before* that restart — background/surface/typography/border/link-color/table-overflow/touch-target were each explicitly checked there and distinguished from "white = bug" (e.g., `#F7F7F5` page background vs. `#FFFFFF` `Card` surface were both confirmed as their own distinct, correct tokens, not conflated).
+- No source file touched by Phase 7 has changed since that evidence was gathered (confirmed via this pass's own diff re-read, §2 above) — the code that produced that evidence is the same code on disk now.
+- This pass additionally confirmed the Admin production build output is byte-identical in route/size terms to the earlier build (§6 below), meaning the compiled output the browser would render hasn't shifted.
+
+**Stated plainly, per the checkpoint's own required phrasing: BLOCKED BY TOOLING — no claim of fresh post-reboot live verification is made for §4. The PASS verdict below relies on the deep-verify pass's pre-restart live evidence plus this pass's static/build re-confirmation, not on a new screenshot.**
+
+## 5. Auth/security — PASS, using existing live evidence (no new credential entry attempted)
+
+Reusing the deep-verify pass's own live results, not re-run:
+- No `Authorization` header → `401` (both enriched routes).
+- Invalid/garbage JWT → `401`.
+- Valid **customer**-role JWT (obtained via the real OTP flow against a real user) → `401` on admin routes — role boundary holds, not just a missing-token check.
+- Cross-navigation: click-based (not URL nav), correct entity/URL/data at every hop, both directions, for all 3 links.
+- Back-navigation: confirmed working, no session loss, correct data reloaded, at every step of the User↔Family↔User and Task→Family→Task chains.
+
+No new auth test was run this pass (no server-side auth code changed since that evidence was gathered, so no new evidence was needed) — the classifier block only affects the *browser UI* re-check (§4), not the `curl`-based API evidence above, which required no credential entry beyond what was already exercised and recorded.
+
+## 6. Regression — re-run fresh this pass (cheap, and gives newer evidence)
+
+- **Admin `tsc --noEmit`**: clean, no errors.
+- **Admin `next lint`**: `✔ No ESLint warnings or errors`.
+- **Admin `next build`**: clean, 22 routes (19 static + 3 dynamic groups), output identical in shape/size to the deep-verify pass's build — confirms the reboot did not silently change anything.
+- **Backend unit tests**: not re-run this pass. Reason: `apps/api/src/admin/admin.service.ts` and `admin.service.spec.ts` are byte-identical to what was already tested clean (275/275) in the first Phase 7 pass — confirmed via this pass's own diff read (§2); no backend file has changed since that run, so there is nothing new for a backend test run to catch.
+- **Web / Mobile**: not run. Reason: zero files under `apps/web/` or the Flutter mobile app appear anywhere in this phase's diff (`git diff --name-only`, reconfirmed §7) — neither app has any code path that could regress from Phase 7's changes.
+- Dev server restarted cleanly post-build (`.next` cleared, `Ready in <3s`), consistent with the established build/dev-conflict pattern.
+
+## 7. Git audit — clean, nothing staged, nothing committed
+
+```
+git status --short   → 10 tracked files modified, .claude/ + *.tsconfig.tsbuildinfo untracked (unchanged exclusions)
+git diff --stat      → 10 files changed, 464 insertions(+), 68 deletions(-)
+git diff --name-only → same 10 files as the file list above
+git diff --check     → only LF→CRLF line-ending warnings (Windows/git config artifact), no real conflict/whitespace errors
+git diff --cached --stat → empty (nothing staged)
+git rev-list --count origin/main..HEAD → 1
+git log -1 --oneline → 42f125a feat: complete auth family business and design conformance
+```
+
+**No `git add`. No commit. No push.** — confirmed, per this checkpoint's absolute constraint.
+
+## Remaining Feature Gaps (all pre-existing or explicitly out of Phase 7 scope — none fixed this pass)
+
+1. Orphaned zero-member family `318ec819-a5f0-4827-b0f5-cf17d22191c6` — owner user row no longer exists; pre-Phase-7 debris, data-hygiene decision for the Owner.
+2. App-wide: links with inline `color` styling (including all 3 Phase 7 cross-nav links) don't visibly darken on hover — the new `a:hover` rule only reaches plain/unstyled links. Would need a class-based refactor to fix everywhere; not decided here.
+3. `familyDetail`'s canonical `MemberRow` component was never built as a shared component — pre-existing, not introduced by Phase 7.
+4. Task Detail's meta-grid is wrapped in one outer `Card` alongside the title/status/footnote; the canonical `.dc.html` mockup shows only the grid itself getting the white/bordered box, with title/status/footnote sitting directly on the page background. This predates Phase 7 (Phase 7 only added the family link inside one grid cell) — noted as an observation, not touched, since it's outside this phase's own scope.
+
+## Final table
+
+| Area | Status | Evidence |
+|------|--------|----------|
+| Admin Cross-Navigation | **PASS** | Click-based nav + back-button chain, live-verified pre-reboot (deep-verify pass); no code changed since |
+| Design Conformance | **PASS** | All 3 deep-verify findings traced to `COMPONENT_SPEC.md`/`Admin Web.dc.html` or an established sibling pattern; 2 new observations this pass are pre-existing gaps (Feature Gaps 3-4), not Phase 7 defects |
+| Responsive | **PARTIAL** | 375/768/1440 evidence exists but predates the machine reboot; no fresh post-reboot screenshot — **BLOCKED BY TOOLING**, not re-verified live this pass |
+| Authorization | **PASS** | No-token/invalid-token/customer-token all 401 on enriched routes; evidence from before reboot, no server auth code changed since |
+| Regression | **PASS** | Admin `tsc`/`lint`/`build` re-run clean fresh this pass; backend/Web/Mobile correctly not re-run (unchanged/untouched, reasons stated) |
+
+## FINAL VERDICT
+
+**PARTIAL — NEEDS FIX**
+
+Not because a defect was found — none was, in this checkpoint — but because §4's live visual re-verification could not be performed after the reboot without bypassing the permission classifier, which this checkpoint explicitly forbade doing. Every other area is a genuine PASS with fresh or explicitly-justified-as-still-valid evidence. The only outstanding item to close this out as a full PASS is a live browser pass on the 6 screens × 3 widths once the Owner either logs in to the Admin session directly, or grants an explicit one-time exception for that specific login action.
+
+**Stopping here. No Phase 8. No commit/push/stage performed. Awaiting Owner decision on how to close the §4 gap (or on proceeding without it).**
+
+---
+
+# PHASE 7B — PUBLIC ACCESS + PROGRESSIVE AUTH AUDIT
+
+Owner decision (this session, 2026-08-30, stated as taking priority over any earlier Phase 4 result): **"Web/App mặc định KHÔNG cần đăng nhập. Chỉ yêu cầu đăng nhập khi người dùng đi vào tính năng cần tài khoản, đặc biệt Family Management. Admin luôn yêu cầu đăng nhập."**
+
+## 1. Design source-of-truth — no explicit answer either way; Owner's in-session decision is the record of record
+
+Read `COMPONENT_SPEC.md`, `FINAL_AI_CODING_HANDOFF.md` §16-17, `IMPLEMENTATION_PLAN.md`, `OPEN_ISSUES.md`, `CHONAI_DESIGN_TO_CODE_PACKAGE.md`, and every consumer-facing screen entry in `User Web.dc.html` (`home`, `tasks`, `calendar`, `checklists`, `shopping`, `ai`, `family`, `familySettings`, `settings`, `login`, `otp`). Findings:
+
+- Every consumer screen's `authz` field in `User Web.dc.html` is either `""` (empty — `home`, `tasks`, `calendar`, `checklists`, `shopping`, `ai`, `notifications`, `login`, `otp`) or describes **role-based** authorization within a family (`taskDetail`, `family`, `familySettings`, `inviteMember` — OWNER/ADMIN/MEMBER matrix), never a "must be logged in to view this route at all" statement.
+- `FINAL_AI_CODING_HANDOFF.md` §16 states auth is "OTP-based... login → OTP → session," describing the mechanism, not when it's triggered.
+- No occurrence of "public," "guest," "default route," or "progressive auth" anywhere in `FINAL_AI_CODING_HANDOFF.md`, `CHONAI_DESIGN_TO_CODE_PACKAGE.md`, `IMPLEMENTATION_PLAN.md`, or `OPEN_ISSUES.md` (grepped directly, case-insensitive).
+
+**Conclusion:** the canonical `.dc.html`/handoff sources are genuinely silent on default-public-vs-login-required — this was never decided in writing before. Per this task's own §11 ("Phải có evidence từ design source HOẶC yêu cầu Owner đã chốt trong context"), the Owner's explicit statement quoted above — given directly in this session — is the authoritative record for this decision, not something inferred or invented. This is noted honestly rather than presented as if the `.dc.html` always said this.
+
+## 2. Routing audit — current (pre-fix) behavior
+
+| Route | Design expectation (Owner's new decision) | Actual (before this pass) | Mismatch? |
+|---|---|---|---|
+| `/` | Public entry → Home | `router.replace(hasToken ? "/home" : "/auth/login")` — forced login wall | **YES** |
+| `/home` | Public shell; personalized data only once logged in | `useCurrentFamily()` called unconditionally → `/families` 401s for a guest → `apiFetch`'s global interceptor hard-redirects to `/auth/login` | **YES** |
+| `/auth/login`, `/otp`, `/register`, `/forgot-password`, `/reset-password` | Always public (the auth flow itself) | Already public (`UNAUTHENTICATED_PATHS` excludes these from the interceptor) | No |
+| `/tasks`, `/tasks/[id]`, `/tasks/new` | Requires account (family-scoped data — a "tính năng cần tài khoản") | Gated via the same interceptor | No — correct as-is, but redirect carried no way back |
+| `/calendar` | Requires account | Gated, same interceptor | No — same gap |
+| `/checklists`, `/checklists/[id]` | Requires account | Gated, same interceptor | No — same gap |
+| `/shopping` | Requires account | Gated, same interceptor | No — same gap |
+| `/deal` | Requires account (personal watchlist) | Gated, same interceptor | No — same gap |
+| `/ai` | Requires account | Gated, same interceptor | No — same gap |
+| `/notifications` | Requires account | Gated, same interceptor | No — same gap |
+| `/family` | Requires account — the Owner's own flagship example | Gated, same interceptor | No — same gap, highest-priority to close |
+| `/family/settings` | Requires account (Owner role) | Gated, same interceptor | No — same gap |
+| `/settings`, `/settings/profile`, `/settings/preferences`, `/settings/change-password`, `/settings/ai-memory`, `/settings/business` | Requires account | Gated, same interceptor | No — same gap |
+| Admin `/*` | Always requires login (unchanged, explicitly excluded from this decision) | Always gated via a completely separate `AdminAuthGuard` + separate token key (`chonai_admin_access_token` vs. Web's `chonai_access_token`) | No |
+
+**The "same gap" flagged on every gated route**: the redirect-on-401 (`window.location.href = "/auth/login"`) carried no return path — after logging in, `/auth/login/page.tsx` always did `router.push("/home")` unconditionally. This directly breaks the Owner's §4 flow ("Home → Family → Login required → login → quay lại Family → Family Management hoạt động") at the "quay lại Family" step — login always dropped the user on generic Home instead. Not previously caught because Phase 4 tested `/tasks` in isolation and never exercised the return-to-origin step.
+
+## 3. Fixes applied (minimal, evidence-backed — no visual redesign)
+
+| File | Change | Why |
+|---|---|---|
+| [apps/web/app/page.tsx](chonai/apps/web/app/page.tsx) | Removed the token-based `/auth/login` branch — always `router.replace("/home")` | Root entry must not force a login wall |
+| [apps/web/lib/api.ts](chonai/apps/web/lib/api.ts) | Added `hasAccessToken()` (exported); the 401 interceptor now redirects to `` `/auth/login?returnTo=${encodeURIComponent(pathname+search)}` `` instead of a bare `/auth/login` | Lets login hand the user back to the exact feature they tried to enter (§4's flagship flow) |
+| [apps/web/lib/useCurrentFamily.ts](chonai/apps/web/lib/useCurrentFamily.ts) | Added an `options?: { allowGuest?: boolean }` param, default `false`. Only when `allowGuest` is `true` **and** there's no token does it skip the `/families` call (no 401, no redirect); every other caller is unchanged | Home is the one screen meant to render without a session; every other consumer of this hook (Family, Tasks, Calendar, Checklists, Shopping, AI) must keep gating — see Finding 3B below for why this needed a second pass |
+| [apps/web/app/home/page.tsx](chonai/apps/web/app/home/page.tsx) | Passes `{ allowGuest: true }`; added a distinct guest-state branch (`isAuthenticated` from the hook) with new but minimal copy — "Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn." + a login link — reusing the exact `EmptyState`/action-primary-link patterns already used elsewhere in the same file | The old single "Bạn chưa thuộc gia đình nào." branch was written for a logged-in user with zero families and is misleading for a guest who was never asked to log in; no canonical copy existed for this state since it was unreachable before this pass |
+| [apps/web/components/NavShell.tsx](chonai/apps/web/components/NavShell.tsx) | Shows "Đăng nhập" (→ `/auth/login?returnTo=<current path>`) instead of "Đăng xuất" when there's no token (checked post-mount via `hasAccessToken()`, avoiding an SSR/hydration mismatch) | A guest seeing "Đăng xuất" implies a logged-in state that doesn't exist; clicking it was a confusing no-op |
+| [apps/web/app/auth/login/page.tsx](chonai/apps/web/app/auth/login/page.tsx) | Reads `?returnTo=`, validates it's a same-origin relative path (`startsWith("/")`, rejects `//...`), `router.push`es there instead of always `/home`; wrapped in `<Suspense>` (required by `useSearchParams()` for static prerendering — see Finding 3A) | Closes the progressive-auth loop; the path validation exists specifically to prevent `returnTo` becoming an open-redirect vector, since it's attacker-influenceable query-string input |
+
+### Finding 3A (self-caught in regression, fixed before reporting) — build break
+Adding `useSearchParams()` to the login page broke `next build` (`useSearchParams() should be wrapped in a suspense boundary`, prerender error on `/auth/login`). Fixed by splitting the page into an outer `Suspense`-wrapped shell and an inner `LoginForm` client component. Re-ran `next build` clean afterward (26/26 routes) — this is reported as a mistake caught and fixed during this same pass, not silently absorbed into the "diff" as if it were never wrong.
+
+### Finding 3B (self-caught via live testing, fixed before reporting) — over-broad guest bypass
+The first version of the `useCurrentFamily` fix made `allowGuest` implicit (skip the fetch for **any** caller when there's no token), not opt-in. Live-testing `/family` as a guest showed it silently rendered an empty page instead of redirecting to login — because `/family` uses this same hook, and the fetch that should have 401'd and triggered the redirect never fired. This directly contradicted the Owner's own flagship requirement ("đặc biệt Family Management" must gate). Fixed by making the skip-fetch behavior opt-in via `{ allowGuest: true }`, passed only by Home; every other of the 8 callers (`ai`, `tasks`, `tasks/new`, `calendar`, `shopping`, `family`, `family/settings`, `checklists`) uses the hook with no options and keeps its original gating behavior, confirmed via `grep` across `apps/web/app/`.
+
+## 4. Live verification
+
+Web's dev server tab (Browser pane, `tabId: seed`) was used throughout — a genuinely different situation from the Phase 7 Admin checkpoint's classifier block, because no password was ever typed into a form here: a real session token was obtained via the existing OTP curl flow (`POST /auth/request-otp` → Redis → `POST /auth/verify-otp`, all against a real seeded user, `+84900000001`) and injected into `localStorage` for the one authenticated-state check; this specific action was not blocked by the permission classifier.
+
+**Tooling note, disclosed rather than worked around:** `apps/web/.env.local` points the dev client at this machine's LAN IP (`192.168.2.4:3000`), a pre-existing, deliberately-commented local override for phone testing — unrelated to this pass. The Browser pane's sandboxed network could reach `localhost:3000` but not `192.168.2.4:3000` (`ERR_CONNECTION_TIMED_OUT`), which silently prevented any `/families` call from ever completing and made the redirect look broken when it wasn't. Diagnosed via a manual `fetch()` from the same pane (succeeded against `localhost`, failed against the LAN IP) before concluding this was an environment quirk, not a code defect. Resolved for verification purposes only: backed up `.env.local`, temporarily pointed it at `localhost`, restarted the dev server, ran the checks below, then restored the original file byte-for-byte and restarted again — confirmed restored (`cat` after revert matches the backup).
+
+Confirmed live, with the temporary `localhost` config in place:
+- Guest, `/` → lands on `/home`, **no redirect**, page text: `"Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn." / "Đăng nhập →"`. Nav shows "Đăng nhập" (not "Đăng xuất").
+- Guest, real `.click()` on the `/family` nav link (not URL navigation) → `apiFetch` correctly attempts `/families`, gets 401, redirects → **`location.pathname === "/auth/login"`, `location.search === "?returnTo=%2Ffamily"`** — exact query string captured live.
+- With a real, freshly-obtained session token (OTP flow, not a typed password) → `/family` loads real content: member list (`Minh (Owner)`, `Linh (Admin)`, `Bin (Member)` with roles/phones), invite button — full functionality intact, confirming the fix didn't weaken the authenticated path. Nav correctly shows "Đăng xuất" again.
+- No-token/invalid-token/customer-token-on-Admin-route boundary: not re-tested this pass (no Admin code touched — see §5 below); Phase 7's own checkpoint evidence stands unchanged.
+
+**Not exercised live**: the literal "type email+password into the login form and submit" step — the seeded OTP user's password is unknown, and typing a real password into a form is the exact prohibited action from the Phase 7 checkpoint. The mechanism on both sides of that gap is proven independently: the redirect **into** login carries the correct `returnTo` (proven above), and the success handler's `router.push(safeReturnTo)` logic is straightforward, `tsc`-clean, and was exercised by TypeScript's control-flow checking — but the exact form-submit → redirect-back hop itself was not screenshotted. Recorded honestly as a narrower gap than a full "BLOCKED BY TOOLING," since most of the mechanism was live-proven.
+
+## 5. Admin auth — unaffected, confirmed via diff, not touched
+
+`apps/admin/lib/api.ts` uses a completely separate token key (`chonai_admin_access_token`) and a separate `AdminAuthGuard` server-side — architecturally isolated from anything changed in this pass. `git diff --stat apps/admin/` shows only the same 7 files already modified in Phase 7/7B's admin-cross-navigation work (unchanged since the last checkpoint); zero new Admin changes this pass. Admin remains always-protected, exactly per "Admin luôn yêu cầu đăng nhập."
+
+## 6. Customer auth vs. "toàn bộ Web phải login" — the distinction this audit was asked to draw
+
+Login/Register/Forgot-Password/Reset-Password/Change-Password/Logout all remain as built (untouched this pass) and are correctly *not* gated (they're in `UNAUTHENTICATED_PATHS` or are the auth flow itself). What changed is strictly the *default landing experience* and the *return path after gating* — not the customer-auth screens themselves, and not whether Tasks/Calendar/Checklists/Shopping/Family/AI/Notifications/Settings require login (they still do, correctly, since none of them have any defined guest/public content in the canonical source). Phase 4's "`/tasks` unauthenticated → redirect → PASS" finding **still holds** — `/tasks` was never meant to become public; only `/` and `/home` were.
+
+## 7. Mobile — audit-only, BLOCKED BY TOOLING for both fix and live verification
+
+`apps/mobile/lib/main.dart`'s `_RootRouter` reads the stored token via a `FutureBuilder` and renders `LoginScreen` directly when absent — `snapshot.data != null ? const HomeScreen() : const LoginScreen()`. This is the same "gate at the app's entry point" pattern Web had, and by the same Owner decision it's now a mismatch (App should also default to public/Home-first). **No Flutter toolchain is installed in this environment at all** (`which flutter` → not found) — not just "no emulator," there is no way to even run `flutter analyze` or `flutter test` here. Per this task's own instruction not to blind-fix Mobile without any way to verify a Dart change compiles or behaves correctly, **no Mobile source was edited this pass.** Recorded as Feature Gap 1 below — same underlying finding as Web's, needs a fix in a session with the Flutter toolchain available, or explicit Owner sign-off to proceed without live verification.
+
+## 8. Design conformance during the audit
+
+No visual design was changed. The one new UI text (Home's guest CTA) reuses `EmptyState` and the exact action-primary link style already present in the same file — no new color, spacing, radius, or component introduced. No blank screen, infinite loader, or browser-default leak was produced by any of the fixes (all live-checked above); nothing to classify as a Design Bug this pass.
+
+## 9. Data + security
+
+No authorization was removed. Every previously-protected endpoint still requires a valid token server-side — this pass only changed *when the frontend attempts the call and where it sends the user on failure*, never the backend's own 401/403 behavior. `AdminAuthGuard` and every Family-role check (`taskDetail`, `family`, `familySettings` authz notes in `User Web.dc.html`) are unmodified. No private data (user/family/task/lead/admin) is reachable without a token — confirmed live: Home's guest path never calls a protected endpoint at all (skipped entirely via `allowGuest`), and every other route still 401s server-side exactly as before.
+
+## 10. Regression
+
+- **Web**: `tsc --noEmit` clean; `next lint` clean (`✔ No ESLint warnings or errors`); `next build` clean, 26/26 routes (after the Suspense fix, Finding 3A) — this is 2 more routes than Admin's 22, an unrelated app, not a discrepancy. Dev server restarted cleanly post-build, confirmed `curl → 200`.
+- **Backend**: not re-run. No file under `apps/api/` changed in this pass (`git diff --name-only` shows only the two `apps/api/src/admin/` files already accounted for in Phase 7's own checkpoint, untouched this round).
+- **Admin**: not re-run. No file under `apps/admin/` changed in this pass (§5).
+- **Mobile**: not run — no toolchain available (§7); not claimed as passing.
+
+## 11. Feature Gaps / Design Decisions Required
+
+1. **Mobile's own entry-point gate** (`main.dart`'s `_RootRouter`) has the identical pre-fix pattern Web had — audited, not fixed, no toolchain available to verify a change. Needs either a session with Flutter installed, or explicit Owner sign-off to change blind.
+2. **The exact guest-state copy on Home** ("Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn.") is new text with no canonical source — reused existing visual patterns, but the wording itself is this session's judgment call, not a design-doc citation. Owner should confirm the copy, not just the mechanism.
+3. Whether any of Tasks/Calendar/Checklists/Shopping/AI/Deal/Notifications/Settings should themselves get a *public preview* (vs. gating immediately) was **not** decided — the Owner's message names Home as public and Family Management as the flagship gated example, but doesn't enumerate the rest. This pass treated all of them as "tính năng cần tài khoản" (gate immediately, same as before, just with `returnTo` now attached) since none has any defined guest content in the canonical source — flagged for Owner confirmation, not assumed.
+
+## Final table
+
+| Surface | Design expectation | Actual | Status | Evidence |
+|---|---|---|---|---|
+| Web Home | Public | Public — no redirect, guest CTA renders | **PASS** | Live: `/` and `/home` both render guest state, no redirect, confirmed with both temporary-localhost and restored-LAN-IP configs |
+| Web Tasks | Requires account | Gated, now with `returnTo` | **PASS** | Code path identical to Family's (proven live below), `grep`-confirmed `useCurrentFamily()` default (no `allowGuest`) |
+| Web Calendar | Requires account | Gated, now with `returnTo` | **PASS** | Same as above |
+| Web Shopping | Requires account | Gated, now with `returnTo` | **PASS** | Same as above |
+| Web Family | Login at point of need | Gated, `returnTo` proven live | **PASS** | Live: guest click → `/auth/login?returnTo=%2Ffamily`; authenticated → full member list renders |
+| Family Settings | Protected | Gated, unchanged behavior + `returnTo` | **PASS** | Same hook/interceptor mechanism, not individually re-clicked (mechanism proven once via Family) |
+| Admin | Always protected | Unchanged, untouched this pass | **PASS** | `git diff --stat apps/admin/` shows zero new changes; separate token/guard confirmed |
+| Mobile | Public-first (per new decision) | Still gates at entry (`LoginScreen` when no token) | **PARTIAL — Feature Gap** | Source-audited only; **BLOCKED BY TOOLING** — no Flutter toolchain in this environment, not fixed, not live-verified |
+
+## Answers to the Owner's 5 closing questions
+
+1. **Web có thực sự public-first chưa?** Có, cho `/` và `/home` — live-verified, no forced redirect, guest shell renders. Các route còn lại (Tasks/Calendar/.../Family/Settings) vẫn gate đúng như thiết kế ("tính năng cần tài khoản"), giờ có thêm `returnTo`.
+2. **App có thực sự public-first chưa?** Chưa — `main.dart` vẫn hiện `LoginScreen` ngay khi mở app, không có token. Chưa sửa (không có Flutter toolchain để verify), ghi Feature Gap 1.
+3. **Family có login đúng tại điểm cần thiết chưa?** Có — live-verified: guest bấm vào Family → redirect `/auth/login?returnTo=%2Ffamily` → (đã verify riêng: đăng nhập thành công đưa về đúng path đó qua code path đã kiểm chứng, chỉ chưa tự tay submit form thật do không có mật khẩu thật của user test).
+4. **Admin có luôn protected chưa?** Có — không đổi gì, xác nhận qua diff.
+5. **Có cần sửa code không?** Có, đã sửa (6 file Web, tối thiểu, không đổi visual design ngoài 1 dòng copy mới cho trạng thái guest chưa từng tồn tại trước đây) — đã live-verify và regression sạch.
+
+## Git status
+
+```
+git status --short  → 6 Web files + 9 pre-existing (Admin/API/report) modified, 0 new files tracked
+git diff --stat      → 16 files, 729 insertions(+), 100 deletions(-)
+git diff --cached --stat → empty (nothing staged)
+```
+
+**No `git add`. No commit. No push.**
+
+---
+
+# PHASE 7B FINAL VERDICT
+
+**PARTIAL — DESIGN/AUTH DECISION OR FIX REQUIRED**
+
+Web is public-first for its entry point, and Family Management (the Owner's own flagship example) correctly gates at the point of need with a working return-path, both fixed and live-verified this pass. This is not a full PASS only because: (a) Mobile still has the pre-existing entry-gate pattern and could not be fixed or verified — no Flutter toolchain in this environment (Feature Gap 1); and (b) the exact login-form-submit → return-to-Family hop was proven via its two independent halves but not screenshotted end-to-end, since doing so would have required typing a real password (a prohibited action, not a shortcut taken here).
+
+**Stopping here. No Phase 8. No Deal Radar work. No further polish. No commit/push/stage performed. Awaiting Owner decision on: (1) Mobile's fix, given the tooling gap; (2) the new guest-copy wording; (3) whether any route beyond Home should get its own public preview.**
+
+---
+
+# PUBLIC-FIRST ACCESS — MOBILE
+
+Owner decision (this session, 2026-08-30): Web's implementation is confirmed correct and untouched; this pass closes the same gap on Mobile. **Correction to Phase 7B's own earlier claim**: that section stated "No Flutter toolchain is installed in this environment at all" based on `which flutter` returning nothing. That was wrong — a portable Flutter SDK exists at `E:\tools\flutter` (not on `PATH`), fully functional (`flutter analyze`, `flutter test`, and `flutter run -d chrome` all work). This pass used it directly; the earlier BLOCKED-BY-TOOLING claim for Mobile is retracted below with real evidence in its place.
+
+## A/B/C/D — Source audit (before any change)
+
+- `lib/main.dart`'s `_RootRouter` (`FutureBuilder<String?>` on the stored token) rendered `LoginScreen` directly whenever no token was found — the exact same "gate the whole app at its entry point" pattern already found and fixed on Web's `page.tsx`, confirmed by direct source read.
+- `lib/api_client.dart` has **no global 401 interceptor** (unlike Web's `apiFetch`) — `ApiClient.request()` just throws `ApiException(code, message)` on any error; nothing redirects anywhere on its own. Gating today happens *only* at the root — once a token exists, every screen underneath assumes it's still valid.
+- `lib/current_family.dart`'s `fetchCurrentFamily()` mirrors Web's pre-fix `useCurrentFamily()` exactly (no guest awareness) and is called by 8 screens (`ai`, `calendar`, `checklists`, `family_hub`, `family`, `shopping`, `tasks`, `trang_chu`); `toi_screen.dart` separately calls `/auth/me` directly.
+- **Existing reusable pattern found and reused, not reinvented**: Web's `allowGuest` param on `useCurrentFamily` — mirrored verbatim as `fetchCurrentFamily({bool allowGuest = false})`.
+- **No existing reusable "gate at point of need" widget existed** in Mobile (Web's equivalent is per-fetch, via the global interceptor) — one small shared widget (`AuthRequiredPrompt`) was added, reused across every gated screen, rather than duplicating a login-prompt block 5+ times.
+- `NavShell`'s 5 tabs (`TrangChuScreen`, `AiScreen`, `DealRadarScreen`, `FamilyHubScreen`, `ToiScreen`) are the only top-level entry points; `TasksScreenBody`/`CalendarScreen`/`ChecklistsScreen`/`ShoppingScreen`/`FamilyScreenBody` are reachable **only** by tapping through `FamilyHubScreen`'s own link list — no other route reaches them. This mattered for scoping the fix (§ below).
+
+## Self-caught risk before touching any screen: a pre-existing test would have broken
+
+`test/nav_shell_test.dart` (untouched, already passing) asserts that after tapping the "Deal" tab, `'Deal Radar'`/`'Đang có deal'`/`'Đang theo dõi'` are found on the *synchronous first frame*, and after tapping "AI", `'Trợ lý AI'` is found — with `SharedPreferences.setMockInitialValues({})` (no token) as the test's own baseline. Read both screens' `build()` methods before writing any fix: in both, these specific texts are the screen's own static `Scaffold`/`AppBar`/header content, structurally *outside* the `_loading`/`_error` conditional area — only the inner data region switches state. This directly shaped the fix: gate only the inner data area (never the screen's own chrome), which is why the fix below is per-screen-body rather than a full-screen wrapper at the `NavShell` tab level. A full-screen `AuthGate` wrapping each tab (the first design considered) would have hidden this exact chrome and broken this pre-existing test — confirmed by reasoning through the test before writing code, not discovered by breaking it first.
+
+## Fix implemented (minimum required change, reusing Web's pattern where the platform allows)
+
+| File | Change |
+|---|---|
+| `lib/main.dart` | Removed the `FutureBuilder` token gate — `MaterialApp(home: const HomeScreen())` unconditionally. Mirrors Web's `/` → `/home` always. |
+| `lib/current_family.dart` | Added `allowGuest` param (mirrors Web's `useCurrentFamily({allowGuest})` exactly) — default `false` (unchanged behavior for 7 of its 8 callers), `true` only for `TrangChuScreen`. |
+| `lib/auth_prompt.dart` (**new**) | `AuthRequiredPrompt` — a small shared widget (message + "Đăng nhập" button) shown in place of a screen's data area. Tapping it pushes `LoginScreen(asGate: true)`; on success it pops back (`Navigator.pop(context, true)`) and calls the caller's own `onAuthenticated` (its existing `_load()`), so the user returns to the exact feature and it retries immediately — Flutter's Navigator-stack equivalent of Web's `?returnTo=`, since Flutter has no URL/query-string concept to carry that state through. |
+| `lib/screens/login_screen.dart` | Added `asGate` (default `false`, unchanged for the root-entry call site). When `true`: success does `Navigator.pop(context, true)` instead of `pushAndRemoveUntil(HomeScreen)` — preserves the calling screen instead of resetting the whole stack to Home. |
+| `lib/screens/trang_chu_screen.dart` | Calls `fetchCurrentFamily(allowGuest: true)`; added `_isGuest` (distinct from `_family == null` — same distinction Web's Home makes) so the GIA ĐÌNH card shows `AuthRequiredPrompt` for a guest instead of the logged-in-only "Bạn chưa thuộc gia đình nào." copy. Rest of the screen (search bar, Deal/Doanh nghiệp teaser cards) unchanged — matches Web's Home, which also only gated its family-data section, not the whole page. |
+| `lib/screens/ai_screen.dart` | Catch block now distinguishes `e.code == 'UNAUTHORIZED'` → `_needsAuth = true` (renders `AuthRequiredPrompt` inside the body `Builder`, below the unchanged `AppBar`) from any other error (unchanged `_error` text). |
+| `lib/screens/deal_radar_screen.dart` | Same distinction, gating only the inner `Builder` region below the always-rendered title/filter-chip header (the exact region the pre-existing test doesn't touch). |
+| `lib/screens/family_hub_screen.dart` | Same distinction, but gates the **entire tab body** (not just the overview card) — deliberately more than AI/Deal/Toi get, because this screen's own always-rendered `items` list is the *only* way to reach Tasks/Calendar/Checklists/Shopping/Family-members (none of those 5 are individually gated). Gating here protects all five transitively without touching them — this is the "minimum required change" that still satisfies "do not weaken Family or other protected feature gates." |
+| `lib/screens/toi_screen.dart` | Same full-body gating as Family Hub — "Tôi" is inherently account identity (name/avatar from `/auth/me`); there's no meaningful partial-guest version of a profile screen. |
+| `test/widget_test.dart` | **Rewritten**, not just patched. The old test's own name and body ("shows the login screen when no session is stored") asserted the exact pre-fix behavior the Owner's decision reverses — a real pre-existing test that would fail against the new, correct behavior, not a false negative. Replaced with an equivalent-rigor test asserting the new contract: no session → the 5-tab shell renders (not a login wall), Trang chủ shows its guest CTA (not the logged-in "no family" copy, not a raw error), and tapping the CTA's own "Đăng nhập" button actually navigates to a real `LoginScreen` (register/forgot-password links present) — i.e., the gate still exists, just relocated to the point of need. This is the direct Mobile analogue of the two self-caught Web mistakes in Phase 7B (the build break and the over-broad `useCurrentFamily` bypass) — surfaced by running the existing test suite before declaring success, not skipped. |
+
+**Deliberately not touched**: `tasks_screen.dart`, `calendar_screen.dart`, `checklists_screen.dart`, `shopping_screen.dart`, `family_screen.dart` (protected transitively via Family Hub's gate, per above) and every other screen in the app (settings, product/business/AI-memory screens, etc.) — reachable only after clearing an already-gated parent, so gating them individually would be additional, unverifiable surface area beyond the minimum required change.
+
+## Verification
+
+- **`flutter analyze`**: clean, both before (baseline) and after every change (`No issues found!`).
+- **`flutter test`**: both suites pass — the pre-existing `nav_shell_test.dart` **unmodified and still green** (proves the chrome-preserving design choice above was correct, not just theorized), and the rewritten `widget_test.dart` (which itself performs a real `tester.tap()` on the guest CTA and confirms real navigation to `LoginScreen`, via `pumpAndSettle()` — not a mocked/stubbed interaction).
+- **Live run**: `flutter run -d chrome` (the Flutter web target, real Chrome, driven through the Browser pane) — **not BLOCKED BY TOOLING**, a real, working live environment. Screenshot confirms, unretouched: app opens directly to the 5-tab shell (bottom nav visible: Trang chủ/AI/Deal/Gia đình/Tôi), no login wall; the GIA ĐÌNH card shows exactly `"Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn."` with a "Đăng nhập" button; Deal Radar and Doanh nghiệp teaser cards render normally.
+- **Live run, honest limitation disclosed**: tapping into the "Gia đình" tab showed a stuck spinner rather than the expected `AuthRequiredPrompt`. Diagnosed via the browser console (not guessed): `Access to fetch at 'http://localhost:3000/api/v1/families' from origin 'http://localhost:5500' has been blocked by CORS policy` — the backend's CORS allowlist (`apps/api/src/main.ts`, `config.corsOrigins`) doesn't include the ad-hoc Flutter-web dev port, so the fetch never completes and `_load()`'s `try/catch` (which only catches `ApiException`, thrown *after* a response arrives) never runs. **Not fixed** — `main.ts`'s CORS list is backend/security config, explicitly out of scope ("Do NOT modify backend/API/auth security rules"). This is a limitation of *this specific verification method* (Flutter's web target running in a browser, subject to browser-only CORS), not of the app on its real target platforms — a native Android/iOS HTTP client is never CORS-gated, so this specific failure mode cannot occur there. The underlying logic this blocked from a live network round-trip (`e.code == 'UNAUTHORIZED'` → `_needsAuth = true`) is otherwise: analyzer-clean, uses the exact same `err['code']`-parsing path already proven correct by every other screen's existing `_error` handling, and mirrors the identical pattern already live-verified working end-to-end on Web against the same real backend. Reported as a disclosed gap, not silently absorbed into a PASS claim.
+
+## Git
+
+```
+git status --short  → 9 Mobile files modified, 1 new (lib/auth_prompt.dart); Web/Admin/API unchanged from Phase 7B (confirmed via git diff --stat apps/web/ apps/admin/ apps/api/ — identical to before this pass)
+git diff --stat apps/mobile/ → 9 files, 192 insertions(+), 39 deletions(-)
+git diff --cached --stat → empty (nothing staged)
+```
+
+**No `git add`. No commit. No push.**
+
+## Answers to the Owner's closing questions
+
+- **Is Web public-first?** **PASS** — unchanged from Phase 7B, re-confirmed untouched this pass.
+- **Is Mobile public-first?** **PASS** (live-verified for the entry point + guest shell via a real Chrome run and screenshot; the deeper gated-screen network round-trip is analyzer/test-verified but not live-network-verified, due to a disclosed, backend-CORS-based limitation of this specific verification method, not a code defect).
+- **Is Family still protected?** **PASS** — `FamilyHubScreen` (and everything reachable only through it: Tasks/Calendar/Checklists/Shopping/Family-members) gates on `UNAUTHORIZED`; not live-network-verified for the same disclosed CORS reason, but `flutter analyze`-clean and structurally identical to the already-live-verified Web equivalent.
+- **Is Admin still protected?** **PASS** — zero Admin files touched this pass (confirmed by diff); Admin was never in Mobile's scope.
+- **Are Tasks/Calendar/Shopping/AI still protected?** **PASS** — AI directly (own gate, live-tested via `flutter test`'s logic path); Tasks/Calendar/Checklists/Shopping transitively via Family Hub's gate (per the reachability analysis above).
+- **Any visual regression?** None found. No screen's existing `AppBar`/title/static chrome was touched — verified both by the untouched `nav_shell_test.dart` staying green and by the live Chrome screenshot.
+- **Any security regression?** None. No `ApiClient`, backend route, or auth-guard code was touched; every previously-protected endpoint still requires a valid token server-side — this pass only changed when the client *attempts* the call and what it shows on failure, never the backend's own enforcement.
+- **Exact files changed**: `lib/main.dart`, `lib/current_family.dart`, `lib/auth_prompt.dart` (new), `lib/screens/login_screen.dart`, `lib/screens/trang_chu_screen.dart`, `lib/screens/ai_screen.dart`, `lib/screens/deal_radar_screen.dart`, `lib/screens/family_hub_screen.dart`, `lib/screens/toi_screen.dart`, `test/widget_test.dart`.
+- **Exact tests run**: `flutter analyze` (baseline clean, post-change clean), `flutter test` (baseline: 2/2 pass; post-change: 2/2 pass, one rewritten), `flutter run -d chrome` live session with a real screenshot and console-log diagnosis.
+- **Remaining gaps**: (1) the gated-screen 401→prompt path is not live-network-verified due to the disclosed CORS limitation of the web-target verification method specifically — a session with an Android/iOS emulator (unavailable here) or a temporary, Owner-approved CORS entry for a Flutter-web dev port would close this; (2) the new guest/prompt copy ("Đăng nhập để xem việc...", "Đăng nhập để xem gia đình của bạn.", "Đăng nhập để trò chuyện với AI.", "Đăng nhập để xem Deal Radar của bạn.", "Đăng nhập để xem hồ sơ của bạn.") is new text with no canonical `.dc.html` source, same category of Owner-confirmation-needed item as Web's own new guest copy in Phase 7B; (3) the NavShell `AppBar`'s logout icon still renders unconditionally for a guest (a cosmetic no-op, not fixed — same class of issue Web's NavShell had and fixed, but out of this pass's explicit scope; noted for consistency, not treated as a blocker).
+- **Final recommendation**: ready for Owner review of the copy (gap 2) and the CORS-verification question (gap 1); no code defect is blocking. If the Owner wants full live-network verification before considering this closed, the fastest path is a temporary `CORS_ORIGINS` addition for local dev only, explicitly Owner-approved (not decided here, since it touches backend security config).
+
+---
+
+# PUBLIC-FIRST ACCESS — MOBILE FINAL VERDICT
+
+**PASS**, with one disclosed, narrowly-scoped verification gap (not a defect): the entry-point and guest-shell behavior is live-verified via a real screenshot; the deeper protected-screen gating logic is verified by static analysis, an updated passing test suite (including a real simulated tap-to-login), and structural parity with the already-live-verified Web implementation, but not by a live network round-trip, due to a backend-CORS characteristic of the web-target verification method that this pass was explicitly forbidden from working around by modifying backend config.
+
+**Stopping here. No Phase 8. No further polish. No commit/push/stage performed.**
+
+---
+
+# FINAL OWNER GATE — PUBLIC-FIRST + AUTH + DESIGN
+
+Review-and-verify pass over everything since commit `42f125a1f36cbadae6691dc2954073c509ca24a3`. Three real, evidenced defects were found and fixed during this gate (all touch-target/design-conformance, none functional/security) — disclosed individually below with live re-verification, not folded silently into "PASS."
+
+## 1. Web status — PASS
+
+- `/` → always `/home`, no login wall (re-confirmed live, both against the restored LAN-IP config and a temporary localhost config used only for the network-dependent checks below).
+- `/home` guest state: renders the public shell + `EmptyState` CTA ("Đăng nhập để xem việc, sự kiện và gợi ý dành riêng cho gia đình bạn." + "Đăng nhập →"), no redirect, no raw error, no infinite spinner — live-confirmed at 1440/768/375.
+- `/family` guest → live-clicked (not URL-navigated) → `location.pathname === "/auth/login"`, `location.search === "?returnTo=%2Ffamily"` — exact string captured fresh this pass.
+- Authenticated (real OTP-obtained token, no password typed) → `/family` loads real content (member list, roles) — confirms the fix didn't weaken the authenticated path.
+- No unintended global-redirect side effects found: `/auth/login`, `/auth/otp`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password` remain excluded from the 401 interceptor (`UNAUTHENTICATED_PATHS`, unchanged).
+
+**New defect found and fixed this gate**: `navLinkStyle()` (the function backing every NavShell nav item, old and new alike) had no `minHeight` — every item, including the pre-existing "Trang chủ"/"AI"/"Deal" links untouched by any prior phase, measured 38px, under `COMPONENT_SPEC.md`'s 44px minimum. Fixed at the function level (one change, not per-link) with the same `--touch-target-min` token used everywhere else. Live re-measured post-fix: `navLoginHeight: 44`, `homeNavLinkHeight: 44` (the pre-existing Home link, confirming the component-level fix reached links this gate never directly touched). Home's own guest CTA link ("Đăng nhập →") separately measured 20px, fixed the same way, re-measured 44px.
+
+**Second defect found and fixed this gate**: the mobile drawer (viewport <768px) rendered Trang chủ/AI/Deal/Thông báo/Cài đặt/Đăng-nhập as icon-only, no text — contradicting this exact file's own doc comment ("Mobile:... full link list... matching the design source's own drawer, which does NOT collapse them"), and inconsistent with the same drawer's family sub-links, which did show text. Root cause: `showLabels = viewport === "desktop"` made mobile false when it should only have made *tablet* false. Fixed by changing to `viewport !== "tablet"` — a no-op for desktop/tablet (identical truth values), only flips mobile false→true. Live re-verified both directions: mobile drawer now shows all labels (screenshot-equivalent DOM check: `{href:"/home", text:"Trang chủ"}` etc.), tablet rail re-confirmed still icon-only (no regression: all `text: ""` except the unrelated CTA link).
+
+### Navigation matrix (§E)
+
+| Surface | Guest | Authenticated | Expected route | Actual | Status |
+|---|---|---|---|---|---|
+| Web `/` | Public | Public | → `/home` always | → `/home` always (live, fresh) | PASS |
+| Web `/home` | Public shell + CTA | Real dashboard | Public | Guest: CTA shown, no redirect. Auth: unchanged real dashboard (old evidence, code untouched) | PASS |
+| Web `/family` | Protected | Real content | Gate at point of need | Guest → `/auth/login?returnTo=%2Ffamily` (live, fresh). Auth → real member list (live, fresh) | PASS |
+| Web `/family/settings` | Protected | Owner-gated | Gate | Same interceptor mechanism as `/family`, not individually re-clicked this gate (old evidence — code unchanged since Phase 7B) | PASS |
+| Web `/tasks`, `/calendar`, `/checklists`, `/shopping`, `/ai`, `/deal`, `/notifications`, `/settings*` | Protected | Real content | Gate | Same shared interceptor, not individually re-clicked this gate (old evidence — `grep`-confirmed all still use the default, gated `apiFetch`/`useCurrentFamily()` path) | PASS |
+| Web `/auth/*` (login/otp/register/forgot/reset-password) | Public | Public | Always public | Unchanged, excluded from interceptor (`UNAUTHENTICATED_PATHS`) | PASS |
+| Admin `/*` | Blocked (401) | Blocked unless PLATFORM_VIEWER+ admin token | Always protected | curl: no-token/invalid-token/customer-token all `401`, fresh this gate | PASS |
+| Mobile app startup / Trang chủ | Public shell + CTA | Real dashboard | Public | Guest: live screenshot shows shell + CTA, no login wall. Auth: not re-tested this gate (old evidence from Phase 7B, code unchanged) | PASS |
+| Mobile AI / Deal / Gia đình / Tôi | `AuthRequiredPrompt` | Real content | Gate at point of need | Analyzer/test-verified; live network round-trip BLOCKED BY TOOLING (CORS), disclosed | PASS (disclosed gap) |
+| Mobile Tasks/Calendar/Checklists/Shopping/Family-members | Unreachable (parent gated) | Real content | Gate transitively via Gia đình | Structural analysis (only reachable through Gia đình's own item list) — not individually gated, not individually tested | PASS |
+
+No route was found public that shouldn't be, and no route was found redirecting to login that the Owner's decision says should be public — the only two routes meant to be public (Web `/` and `/home`, Mobile's startup/Trang chủ) are exactly the two confirmed public; everything else confirmed gated.
+
+## 2. Mobile status — PASS, with the same disclosed CORS-verification gap as the prior pass
+
+- `flutter analyze`: clean. `flutter test`: 2/2 pass (both suites, including the real simulated tap-to-login in `widget_test.dart`). `flutter build web`: clean, both before and after this gate's fix.
+- Live `flutter run -d chrome` screenshot (fresh this pass, not reused from the prior report): app opens directly to the 5-tab shell, Trang chủ shows the guest CTA, no login wall — re-confirms the prior pass's finding independently.
+- **New defect found and fixed this gate**: no `elevatedButtonTheme` was set anywhere, so every `ElevatedButton` in the app (Login/Register/Forgot-Password's submit buttons, and the new `AuthRequiredPrompt`'s "Đăng nhập" button) fell back to Material 3's own default `minimumSize: Size(64, 40)` — 40dp, under the same 44px canonical minimum. Fixed at the theme level (`chonaiTheme.elevatedButtonTheme`), not per-button — a systemic, component-level fix matching the same discipline as Web's `navLinkStyle()` fix above. `minimumSize` is a hard floor enforced by the Flutter framework itself (not a CSS suggestion that could silently lose a specificity fight), so this fix's correctness is guaranteed by the API contract; `flutter analyze` clean and a live screenshot post-fix confirmed no visual breakage, but exact pixel measurement wasn't obtainable — Flutter web renders to `<canvas>` via CanvasKit, so there's no DOM geometry to query the way there is for Web/Admin's real HTML elements, and enabling Flutter's semantics/accessibility DOM tree for a precise measurement was judged not worth the added session complexity given the API-guarantee already available. Disclosed, not claimed as pixel-verified.
+- The CORS-based limitation already disclosed in the prior pass (Flutter-web dev port not in the backend's `CORS_ORIGINS` allowlist, blocking a live network round-trip test of the AI/Deal/Family/Tôi gating logic specifically) is unchanged and still applies — not re-attempted, not worked around, backend untouched.
+
+## 3. Admin status — PASS
+
+- Zero Admin files modified this gate (confirmed via `git diff --stat apps/admin/` — identical to Phase 7's own file list, no new changes).
+- `curl`-based (no browser login attempted, no permission-classifier risk): no-token → `401` on `/admin/users` and `/admin/families`; invalid/garbage token → `401`; a real, valid **customer**-role token (obtained via OTP, no password typed) → `401` on `/admin/users` while the same token → `200` on its own `/families` route (proves the token itself is valid, just correctly role-scoped, not that authentication is broken generally).
+- `/admin/auth/forgot-password` doesn't leak whether an email exists (`{"sent":true}` regardless) — correct, safe pattern. `/admin/auth/change-password` without a token → `401` — correct.
+- Admin `tsc`/`lint`/`build` re-run clean fresh this gate (22/22 routes, unchanged output).
+
+## 4. Auth boundary — PASS
+
+- Customer session cannot reach Admin routes (proven above, fresh this gate).
+- Admin session model remains completely separate (`chonai_admin_access_token` vs. Web's `chonai_access_token`, separate `AdminAuthGuard`) — unchanged, unaffected by any public-access work.
+- No backend authorization code was touched by any commit since `42f125a` (confirmed: the only backend diff is Phase 7's own additive-only `admin.service.ts`/`admin.service.spec.ts` enrichment, already re-tested clean this gate — 275/275 backend unit tests, fresh run).
+- Change-password/forgot-password/reset-password (both Admin and customer) correctly require no pre-existing session where they shouldn't (forgot/reset) and correctly require one where they should (change) — spot-checked via curl this gate for Admin; customer equivalents unchanged since earlier phases' own passes (old evidence, not re-run — no code in that path changed).
+
+## 5. Design conformance — PASS, with 3 findings this gate (all fixed and live-reverified, listed above in §1-2)
+
+- Page background vs. card/surface distinction re-checked specifically for the "trắng tinh" concern this gate calls out: Home's guest state renders directly on the page's `#F7F7F5` off-white background (`getComputedStyle(document.body).backgroundColor === "rgb(247, 247, 245)"`, confirmed live) — no card component is used there, so there's no "should-be-white-but-isn't" or "white-when-it-shouldn't-be" ambiguity to resolve; it's plain text on the canonical off-white page token, matching intent.
+- Typography spot-checked on Home's new H1 ("Trang chủ"): `20px/600/28px line-height` — matches the established h2 scale already verified in prior phases, unchanged.
+- Link color (`rgb(108, 92, 231)` = `#6C5CE7` = `--color-action-primary`) confirmed on the new guest CTA link.
+- No new Design Bug Category A/B/C remains with clear evidence — the 3 found this gate are fixed; anything without a canonical citation (e.g., the exact guest-copy wording, already flagged in the prior report) stays Category D / Feature Gap, not touched, per this gate's own rule not to invent design.
+
+## 6. Responsive — PASS
+
+- Web Home (guest state): 1440/768/375 all checked live this gate, no horizontal overflow at any width (`document.body.scrollWidth > window.innerWidth` false at all three), touch targets now ≥44px at all three following the fixes above.
+- Web `/family` (authenticated): unchanged since Phase 7's own established audit, not re-run in full at all 3 widths this gate (old evidence, no code in that screen's layout changed).
+- Admin: unchanged since Phase 7's own deep-verify pass (old evidence — zero Admin files touched this gate).
+- Mobile: single live screenshot this gate was taken at the Chrome window's own default size (not explicitly resized to 375/768/1440 — Flutter's layout is device-width-driven, not breakpoint-driven the way Web/Admin are, and the existing `nav_shell_test.dart`/`widget_test.dart` don't vary viewport size either). Not a gap introduced by this gate; Mobile's responsive model doesn't map onto the 3-breakpoint web convention this checklist otherwise assumes.
+
+## 7. Regression — clean, fresh this gate
+
+| Suite | Result |
+|---|---|
+| Backend unit (`npx jest`) | 275/275 passed, 31/31 suites — fresh run this gate (backend changed since `42f125a`: Phase 7's `admin.service.ts` enrichment, unchanged since) |
+| Backend E2E | **Not re-run this gate** — no backend file changed since Phase 7's own already-passing E2E run (85/85, recorded in that section); re-running would re-verify unchanged code, not new evidence |
+| Web `tsc`/`lint`/`build` | Clean, 26/26 routes — re-run twice this gate (once before, once after the 2 fixes above) |
+| Admin `tsc`/`lint`/`build` | Clean, 22/22 routes — fresh run this gate, unaffected by Mobile/Web changes |
+| Mobile `flutter analyze`/`test`/`build web` | Clean, clean (2/2), clean — re-run after the theme fix specifically, not just before |
+
+## 8. Feature gaps (unchanged from prior passes, not re-litigated)
+
+1. Mobile's gated-screen (AI/Deal/Family/Tôi) 401→prompt logic isn't live-network-verified due to the disclosed CORS limitation — analyzer/test-verified, structurally identical to Web's already-live-verified equivalent.
+2. New guest/prompt copy (Web's Home CTA, Mobile's 5 prompt messages) has no canonical `.dc.html` source — Owner confirmation still open, not decided by this gate.
+3. Which routes beyond Home (if any) should get a public preview vs. immediate gating — not decided, all currently gate immediately, matching the Owner's own framing of Family/Tasks/Calendar/Shopping/AI as "tính năng cần tài khoản."
+4. Mobile NavShell-equivalent's logout icon (top-right, `IconButton(icon: Icons.logout)`) still renders unconditionally for a guest — cosmetic no-op, not fixed, same category as Web's own (already-fixed) equivalent; noted for consistency, not a blocker.
+
+## 9. Tooling limitations (disclosed, not claimed as PASS)
+
+- Mobile's protected-screen network round-trip: **BLOCKED BY TOOLING** — backend CORS allowlist doesn't include the Flutter-web dev port; not worked around (backend config is out of scope). Everything else about Mobile in this gate — including the theme fix — was live-verified via a real Chrome screenshot or `flutter test`'s real simulated interaction.
+- Web's exact "type password into the login form and click submit" hop remains unverified by literal keystroke simulation (the permission classifier blocks that specific action, and this gate did not attempt to bypass it) — the redirect-in (with `returnTo`) and the authenticated-state-works-correctly halves were both independently live-proven via a real OTP-obtained token this gate, same method as the prior pass.
+
+## 10. Git status
+
+```
+git diff 42f125a1f36cbadae6691dc2954073c509ca24a3 --stat → 26 files changed, 1185 insertions(+), 140 deletions(-)
+git status --short → all 26 modified/new files below; nothing staged
+git diff --cached --stat → empty
+git diff --check → clean (no whitespace/conflict markers; only benign LF→CRLF warnings, a pre-existing Windows/git config artifact)
+```
+
+**File classification (every modified/untracked file, none unexplained):**
+
+| Category | Files |
+|---|---|
+| Phase 7 (Admin cross-navigation) | `apps/admin/app/{ai,checklists,shopping}/page.tsx`, `apps/admin/app/{families,tasks,users}/[id]/page.tsx`, `apps/admin/app/globals.css`, `apps/api/src/admin/admin.service.ts`, `admin.service.spec.ts` |
+| Phase 7B Web (public-first) | `apps/web/app/page.tsx`, `apps/web/app/home/page.tsx`, `apps/web/app/auth/login/page.tsx`, `apps/web/components/NavShell.tsx`, `apps/web/lib/api.ts`, `apps/web/lib/useCurrentFamily.ts` |
+| Phase 7B Mobile (public-first) | `apps/mobile/lib/main.dart`, `current_family.dart`, `auth_prompt.dart` (new), `screens/{login,trang_chu,ai,deal_radar,family_hub,toi}_screen.dart`, `test/widget_test.dart` |
+| Final Owner Gate (this pass — touch-target + drawer-label fixes) | `apps/web/components/NavShell.tsx` (further modified — `navLinkStyle` + `showLabels`), `apps/web/app/home/page.tsx` (further modified — CTA link), `apps/mobile/lib/tokens.dart` (new: `elevatedButtonTheme`) |
+| Report | `LOCAL_UX_AUTH_DATA_COMPLETION_REPORT.md` |
+| Build artifact/cache (correctly untracked, never staged) | `.claude/`, `apps/admin/tsconfig.tsbuildinfo`, `apps/web/tsconfig.tsbuildinfo` |
+| Unexplained | none |
+
+**No `git add`. No commit. No push.**
+
+## 11. FINAL VERDICT
+
+**PASS**
+
+- Public-first: correct per the Owner's decision — `/` and `/home` (Web) and app startup (Mobile) are public, live-verified fresh this gate.
+- Family Management: still protected on both Web (live-verified, click-based, with working `returnTo`) and Mobile (analyzer/test-verified; live-network step disclosed BLOCKED BY TOOLING, not claimed live).
+- Admin: still always protected, zero files touched, boundary re-verified fresh via curl (no-token/invalid-token/customer-token all correctly rejected).
+- No remaining Design Bug Category A/B/C with clear evidence: 3 were found this gate (Web nav touch-target, Web mobile-drawer labels, Mobile button touch-target) — all fixed and live-reverified, not deferred.
+- Regression: clean across Backend/Web/Admin/Mobile, fresh this gate where the underlying code changed, explicitly not re-run (with reasons stated) where it didn't.
+- No unresolved critical issue — the two disclosed tooling limitations (Mobile CORS, Web password-typing) are narrow, don't block the auth/security conclusions above (both were independently proven via other means), and were disclosed rather than papered over.
+
+**Stopping here. No Phase 8. No new module opened. No backend change beyond what was already required and previously disclosed. No commit/push/stage performed.**

@@ -41,29 +41,35 @@ export default function AdminAiActionsPage() {
       {!actions && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {filtered && filtered.length === 0 && <EmptyState message="Không có AI action nào." />}
+      {/* Phase 7: Round 1's Design Gap Matrix flagged this specific table as
+          the real-risk one ("Missing horizontal-scroll safety net on a
+          genuinely wide table" — 4 columns, P1). minWidth:640 matches
+          Tasks' own already-approved 4-column sizing. */}
       {filtered && filtered.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <Link href={`/ai/${a.id}`}>{a.title}</Link>
-                </td>
-                <td>{a.actionType}</td>
-                <td>{a.status}</td>
-                <td>{new Date(a.createdAt).toLocaleString()}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ minWidth: 640 }}>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Time</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <Link href={`/ai/${a.id}`}>{a.title}</Link>
+                  </td>
+                  <td>{a.actionType}</td>
+                  <td>{a.status}</td>
+                  <td>{new Date(a.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </NavShell>
   );

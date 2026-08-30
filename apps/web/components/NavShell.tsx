@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CSSProperties, ReactNode, useEffect, useState } from "react";
-import { clearTokens } from "../lib/api";
+import { clearTokens, hasAccessToken } from "../lib/api";
 
 /**
  * Slice 02 nav restructure: Calendar/Checklists/Shopping now nest under
@@ -73,6 +73,15 @@ function navLinkStyle(active: boolean): CSSProperties {
     alignItems: "center",
     gap: 10,
     padding: "9px 8px",
+    // FINAL OWNER GATE: live-caught — every nav item using this shared
+    // function (including the new guest "Đăng nhập" link added in Phase
+    // 7B) measured 38px, under COMPONENT_SPEC.md's canonical "Touch target
+    // ≥44px on all platforms" (line 43) — the same `--touch-target-min`
+    // token already used on every Admin cross-nav link (Phase 7). This is
+    // a component-level fix (one shared function), not per-link, since the
+    // gap was systemic across all 7 nav items, not specific to what
+    // Phase 7B added.
+    minHeight: "var(--touch-target-min)",
     borderRadius: "var(--radius-md)",
     background: active ? "var(--color-action-secondary)" : "transparent",
     color: active ? "var(--color-action-primary)" : "var(--color-text-secondary)",
@@ -154,6 +163,15 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
   const pathname = usePathname();
   const viewport = useViewport();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Phase 7B (public-access audit): NavShell renders for guests too now
+  // that Home is public — it previously always showed "Đăng xuất" even
+  // with no session, which is misleading (implies a logged-in state that
+  // doesn't exist) and, if clicked, is a harmless no-op that still reads
+  // as broken. Read after mount only (localStorage isn't available during
+  // SSR) to avoid a hydration mismatch; defaults to the authenticated
+  // rendering so a real session's first paint is unaffected.
+  const [authed, setAuthed] = useState(true);
+  useEffect(() => setAuthed(hasAccessToken()), [pathname]);
 
   useEffect(() => setDrawerOpen(false), [pathname]);
 
@@ -171,7 +189,19 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
   }
 
   const inFamilySection = familyLinks.some((l) => pathname?.startsWith(l.href));
-  const showLabels = viewport === "desktop";
+  // FINAL OWNER GATE: live-caught — `topLinks`/`notificationsSettingsLogout`
+  // are shared between the desktop sidebar AND the mobile drawer, but this
+  // file's own doc comment (above) says the mobile drawer shows a "full
+  // link list" matching the design source, unlike the tablet rail's
+  // intentional icon-only collapse. `viewport === "desktop"` made mobile
+  // icon-only too (a screenshot at 375px confirmed: Trang chủ/AI/Deal/
+  // Thông báo/Cài đặt/Đăng nhập showed no text in the open drawer, while
+  // the family sub-links — which never checked `showLabels` — correctly
+  // did). `!== "tablet"` is a no-op for desktop/tablet (identical truth
+  // values to before) and only changes mobile: false → true, restoring
+  // the drawer's documented "full link list" without touching the tablet
+  // rail's own, separately-and-correctly-collapsed behavior below.
+  const showLabels = viewport !== "tablet";
   const sidebarWidth = viewport === "desktop" ? 220 : 72;
 
   const topLinks = (
@@ -200,25 +230,36 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
       <Link href="/settings" title="Cài đặt" style={navLinkStyle(pathname?.startsWith("/settings") ?? false)}>
         <Icon path={icons.settings} /> {showLabels && "Cài đặt"}
       </Link>
-      <button
-        onClick={logout}
-        title="Đăng xuất"
-        style={{
-          marginTop: "auto",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          textAlign: "left",
-          background: "none",
-          border: "none",
-          color: "var(--color-status-error)",
-          cursor: "pointer",
-          padding: 0,
-        }}
-      >
-        <Icon path={<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>} />
-        {showLabels && "Đăng xuất"}
-      </button>
+      {authed ? (
+        <button
+          onClick={logout}
+          title="Đăng xuất"
+          style={{
+            marginTop: "auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            textAlign: "left",
+            background: "none",
+            border: "none",
+            color: "var(--color-status-error)",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          <Icon path={<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>} />
+          {showLabels && "Đăng xuất"}
+        </button>
+      ) : (
+        <Link
+          href={`/auth/login?returnTo=${encodeURIComponent(pathname ?? "/home")}`}
+          title="Đăng nhập"
+          style={{ ...navLinkStyle(false), marginTop: "auto", color: "var(--color-action-primary)" }}
+        >
+          <Icon path={<><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" /></>} />
+          {showLabels && "Đăng nhập"}
+        </Link>
+      )}
     </>
   );
 

@@ -35,23 +35,30 @@ export default function AdminChecklistsPage() {
       {!checklists && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {filtered && filtered.length === 0 && <EmptyState message="Không có checklist." />}
+      {/* Phase 7: same overflow-wrapper gap already fixed on Audit Logs/Tasks
+          (Round 2) — a single-column table has no forced minWidth (nothing
+          to protect against besides the text itself, which overflowX:auto
+          already covers), but the wrapper is still applied for consistency
+          with every other Admin list screen. */}
       {filtered && filtered.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Tên</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <Link href={`/checklists/${c.id}`}>{c.title}</Link>
-                </td>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Tên</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <Link href={`/checklists/${c.id}`}>{c.title}</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </NavShell>
   );

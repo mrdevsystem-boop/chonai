@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { User } from "../database/entities/user.entity";
 import { Family } from "../database/entities/family.entity";
 import { FamilyMember } from "../database/entities/family-member.entity";
@@ -93,9 +93,20 @@ export class AdminService {
     return users;
   }
 
-  async getUser(ctx: AdminRequestContext, id: string): Promise<User> {
+  /**
+   * Phase 7 (Admin cross-navigation): `Admin Web.dc.html#userDetail` names
+   * `nav:["→ Family Detail"]` / `actions_vi:["Nhấp gia đình để mở Family
+   * Detail"]` — the response previously carried no family data at all, so
+   * the frontend had nothing to link. Read-only enrichment (no schema
+   * change): same `family_members` → `families` two-step lookup already
+   * used by `FamiliesService.listForUser()`.
+   */
+  async getUser(ctx: AdminRequestContext, id: string): Promise<User & { families: Array<{ id: string; name: string }> }> {
     const user = await this.users.findOne({ where: { id } });
     if (!user) throw new NotFoundException("User not found");
+    const memberships = await this.members.find({ where: { userId: id } });
+    const families =
+      memberships.length > 0 ? await this.families.find({ where: { id: In(memberships.map((m) => m.familyId)) } }) : [];
     await this.audit.record({
       actorUserId: ctx.adminUserId,
       actorType: "ADMIN",
@@ -106,7 +117,7 @@ export class AdminService {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
-    return user;
+    return { ...user, families: families.map((f) => ({ id: f.id, name: f.name })) };
   }
 
   async listFamilies(ctx: AdminRequestContext): Promise<Family[]> {
@@ -123,10 +134,28 @@ export class AdminService {
     return families;
   }
 
-  async getFamily(ctx: AdminRequestContext, id: string): Promise<Family & { members: FamilyMember[] }> {
+  /**
+   * Phase 7 (Admin cross-navigation): `Admin Web.dc.html#familyDetail` names
+   * `actions_vi:["Nhấp thành viên để mở User Detail"]` — members previously
+   * carried only `{id, familyId, userId, role}`, no display name, so the
+   * list rendered role text only with nothing to click. Read-only
+   * enrichment, byte-identical pattern to `FamiliesService.listMembers()`
+   * (the customer-facing equivalent) — no schema change.
+   */
+  async getFamily(
+    ctx: AdminRequestContext,
+    id: string
+  ): Promise<Family & { members: Array<FamilyMember & { displayName: string | null; phone: string }> }> {
     const family = await this.families.findOne({ where: { id } });
     if (!family) throw new NotFoundException("Family not found");
     const members = await this.members.find({ where: { familyId: id } });
+    const memberUsers = await this.users.findBy({ id: In(members.map((m) => m.userId)) });
+    const byId = new Map(memberUsers.map((u) => [u.id, u]));
+    const enrichedMembers = members.map((m) => ({
+      ...m,
+      displayName: byId.get(m.userId)?.displayName ?? null,
+      phone: byId.get(m.userId)?.phone ?? "",
+    }));
     await this.audit.record({
       actorUserId: ctx.adminUserId,
       actorType: "ADMIN",
@@ -138,7 +167,7 @@ export class AdminService {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
-    return { ...family, members };
+    return { ...family, members: enrichedMembers };
   }
 
   async listCalendarEvents(ctx: AdminRequestContext): Promise<CalendarEvent[]> {
@@ -196,9 +225,18 @@ export class AdminService {
     return tasks;
   }
 
-  async getTask(ctx: AdminRequestContext, id: string): Promise<Task> {
+  /**
+   * Phase 7 (Admin cross-navigation): `Admin Web.dc.html#taskDetail` names
+   * `nav:["→ Family Detail"]` / `actions_vi:["Nhấp gia đình để mở Family
+   * Detail"]` — `familyId` was already present (enough to build the link),
+   * but the family's own name was not, so the frontend rendered a
+   * truncated raw UUID instead of a real label. One extra read, no schema
+   * change.
+   */
+  async getTask(ctx: AdminRequestContext, id: string): Promise<Task & { familyName: string | null }> {
     const task = await this.tasks.findOne({ where: { id } });
     if (!task) throw new NotFoundException("Task not found");
+    const family = await this.families.findOne({ where: { id: task.familyId } });
     await this.audit.record({
       actorUserId: ctx.adminUserId,
       actorType: "ADMIN",
@@ -210,7 +248,7 @@ export class AdminService {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
-    return task;
+    return { ...task, familyName: family?.name ?? null };
   }
 
   async listChecklists(ctx: AdminRequestContext): Promise<Checklist[]> {

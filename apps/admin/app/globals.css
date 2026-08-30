@@ -27,6 +27,28 @@ a {
   color: inherit;
 }
 
+/* Phase 7 deep-verify (§3 hover/focus/disabled check on changed screens):
+   `Admin Web.dc.html`'s own embedded <style> block (lines 15-17) defines
+   `a:hover { color: #5A4BD1; }` and a global `*:focus-visible` outline —
+   neither rule existed anywhere in this stylesheet. #5A4BD1 has no promoted
+   token (colors.json has no "hover" variant of action-primary), so this is
+   the literal canonical value, not an invented one. Note: links that set
+   an inline `color` (the Phase 7 cross-nav links, and most other
+   already-existing table-row links in this app) won't visibly darken on
+   hover — inline style always wins over this class rule — but they DO gain
+   the focus-visible outline below, since outline isn't overridden by
+   inline color. The broader "inline-colored links have no hover feedback"
+   gap is app-wide and pre-existing, not introduced by Phase 7; recorded as
+   a Feature Gap for the Owner rather than redesigned here. */
+a:hover {
+  color: #5a4bd1;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
