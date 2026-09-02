@@ -44,7 +44,9 @@ export function MemberPicker({
               checked={selected.includes(m.userId)}
               onChange={() => toggle(m.userId)}
             />
-            <span>{m.displayName ?? m.phone}</span>
+            {/* Same `??`-vs-empty-string bug as MemberRow.tsx — `||` so an
+                email-registered member (phone: "") doesn't render blank. */}
+            <span>{m.displayName || m.phone || "—"}</span>
           </label>
         ))}
       </div>

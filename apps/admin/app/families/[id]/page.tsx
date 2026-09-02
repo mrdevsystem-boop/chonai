@@ -82,8 +82,13 @@ export default function FamilyDetailPage() {
                         borderBottom: "1px solid var(--color-border-default)",
                       }}
                     >
+                      {/* Owner Verification (design+flow conformance, 2026-08-31):
+                          live-caught — `??` only falls through on null/undefined,
+                          not "". An email-registered member has `phone: ""`, so
+                          `displayName ?? phone ?? "(no name)"` rendered blank
+                          instead of "(no name)". `||` treats "" as falsy too. */}
                       <span>
-                        <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName ?? m.phone ?? "(no name)"}</span>
+                        <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName || m.phone || "(no name)"}</span>
                         {m.displayName && <span style={{ color: "var(--color-text-tertiary)", fontSize: "var(--font-size-caption)" }}> · {m.phone}</span>}
                       </span>
                       <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)" }}>{m.role}</span>

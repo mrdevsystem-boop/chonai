@@ -46,7 +46,9 @@ export default function FamilyPage() {
 
   async function onRemoveMember(member: MemberRowData) {
     if (!family) return;
-    if (!confirm(`Xóa ${member.displayName ?? member.phone} khỏi gia đình?`)) return;
+    // Same `??`-vs-empty-string bug as MemberRow.tsx — `||` so an
+    // email-registered member (phone: "") doesn't confirm-dialog blank.
+    if (!confirm(`Xóa ${member.displayName || member.phone || "—"} khỏi gia đình?`)) return;
     try {
       await apiFetch(`/families/${family.id}/members/${member.id}`, { method: "DELETE" });
       load();

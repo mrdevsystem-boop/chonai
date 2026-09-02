@@ -1,7 +1,8 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { clearTokens } from "../../lib/api";
+import { clearTokens, hasAccessToken } from "../../lib/api";
 import { Card } from "../../components/ui";
 import { NavShell } from "../../components/NavShell";
 
@@ -11,9 +12,23 @@ import { NavShell } from "../../components/NavShell";
  * "Thông báo đẩy" is a disabled toggle — no real push-notification
  * infrastructure exists in this project (same documented deviation as
  * Mobile's Settings screen). Ngôn ngữ/Giao diện are static info rows.
+ *
+ * Design Conformance pass (public-first audit): this page makes no API
+ * call of its own, so it never triggered `apiFetch`'s 401→login-redirect
+ * interceptor — harmless before the public-first decision (a guest could
+ * never reach `/settings` at all, since `/` itself forced a login wall),
+ * but now that `/` is public, a guest lands here directly and saw an
+ * unconditional "Đăng xuất" button — implying an active session that
+ * doesn't exist, and a no-op if clicked. Same bug class already fixed on
+ * NavShell's own logout control (Phase 7B); reusing that exact
+ * `hasAccessToken()` check here rather than inventing a new pattern. The
+ * sub-links (Profile/Change Password/etc.) are left as-is — each already
+ * gates correctly at the point of need via its own protected API call.
  */
 export default function SettingsPage() {
   const router = useRouter();
+  const [authed, setAuthed] = useState(true);
+  useEffect(() => setAuthed(hasAccessToken()), []);
 
   function logout() {
     clearTokens();
@@ -86,22 +101,40 @@ export default function SettingsPage() {
             5) — raw <button> with no `chonai-btn` class, so zero hover/
             focus-visible/disabled feedback. `chonai-btn` (base only)
             preserves the exact existing destructive-outline colors. */}
-        <button
-          onClick={logout}
-          className="chonai-btn"
-          style={{
-            marginTop: "var(--spacing-16)",
-            textAlign: "center",
-            background: "none",
-            border: "1px solid var(--color-status-error)",
-            color: "var(--color-status-error)",
-            borderRadius: "var(--radius-md)",
-            padding: "var(--spacing-12)",
-            cursor: "pointer",
-          }}
-        >
-          Đăng xuất
-        </button>
+        {authed ? (
+          <button
+            onClick={logout}
+            className="chonai-btn"
+            style={{
+              marginTop: "var(--spacing-16)",
+              textAlign: "center",
+              background: "none",
+              border: "1px solid var(--color-status-error)",
+              color: "var(--color-status-error)",
+              borderRadius: "var(--radius-md)",
+              padding: "var(--spacing-12)",
+              cursor: "pointer",
+            }}
+          >
+            Đăng xuất
+          </button>
+        ) : (
+          <Link
+            href="/auth/login?returnTo=%2Fsettings"
+            className="chonai-btn"
+            style={{
+              marginTop: "var(--spacing-16)",
+              textAlign: "center",
+              background: "none",
+              border: "1px solid var(--color-action-primary)",
+              color: "var(--color-action-primary)",
+              borderRadius: "var(--radius-md)",
+              padding: "var(--spacing-12)",
+            }}
+          >
+            Đăng nhập
+          </Link>
+        )}
       </div>
     </NavShell>
   );

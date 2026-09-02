@@ -26,15 +26,17 @@ import { clearTokens, hasAccessToken } from "../lib/api";
  * - Desktop (≥1024px): the original full sidebar, unchanged — width 220,
  *   text labels, family sub-links expanded.
  * - Tablet (768–1023px): a narrow icon-only rail (width 72, matching the
- *   design source's own `sidebarW = viewport === 'desktop' ? 220 : 72`),
- *   top-level items only. The design source's icon rail keeps the family
- *   sub-items' *icons* individually visible even at rail width (it never
- *   collapses the list, only hides text labels) — this implementation
- *   deliberately simplifies that to a single "Gia đình" icon linking to
- *   /family, since reproducing 5 additional icon-only sub-rows in a 72px
- *   rail was judged not worth the added complexity for a first responsive
- *   pass; documented here as a real, intentional deviation, not a silent
- *   omission — the sub-pages remain one click away via /family itself.
+ *   design source's own `sidebarW = viewport === 'desktop' ? 220 : 72`).
+ *   Design Control Gate (2026-08-31, GAP-2): this rail previously
+ *   collapsed all 5 "Gia đình" sub-items into one /family icon, leaving
+ *   Tasks/Calendar/Checklists/Shopping with no nav entry point at this
+ *   width at all — flagged as an unresolved design gap (the prior
+ *   comment here explained the simplification but never cited an actual
+ *   Owner decision, unlike this file's genuinely-approved deviations
+ *   below). Fixed: each sub-item now gets its own icon-only row, matching
+ *   the design source's own rail (which keeps sub-item icons individually
+ *   visible, never collapsing them) — same `Icon`/`navLinkStyle` pattern
+ *   already used for the top-level items, just applied per family link.
  * - Mobile (<768px): a 52px hamburger header + a 240px slide-in drawer
  *   over a `rgba(23,23,23,0.4)` scrim, exact colors/dimensions from
  *   `User Web.dc.html` lines 472-486 — full link list (including the
@@ -49,11 +51,11 @@ import { clearTokens, hasAccessToken } from "../lib/api";
  * undocumented numeric default in this codebase, e.g. cacheTtlSeconds).
  */
 const familyLinks = [
-  { href: "/tasks", label: "Nhiệm vụ" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/checklists", label: "Checklists" },
-  { href: "/shopping", label: "Shopping" },
-  { href: "/family", label: "Thành viên" },
+  { href: "/tasks", label: "Nhiệm vụ", icon: "tasks" as const },
+  { href: "/calendar", label: "Calendar", icon: "calendar" as const },
+  { href: "/checklists", label: "Checklists", icon: "checklists" as const },
+  { href: "/shopping", label: "Shopping", icon: "shopping" as const },
+  { href: "/family", label: "Thành viên", icon: "family" as const },
 ];
 
 /**
@@ -128,6 +130,37 @@ const icons: Record<string, ReactNode> = {
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
+  // Agent B design-control finding (2026-08-31, GAP-2): the tablet icon
+  // rail collapsed all 5 "Gia đình" sub-items into a single /family icon,
+  // leaving Tasks/Calendar/Checklists/Shopping with no nav entry point at
+  // all at that width — flagged as an unresolved DESIGN GAP (the comment
+  // explaining the simplification never cited an actual Owner decision,
+  // unlike this codebase's other documented deviations). Fixed minimally
+  // by giving each its own icon-only row, reusing the exact SVG paths
+  // already approved for these same concepts in Admin Web.dc.html's own
+  // sidebar (`Admin Web.dc.html` navIcon defs) — not inventing new
+  // iconography, just carrying the canonical shapes over to Web's rail.
+  tasks: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <polyline points="8 12 11 15 16 9" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <line x1="3" y1="9" x2="21" y2="9" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+    </>
+  ),
+  checklists: <path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1" />,
+  shopping: (
+    <>
+      <path d="M6 8h12l-1 12H7L6 8z" />
+      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
     </>
   ),
   notifications: (
@@ -277,10 +310,28 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
             borderBottom: "1px solid var(--color-border-default)",
           }}
         >
+          {/* Owner Verification Gate: live-caught at 375px while checking
+              touch targets on a Task Detail screen (unrelated to that
+              screen's own logic — this hamburger button is shared by
+              every Web screen at mobile width via NavShell) — measured
+              28x28px, under COMPONENT_SPEC.md's IconButton spec (44x44px
+              hit area). Same `--touch-target-min` token used everywhere
+              else in this codebase; icon itself stays 20px, only the
+              clickable area grows. */}
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label="Mở menu"
-            style={{ border: "none", background: "none", cursor: "pointer", padding: 4, display: "flex" }}
+            style={{
+              border: "none",
+              background: "none",
+              cursor: "pointer",
+              padding: 4,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minWidth: "var(--touch-target-min)",
+              minHeight: "var(--touch-target-min)",
+            }}
           >
             <Icon path={hamburgerIcon} size={20} />
           </button>
@@ -313,7 +364,21 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <strong>CHỌNAI</strong>
-                <button onClick={() => setDrawerOpen(false)} aria-label="Đóng menu" style={{ border: "none", background: "none", cursor: "pointer", padding: 4 }}>
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Đóng menu"
+                  style={{
+                    border: "none",
+                    background: "none",
+                    cursor: "pointer",
+                    padding: 4,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minWidth: "var(--touch-target-min)",
+                    minHeight: "var(--touch-target-min)",
+                  }}
+                >
                   <Icon path={closeIcon} size={18} />
                 </button>
               </div>
@@ -381,13 +446,19 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
             </div>
           </>
         ) : (
-          // Tablet icon rail: sub-items are collapsed into a single "Gia
-          // đình" icon rather than 5 additional icon-only rows — see the
-          // file-level doc comment for why this is a documented
-          // simplification, not a silent omission.
-          <Link href="/family" title="Gia đình" style={{ ...navLinkStyle(inFamilySection), marginTop: "var(--spacing-4)" }}>
-            <Icon path={icons.family} />
-          </Link>
+          // Tablet icon rail (GAP-2 fix): each "Gia đình" sub-item gets its
+          // own icon-only row, matching User Web.dc.html's own icon rail
+          // (which keeps sub-item icons individually visible, never
+          // collapses them) — previously all 5 collapsed into a single
+          // /family icon, leaving Tasks/Calendar/Checklists/Shopping
+          // unreachable from the nav at this width.
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-8)", marginTop: "var(--spacing-4)" }}>
+            {familyLinks.map((l) => (
+              <Link key={l.href} href={l.href} title={l.label} style={navLinkStyle(pathname?.startsWith(l.href) ?? false)}>
+                <Icon path={icons[l.icon]} />
+              </Link>
+            ))}
+          </div>
         )}
 
         {notificationsSettingsLogout}

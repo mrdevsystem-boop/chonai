@@ -46,23 +46,29 @@ export default function AdminCalendarPage() {
       {!events && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {filtered && filtered.length === 0 && <EmptyState message="Không có sự kiện." />}
+      {/* Final Product Conformance Gate: same overflow-wrapper gap already
+          fixed on Tasks/AI/Checklists/Shopping/Audit Logs (Phase 7) — see
+          Users' identical comment for the live measurement that proved
+          this silently hid real columns rather than just looking cramped. */}
       {filtered && filtered.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Tiêu đề</th>
-              <th>Thời gian</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((e) => (
-              <tr key={e.id} onClick={() => openDetail(e.id)} style={{ cursor: "pointer" }}>
-                <td>{e.title}</td>
-                <td>{new Date(e.startAt).toLocaleString("vi-VN")}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Tiêu đề</th>
+                <th>Thời gian</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((e) => (
+                <tr key={e.id} onClick={() => openDetail(e.id)} style={{ cursor: "pointer" }}>
+                  <td>{e.title}</td>
+                  <td>{new Date(e.startAt).toLocaleString("vi-VN")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {detail && (

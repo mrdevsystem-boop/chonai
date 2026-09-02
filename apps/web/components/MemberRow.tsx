@@ -39,7 +39,13 @@ export function MemberRow({
       }}
     >
       <div>
-        <div style={{ fontWeight: 500 }}>{member.displayName ?? member.phone ?? "—"}</div>
+        {/* Owner Verification (design+flow conformance, 2026-08-31): live-caught —
+            `??` only falls through on null/undefined, not "". A user who
+            registered via email/password (no phone collected) has
+            `phone: ""`, so `displayName ?? phone ?? "—"` rendered a blank
+            name instead of the intended "—" fallback. `||` treats "" as
+            falsy too, so it actually reaches the fallback. */}
+        <div style={{ fontWeight: 500 }}>{member.displayName || member.phone || "—"}</div>
         <div style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>{member.phone}</div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--spacing-12)" }}>

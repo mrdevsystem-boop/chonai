@@ -29,27 +29,38 @@ export default function UsersPage() {
       {!users && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {users && users.length === 0 && <EmptyState message="No users." />}
+      {/* Final Product Conformance Gate: live-caught at 375px — this table
+          had no overflow wrapper, unlike Tasks/AI/Checklists/Shopping/Audit
+          Logs (already fixed, Phase 7). Without it, the table silently
+          overflowed its flex-item parent (measured 374.875px table vs.
+          175.2px parent) with no page-level scrollbar to reveal it —
+          real columns (Phone, Joined) were rendered but unreachable, not
+          just visually cramped. Same established pattern as those 5 pages,
+          `CHONAI_DESIGN_TO_CODE_PACKAGE.md` §8: "tables degrade to
+          horizontal scroll below tablet width". */}
       {users && users.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Phone</th>
-              <th>Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <Link href={`/users/${u.id}`}>{u.displayName ?? "(no name)"}</Link>
-                </td>
-                <td>{u.phone}</td>
-                <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ minWidth: 480 }}>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Joined</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td>
+                    <Link href={`/users/${u.id}`}>{u.displayName ?? "(no name)"}</Link>
+                  </td>
+                  <td>{u.phone}</td>
+                  <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </NavShell>
   );

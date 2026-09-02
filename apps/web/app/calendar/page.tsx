@@ -23,13 +23,48 @@ import { NavShell } from "../../components/NavShell";
  * already-implemented `PATCH /calendar/events/:id` /
  * `DELETE /calendar/events/:id` (apps/api/src/calendar/calendar.controller.ts)
  * — no backend change.
+ *
+ * Design Conformance Gate 2 (2026-08-31, GAP-3): independently re-confirmed
+ * by two rounds of Design Control Agent review against `User Web.dc.html`'s
+ * own screen registry (`calendar` entry) — `purpose_vi:"Xem sự kiện theo
+ * tuần..."` (view events BY WEEK), `components:[...,"DatePicker",...]`
+ * (a required, named component), `actions_vi:["Chọn ngày trong tuần",...]`
+ * (picking a day in the week is a required user action), and an explicit
+ * `responsive:"7-day strip wraps to fewer visible days at narrow width via
+ * flex-wrap..."` note — this is a concrete, unambiguous canonical
+ * requirement (Classification A), not a vague/decorative mock detail, and
+ * was never built: the page rendered every event in one flat, unfiltered
+ * list. Fixed with a real 7-day strip (real calendar dates, not the
+ * mock's placeholder numbers) that filters the already-fetched event list
+ * to the selected day — implemented entirely client-side against the
+ * existing `GET /calendar/events?familyId=` response (no backend change:
+ * the API's only date-filter today is the literal `range=today` enum used
+ * by Home's teaser, not an arbitrary-date query, so filtering here is done
+ * against events already in hand rather than adding a new backend query
+ * shape without Owner approval).
  */
+function startOfWeek(d: Date): Date {
+  // Canonical week order is T2..CN (Monday..Sunday) — `weekDays` in
+  // `User Web.dc.html` line 998 lists Monday first.
+  const day = d.getDay(); // 0=Sun..6=Sat
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(d.getDate() + diffToMonday);
+  return monday;
+}
+function isSameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+const weekDayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
 export default function CalendarPage() {
   const { family } = useCurrentFamily();
   const [events, setEvents] = useState<EventRowData[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventRowData | "new" | null>(null);
   const [members, setMembers] = useState<PickableMember[]>([]);
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
 
   function load() {
     if (!family) return;
@@ -40,6 +75,14 @@ export default function CalendarPage() {
   }
 
   useEffect(load, [family]);
+
+  const weekStart = startOfWeek(selectedDate);
+  const weekDates = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(weekStart);
+    d.setDate(weekStart.getDate() + i);
+    return d;
+  });
+  const visibleEvents = events?.filter((e) => isSameDay(new Date(e.startAt), selectedDate)) ?? null;
 
   async function openModal(target: EventRowData | "new") {
     if (family) {
@@ -58,14 +101,66 @@ export default function CalendarPage() {
 
   return (
     <NavShell>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)", flexWrap: "wrap", gap: "var(--spacing-8)" }}>
         <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Lịch</h1>
         {family && <Button onClick={() => openModal("new")}>+ Tạo sự kiện</Button>}
       </div>
+
+      {/* 7-day week strip — canonical `User Web.dc.html#calendar`
+          (components:["...DatePicker..."], actions:["Chọn ngày trong
+          tuần",...], responsive:"7-day strip wraps to fewer visible days
+          at narrow width via flex-wrap"). Real dates (not the mock's
+          placeholder numbers), selecting a day filters the list below. */}
+      <div style={{ display: "flex", gap: "var(--spacing-8)", flexWrap: "wrap", padding: "0 var(--spacing-16)", marginBottom: "var(--spacing-16)" }}>
+        {weekDates.map((d) => {
+          const selected = isSameDay(d, selectedDate);
+          return (
+            <button
+              key={d.toISOString()}
+              onClick={() => setSelectedDate(d)}
+              aria-current={selected ? "date" : undefined}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "var(--spacing-4)",
+                width: 44,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 500, color: "var(--color-text-tertiary)" }}>
+                {weekDayLabels[(d.getDay() + 6) % 7]}
+              </span>
+              <span
+                style={{
+                  width: 32,
+                  height: 32,
+                  minWidth: 32,
+                  minHeight: 32,
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  background: selected ? "var(--color-action-primary)" : "transparent",
+                  color: selected ? "var(--color-text-inverse)" : "var(--color-text-primary)",
+                }}
+              >
+                {d.getDate()}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {!events && !error && <Skeleton />}
       {error && <ErrorState message={error} onRetry={load} />}
-      {events && events.length === 0 && <EmptyState message="Chưa có sự kiện nào." />}
-      {events && events.map((e) => <EventRow key={e.id} event={e} onPress={() => openModal(e)} />)}
+      {visibleEvents && visibleEvents.length === 0 && <EmptyState message="Chưa có sự kiện nào." />}
+      {visibleEvents && visibleEvents.map((e) => <EventRow key={e.id} event={e} onPress={() => openModal(e)} />)}
 
       {editingEvent && family && (
         <EventModal

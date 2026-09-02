@@ -28,25 +28,31 @@ export default function FamiliesPage() {
       {!families && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
       {families && families.length === 0 && <EmptyState message="No families." />}
+      {/* Final Product Conformance Gate: same overflow-wrapper gap already
+          fixed on Tasks/AI/Checklists/Shopping/Audit Logs (Phase 7) — see
+          Users' identical comment for the live measurement that proved
+          this silently hid real columns rather than just looking cramped. */}
       {families && families.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {families.map((f) => (
-              <tr key={f.id}>
-                <td>
-                  <Link href={`/families/${f.id}`}>{f.name}</Link>
-                </td>
-                <td>{new Date(f.createdAt).toLocaleDateString()}</td>
+        <div style={{ overflowX: "auto" }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Created</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {families.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <Link href={`/families/${f.id}`}>{f.name}</Link>
+                  </td>
+                  <td>{new Date(f.createdAt).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </NavShell>
   );
