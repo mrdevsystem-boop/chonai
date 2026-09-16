@@ -82,16 +82,13 @@ const UNAUTHENTICATED_PATHS = [
   "/auth/verify-otp",
 ];
 
-export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = getAccessToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+/**
+ * Shared response/error handling extracted from apiFetch (pure refactor —
+ * apiFetch's own behavior is unchanged) so `apiUploadFile` below can reuse
+ * the exact same success/error envelope + 401-redirect handling without
+ * duplicating it.
+ */
+async function parseApiResponse<T>(res: Response, path: string): Promise<T> {
   const body = (await res.json()) as ApiSuccess<T> | ApiError;
   if (!res.ok || "error" in body) {
     const err = body as ApiError;
@@ -109,4 +106,37 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     throw new ApiClientError(code, err.error?.message ?? "Request failed");
   }
   return (body as ApiSuccess<T>).data;
+}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  return parseApiResponse<T>(res, path);
+}
+
+/**
+ * Multipart-upload variant of apiFetch (feature: avatar-upload). apiFetch
+ * always forces `Content-Type: application/json`, which breaks the
+ * multipart boundary the browser sets on a FormData body — so this is a
+ * small, additive helper for the one endpoint that needs a real file
+ * upload (`POST /users/me/avatar`), not a change to apiFetch's existing
+ * JSON-based behavior used by every other call site.
+ */
+export async function apiUploadFile<T>(path: string, formData: FormData): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+  return parseApiResponse<T>(res, path);
 }

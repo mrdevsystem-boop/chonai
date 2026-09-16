@@ -5,6 +5,8 @@ import { RequestContext } from "../common/request-context";
 describe("UsersService.updateMe (C3: displayName/avatar only)", () => {
   let users: any;
   let audit: any;
+  let storage: any;
+  let config: any;
   let service: UsersService;
   const ctx: RequestContext = { userId: "u-1", requestId: "req-1", ipAddress: "127.0.0.1", userAgent: "jest" };
 
@@ -14,7 +16,12 @@ describe("UsersService.updateMe (C3: displayName/avatar only)", () => {
       save: jest.fn(async (x: unknown) => x),
     };
     audit = { record: jest.fn() };
-    service = new UsersService(users, audit);
+    // avatar-upload feature: UsersService now also depends on StorageProvider
+    // + ConfigService (uploadAvatar/removeAvatar) — unused by these
+    // pre-existing updateMe tests, stubbed only to satisfy the constructor.
+    storage = { upload: jest.fn(), delete: jest.fn(), extractKey: jest.fn() };
+    config = { get: jest.fn() };
+    service = new UsersService(users, audit, storage, config);
   });
 
   it("updates displayName only", async () => {

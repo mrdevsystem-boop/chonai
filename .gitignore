@@ -6,3 +6,7 @@ coverage/
 .env
 .env.local
 E:/npm-cache
+
+# avatar-upload feature (docs/features/avatar-upload/ARCHITECTURE.md §A.9/§H):
+# LocalDiskStorageProvider's on-disk file store — never committed.
+apps/api/storage/
