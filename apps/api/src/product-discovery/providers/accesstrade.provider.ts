@@ -1,0 +1,147 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { AppConfig } from "../../config/configuration";
+import { DiscoveredProduct, ProductDiscoveryPort } from "../product-discovery.port";
+
+/** `GET /v1/datafeeds` response row — confirmed live shape (ARCHITECTURE.md §C1/§C3). */
+interface AccesstradeRow {
+  aff_link: string;
+  campaign: string;
+  discount: number;
+  discount_amount: number;
+  discount_rate: number;
+  domain: string;
+  image: string;
+  name: string;
+  price: number;
+  product_id: string;
+  status_discount: number;
+  update_time: string;
+  url: string;
+  // + cate, desc, merchant, promotion, shop_id, shop_name, sku (present, unused)
+}
+
+interface AccesstradeDatafeedsResponse {
+  data: AccesstradeRow[];
+  total: number;
+}
+
+/**
+ * Vietnamese-diacritic-insensitive, case-insensitive substring match
+ * (ARCHITECTURE.md §C2) — e.g. "sua" should still match "sữa".
+ */
+function normalize(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function matchesKeyword(name: string, keyword: string): boolean {
+  return normalize(name).includes(normalize(keyword));
+}
+
+/**
+ * Price rule (ARCHITECTURE.md §C3): `discount` if it is non-zero and less
+ * than `price`, else `price` — self-verifying from the two numbers already in
+ * hand, degrades safely if `status_discount` is unreliable for some merchant.
+ */
+function mapRow(row: AccesstradeRow, campaign: string): DiscoveredProduct {
+  const displayPrice = row.discount > 0 && row.discount < row.price ? row.discount : row.price;
+  return {
+    externalId: `${row.product_id}::${campaign}`,
+    name: row.name,
+    imageUrl: row.image,
+    price: displayPrice.toFixed(2),
+    currency: "VND",
+    // NEVER row.url — see ARCHITECTURE.md §C3/§J: `url` is the raw,
+    // non-attributed merchant link; `aff_link` is Accesstrade's own
+    // trackable redirect (the single most consequential field-mapping rule
+    // in this design).
+    affiliateUrl: row.aff_link,
+  };
+}
+
+/**
+ * Feature: ai-product-keywords (ARCHITECTURE.md §C1). The real
+ * `ProductDiscoveryPort` implementation for Accesstrade Pub2
+ * (https://api.accesstrade.vn), selected via `PRODUCT_DISCOVERY_DRIVER`
+ * (default "accesstrade") in `ProductDiscoveryModule`'s `useFactory`
+ * provider. "accesstrade selected, credentials absent" must NEVER throw or
+ * prevent the app from booting/serving — that is this feature's expected,
+ * long-lived normal starting state (UC-08), entirely `isConfigured()`'s own
+ * concern.
+ *
+ * Request shape confirmed live this session (ARCHITECTURE.md §C1): base URL
+ * https://api.accesstrade.vn (NOT pub2.accesstrade.vn — that host is only
+ * the publisher dashboard SPA), `Authorization: Token <key>` header, `GET
+ * /v1/datafeeds`. Accesstrade has NO server-side free-text search — `name`/
+ * `keyword`/`q`/`search`/`product_name` were each tested live and all five
+ * were silently ignored — so this provider performs a bounded, best-effort
+ * local scan: fetch up to `maxPagesScanned` pages of `pageSize` products for
+ * the given `campaign`, client-side case-insensitive + diacritic-insensitive
+ * substring-matching each row's `name` against `keyword`, stopping early once
+ * enough candidates are collected or the campaign's feed is exhausted
+ * (ARCHITECTURE.md §C2). This is a disclosed limitation, not a defect — a
+ * real matching product outside the scanned window will not be found.
+ */
+@Injectable()
+export class AccesstradeProvider implements ProductDiscoveryPort {
+  private readonly logger = new Logger(AccesstradeProvider.name);
+  private readonly apiUrl: string;
+  private readonly apiKey: string;
+  private readonly maxPagesScanned: number;
+  private readonly pageSize: number;
+  private readonly overfetchCeiling: number;
+
+  constructor(config: ConfigService<AppConfig, true>) {
+    const cfg = config.get("productDiscovery", { infer: true });
+    this.apiUrl = cfg.accesstradeApiUrl;
+    this.apiKey = cfg.accesstradeApiKey;
+    this.maxPagesScanned = cfg.maxPagesScanned;
+    this.pageSize = cfg.pageSize;
+    // 4 x 3 = 12 candidates (ARCHITECTURE.md §C2's
+    // PRODUCTS_PER_KEYWORD_OVERFETCH_CEILING) — gives the caller's
+    // capping/selection logic something to choose the "best" 4 from rather
+    // than just the first 4 encountered.
+    this.overfetchCeiling = cfg.productsPerKeyword * 3;
+  }
+
+  /** Pure string-length check on ACCESSTRADE_API_KEY, read once at construction — deterministic, synchronous, zero network access. */
+  isConfigured(): boolean {
+    return this.apiKey.length > 0;
+  }
+
+  async searchProducts(keyword: string, campaign: string): Promise<DiscoveredProduct[]> {
+    if (!this.isConfigured()) {
+      // Expected, long-lived normal state — debug only, never warn/error, never throws.
+      this.logger.debug(`Accesstrade not configured — skipping search for "${keyword}"/"${campaign}"`);
+      return [];
+    }
+
+    const matches: DiscoveredProduct[] = [];
+    for (let page = 1; page <= this.maxPagesScanned; page++) {
+      let response: Response;
+      try {
+        response = await fetch(
+          `${this.apiUrl}/v1/datafeeds?campaign=${encodeURIComponent(campaign)}&limit=${this.pageSize}&page=${page}`,
+          { headers: { Authorization: `Token ${this.apiKey}` } }
+        );
+      } catch (err) {
+        // Network/timeout failure — THROW, never swallow. The caller
+        // (ProductKeywordRefreshProcessor) treats this as UC-10's transient
+        // vendor failure and preserves last-known-good cache.
+        throw new Error(`Accesstrade datafeeds request failed (campaign=${campaign}, page=${page}): ${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (!response.ok) {
+        throw new Error(`Accesstrade datafeeds ${response.status} (campaign=${campaign}, page=${page})`);
+      }
+      const body = (await response.json()) as AccesstradeDatafeedsResponse;
+      for (const row of body.data) {
+        if (matchesKeyword(row.name, keyword)) matches.push(mapRow(row, campaign));
+      }
+      if (body.data.length < this.pageSize) break; // last page reached — fewer than a full page returned
+      if (matches.length >= this.overfetchCeiling) break; // enough candidates found, stop early
+    }
+    // Any non-2xx / network / timeout THROWS above — never returns a
+    // fabricated or partial-and-silent result.
+    return matches;
+  }
+}

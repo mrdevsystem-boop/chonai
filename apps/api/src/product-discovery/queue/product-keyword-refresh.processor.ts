@@ -1,0 +1,105 @@
+import { Inject, Logger } from "@nestjs/common";
+import { Processor, WorkerHost } from "@nestjs/bullmq";
+import { InjectRepository } from "@nestjs/typeorm";
+import { DataSource, Repository } from "typeorm";
+import { Job } from "bullmq";
+import { AiSearchKeyword } from "../../database/entities/ai-search-keyword.entity";
+import { DiscoveredProductCache } from "../../database/entities/discovered-product-cache.entity";
+import { CacheService } from "../../common/cache.service";
+import { ConfigService } from "@nestjs/config";
+import { AppConfig } from "../../config/configuration";
+import { DiscoveredProduct, PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "../product-discovery.port";
+import { PUBLIC_FEATURED_CACHE_KEY } from "../product-discovery.service";
+import { PRODUCT_KEYWORD_REFRESH_QUEUE, ProductKeywordRefreshJob } from "./product-keyword-refresh.constants";
+
+/**
+ * Feature: ai-product-keywords (ARCHITECTURE.md §D2). Per-keyword isolation,
+ * last-known-good preserved.
+ *
+ * Deliberate choice, flagged explicitly (matches the SA doc): unlike
+ * `PriceCheckProcessor` (which lets an unexpected error propagate to BullMQ
+ * as a genuine job failure/retry), this processor CATCHES INTERNALLY and
+ * always completes the BullMQ job normally, even on an Accesstrade failure —
+ * because a vendor hiccup here is an expected, documented outcome (UC-10),
+ * not an application error, and should not appear as a "failed job" in
+ * queue-health dashboards/metrics the way a real bug would.
+ *
+ * This single control-flow shape produces all three documented outcomes
+ * without any sentinel value:
+ *   - not configured -> early return, nothing written (UC-08)
+ *   - configured, genuine zero matches -> transaction still runs with
+ *     capped = [], writing lastResolvedProductCount: 0 (UC-09,
+ *     distinguishable from "never resolved" because lastResolvedAt is now
+ *     non-null)
+ *   - configured, vendor throws -> caught, early return, prior
+ *     cache/summary rows untouched (UC-10)
+ *
+ * Failure isolation (UC-10/AC1): each keyword is its own BullMQ job — one
+ * job's internal catch (or even an uncaught exception, which BullMQ would
+ * just mark that one job failed) never affects any other keyword's job. No
+ * shared transaction, no shared in-memory state across keywords.
+ *
+ * Staleness ceiling (UC-10) is NOT enforced here — it is enforced at READ
+ * time by the public endpoint (ProductDiscoveryService.listFeatured, §E2),
+ * per `productDiscovery.staleHours`. This keeps this processor simple (it
+ * only ever writes "what Accesstrade just said") and puts the single staleness
+ * policy in one place.
+ */
+@Processor(PRODUCT_KEYWORD_REFRESH_QUEUE)
+export class ProductKeywordRefreshProcessor extends WorkerHost {
+  private readonly logger = new Logger(ProductKeywordRefreshProcessor.name);
+  private readonly productsPerKeyword: number;
+
+  constructor(
+    @InjectRepository(AiSearchKeyword) private readonly keywords: Repository<AiSearchKeyword>,
+    private readonly dataSource: DataSource,
+    @Inject(PRODUCT_DISCOVERY_PORT) private readonly provider: ProductDiscoveryPort,
+    private readonly cache: CacheService,
+    config: ConfigService<AppConfig, true>
+  ) {
+    super();
+    this.productsPerKeyword = config.get("productDiscovery", { infer: true }).productsPerKeyword;
+  }
+
+  async process(job: Job<ProductKeywordRefreshJob>): Promise<void> {
+    const { keywordId } = job.data;
+    const keyword = await this.keywords.findOne({ where: { id: keywordId } });
+    if (!keyword || !keyword.isActive) return; // deactivated/deleted after enqueue — UC-03/AC2
+
+    if (!this.provider.isConfigured()) {
+      this.logger.debug(`Accesstrade not configured — skipping refresh for keyword ${keywordId}`);
+      return; // UC-08: no-op, no DB write, keyword stays "chưa cập nhật"
+    }
+
+    let products: DiscoveredProduct[];
+    try {
+      products = await this.provider.searchProducts(keyword.text, keyword.campaign);
+    } catch (err) {
+      // UC-10: transient vendor failure — leave existing cache/summary untouched.
+      this.logger.warn(`Accesstrade search failed for keyword ${keywordId} (campaign=${keyword.campaign}): ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+
+    const capped = products.slice(0, this.productsPerKeyword);
+    await this.dataSource.transaction(async (trx) => {
+      await trx.delete(DiscoveredProductCache, { keywordId });
+      if (capped.length > 0) {
+        await trx.insert(
+          DiscoveredProductCache,
+          capped.map((p, i) => ({
+            keywordId,
+            position: i,
+            externalId: p.externalId,
+            name: p.name,
+            imageUrl: p.imageUrl,
+            price: p.price,
+            currency: p.currency,
+            affiliateUrl: p.affiliateUrl,
+          }))
+        );
+      }
+      await trx.update(AiSearchKeyword, { id: keywordId }, { lastResolvedAt: new Date(), lastResolvedProductCount: capped.length });
+    });
+    await this.cache.invalidate(PUBLIC_FEATURED_CACHE_KEY);
+  }
+}

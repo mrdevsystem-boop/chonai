@@ -1,0 +1,265 @@
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { InjectRepository } from "@nestjs/typeorm";
+import { In, Repository } from "typeorm";
+import { AiSearchKeyword } from "../database/entities/ai-search-keyword.entity";
+import { DiscoveredProductCache } from "../database/entities/discovered-product-cache.entity";
+import { AuditService } from "../audit/audit.service";
+import { CacheService } from "../common/cache.service";
+import { AppConfig } from "../config/configuration";
+import { PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "./product-discovery.port";
+import { CreateProductKeywordDto } from "./dto/create-product-keyword.dto";
+import { UpdateProductKeywordDto } from "./dto/update-product-keyword.dto";
+
+/**
+ * Feature: ai-product-keywords (ARCHITECTURE.md §E). Single Redis key, no
+ * parameterization — the public read has no query params, no per-visitor
+ * variance (NFR-1).
+ */
+export const PUBLIC_FEATURED_CACHE_KEY = "product-discovery:featured";
+
+export interface ProductKeywordRequestContext {
+  adminUserId: string;
+  requestId: string;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+}
+
+export interface AiSearchKeywordAdminView {
+  id: string;
+  text: string;
+  campaign: string;
+  order: number;
+  isActive: boolean;
+  createdByAdminId: string | null;
+  /** null = "chưa cập nhật". */
+  lastResolvedAt: string | null;
+  /** null = never resolved; 0 = "không có sản phẩm phù hợp"; >0 = "N sản phẩm". */
+  lastResolvedProductCount: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicDiscoveredProduct {
+  externalId: string;
+  name: string;
+  imageUrl: string;
+  price: string;
+  currency: string;
+  affiliateUrl: string;
+}
+
+export interface FeaturedKeywordProducts {
+  keywordId: string;
+  keywordText: string;
+  products: PublicDiscoveredProduct[];
+}
+
+function toAdminView(k: AiSearchKeyword): AiSearchKeywordAdminView {
+  return {
+    id: k.id,
+    text: k.text,
+    campaign: k.campaign,
+    order: k.order,
+    isActive: k.isActive,
+    createdByAdminId: k.createdByAdminId,
+    lastResolvedAt: k.lastResolvedAt ? k.lastResolvedAt.toISOString() : null,
+    lastResolvedProductCount: k.lastResolvedProductCount,
+    createdAt: k.createdAt.toISOString(),
+    updatedAt: k.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Owns all persistence for this feature (keyword CRUD, cache-table read, the
+ * "which keywords are due" query lives in the scheduler) — the only thing
+ * injected into both `AdminProductKeywordsController` and
+ * `PublicProductDiscoveryController`, mirroring the (reverted)
+ * admin-ai-prompts design's single-service-two-controllers shape
+ * (ARCHITECTURE.md §A).
+ */
+@Injectable()
+export class ProductDiscoveryService {
+  constructor(
+    @InjectRepository(AiSearchKeyword) private readonly keywords: Repository<AiSearchKeyword>,
+    @InjectRepository(DiscoveredProductCache) private readonly cacheRows: Repository<DiscoveredProductCache>,
+    @Inject(PRODUCT_DISCOVERY_PORT) private readonly provider: ProductDiscoveryPort,
+    private readonly audit: AuditService,
+    private readonly cache: CacheService,
+    private readonly config: ConfigService<AppConfig, true>
+  ) {}
+
+  private async getOrThrow(id: string): Promise<AiSearchKeyword> {
+    const keyword = await this.keywords.findOne({ where: { id } });
+    if (!keyword) throw new NotFoundException("Không tìm thấy từ khóa");
+    return keyword;
+  }
+
+  async list(ctx: ProductKeywordRequestContext): Promise<{ items: AiSearchKeywordAdminView[]; accesstradeConfigured: boolean }> {
+    const rows = await this.keywords.find({ order: { order: "ASC", createdAt: "ASC" } });
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_PRODUCT_KEYWORDS_LIST_VIEW",
+      resourceType: "ai_search_keyword",
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return { items: rows.map(toAdminView), accesstradeConfigured: this.provider.isConfigured() };
+  }
+
+  async create(dto: CreateProductKeywordDto, ctx: ProductKeywordRequestContext): Promise<AiSearchKeywordAdminView> {
+    let order = dto.order;
+    if (order === undefined) {
+      const result = await this.keywords.createQueryBuilder("k").select("MAX(k.order)", "max").getRawOne<{ max: number | null }>();
+      order = (result?.max ?? -1) + 1;
+    }
+    const keyword = await this.keywords.save(
+      this.keywords.create({
+        text: dto.text,
+        campaign: dto.campaign,
+        order,
+        isActive: true,
+        createdByAdminId: ctx.adminUserId,
+        lastResolvedAt: null,
+        lastResolvedProductCount: null,
+      })
+    );
+    // Harmless-but-not-strictly-necessary on create (a brand-new keyword has
+    // no cached products yet) — included anyway for invalidation-policy
+    // consistency (ARCHITECTURE.md §E2).
+    await this.cache.invalidate(PUBLIC_FEATURED_CACHE_KEY);
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_PRODUCT_KEYWORD_CREATE",
+      resourceType: "ai_search_keyword",
+      resourceId: keyword.id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return toAdminView(keyword);
+  }
+
+  /**
+   * Does NOT touch `discovered_product_cache` or the lastResolvedAt/
+   * lastResolvedProductCount summary — the row keeps serving its
+   * last-known-cached products (now technically stale relative to the new
+   * text/campaign) until the next scheduled refresh tick naturally replaces
+   * them (ARCHITECTURE.md §E1, UC-02). Changing `campaign` alone is exactly
+   * as valid a use case as changing `text` — both are just "what this row
+   * searches for next tick."
+   */
+  async update(id: string, dto: UpdateProductKeywordDto, ctx: ProductKeywordRequestContext): Promise<AiSearchKeywordAdminView> {
+    const keyword = await this.getOrThrow(id);
+    if (dto.text !== undefined) keyword.text = dto.text;
+    if (dto.campaign !== undefined) keyword.campaign = dto.campaign;
+    if (dto.order !== undefined) keyword.order = dto.order;
+    const saved = await this.keywords.save(keyword);
+    await this.cache.invalidate(PUBLIC_FEATURED_CACHE_KEY);
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_PRODUCT_KEYWORD_UPDATE",
+      resourceType: "ai_search_keyword",
+      resourceId: id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return toAdminView(saved);
+  }
+
+  /**
+   * UC-03: deactivating stops serving cached products immediately (the
+   * public read's `WHERE is_active` filter already handles this — no cache
+   * row is deleted, only the read cache is invalidated so the very next
+   * public read recomputes without this keyword) and excludes it from the
+   * next scheduled refresh batch.
+   */
+  async toggle(id: string, ctx: ProductKeywordRequestContext): Promise<AiSearchKeywordAdminView> {
+    const keyword = await this.getOrThrow(id);
+    keyword.isActive = !keyword.isActive;
+    const saved = await this.keywords.save(keyword);
+    await this.cache.invalidate(PUBLIC_FEATURED_CACHE_KEY);
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_PRODUCT_KEYWORD_TOGGLE",
+      resourceType: "ai_search_keyword",
+      resourceId: id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return toAdminView(saved);
+  }
+
+  /** Hard delete — `discovered_product_cache` rows cascade-delete via the FK (UC-04). */
+  async delete(id: string, ctx: ProductKeywordRequestContext): Promise<void> {
+    const keyword = await this.getOrThrow(id);
+    await this.keywords.delete(id);
+    await this.cache.invalidate(PUBLIC_FEATURED_CACHE_KEY);
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_PRODUCT_KEYWORD_DELETE",
+      resourceType: "ai_search_keyword",
+      resourceId: keyword.id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+  }
+
+  /**
+   * Public read (ARCHITECTURE.md §E2). Pure Postgres(+Redis-cache) read —
+   * NEVER calls Accesstrade (NFR-3). A keyword failing any of the qualifying
+   * conditions (never resolved, resolved-to-zero, past the staleness
+   * ceiling, or inactive) is simply absent from the array — never rendered
+   * as an empty section (UC-06 step 4).
+   */
+  async listFeatured(): Promise<FeaturedKeywordProducts[]> {
+    return this.cache.getOrSet(PUBLIC_FEATURED_CACHE_KEY, () => this.loadFeatured());
+  }
+
+  private async loadFeatured(): Promise<FeaturedKeywordProducts[]> {
+    const { featuredKeywordsMax, staleHours } = this.config.get("productDiscovery", { infer: true });
+    const keywords = await this.keywords
+      .createQueryBuilder("k")
+      .where("k.isActive = true")
+      .andWhere("k.lastResolvedAt IS NOT NULL")
+      .andWhere("k.lastResolvedProductCount > 0")
+      .andWhere("k.lastResolvedAt > now() - (CAST(:staleHours AS text) || ' hours')::interval", { staleHours })
+      .orderBy("k.order", "ASC")
+      .addOrderBy("k.createdAt", "ASC")
+      .take(featuredKeywordsMax)
+      .getMany();
+
+    if (keywords.length === 0) return [];
+
+    const products = await this.cacheRows.find({
+      where: { keywordId: In(keywords.map((k) => k.id)) },
+      order: { position: "ASC" },
+    });
+    const byKeyword = new Map<string, PublicDiscoveredProduct[]>();
+    for (const p of products) {
+      const list = byKeyword.get(p.keywordId) ?? [];
+      list.push({
+        externalId: p.externalId,
+        name: p.name,
+        imageUrl: p.imageUrl,
+        price: p.price,
+        currency: p.currency,
+        affiliateUrl: p.affiliateUrl,
+      });
+      byKeyword.set(p.keywordId, list);
+    }
+
+    return keywords
+      .map((k) => ({ keywordId: k.id, keywordText: k.text, products: byKeyword.get(k.id) ?? [] }))
+      .filter((group) => group.products.length > 0);
+  }
+}

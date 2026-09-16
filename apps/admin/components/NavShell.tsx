@@ -110,6 +110,7 @@ export function NavShell({ children }: { children: ReactNode }) {
     { href: "/calendar", label: "Calendar" },
     { href: "/checklists", label: "Checklists" },
     { href: "/shopping", label: "Shopping" },
+    { href: "/product-keywords", label: "Product Keywords" },
     { href: "/notifications", label: "Notifications" },
     { href: "/ai", label: "AI" },
     { href: "/audit-logs", label: "Audit Logs" },

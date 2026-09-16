@@ -35,6 +35,8 @@ import { BusinessLead } from "./database/entities/business-lead.entity";
 import { BusinessSolution } from "./database/entities/business-solution.entity";
 import { UserPreference } from "./database/entities/user-preference.entity";
 import { AiMemoryEntry } from "./database/entities/ai-memory-entry.entity";
+import { AiSearchKeyword } from "./database/entities/ai-search-keyword.entity";
+import { DiscoveredProductCache } from "./database/entities/discovered-product-cache.entity";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
@@ -51,6 +53,7 @@ import { BusinessModule } from "./business/business.module";
 import { AiMemoryModule } from "./ai-memory/ai-memory.module";
 import { AiModule } from "./ai/ai.module";
 import { ObservabilityModule } from "./observability/observability.module";
+import { ProductDiscoveryModule } from "./product-discovery/product-discovery.module";
 
 @Module({
   imports: [
@@ -95,6 +98,8 @@ import { ObservabilityModule } from "./observability/observability.module";
             BusinessSolution,
             UserPreference,
             AiMemoryEntry,
+            AiSearchKeyword,
+            DiscoveredProductCache,
           ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
@@ -127,6 +132,7 @@ import { ObservabilityModule } from "./observability/observability.module";
     BusinessModule,
     AiMemoryModule,
     AiModule,
+    ProductDiscoveryModule,
   ],
 })
 export class AppModule implements NestModule {

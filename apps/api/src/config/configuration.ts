@@ -114,6 +114,69 @@ export interface AppConfig {
   dealRadar: {
     priceCheckIntervalSeconds: number;
   };
+  /**
+   * Feature: admin-user-password-reset (ARCHITECTURE.md §E). No canonical
+   * document specifies a numeric value — a documented technical default,
+   * same pattern as `otpRateLimit`/`loginRateLimit`, matching BA's proposed
+   * default (3/hour) exactly. Keyed on the *target* user, not the acting
+   * Admin — see `AdminService.enforceTriggerRateLimit`.
+   */
+  adminPasswordResetTriggerRateLimit: {
+    limit: number;
+    windowSeconds: number;
+  };
+  /**
+   * Feature: avatar-upload (docs/features/avatar-upload/ARCHITECTURE.md §H).
+   * `driver` selects the bound `StorageProvider` implementation
+   * (`storage/storage.module.ts`'s `useFactory`) — only "local" has a real
+   * implementation this round; "s3" is a documented seam, not built
+   * (Owner directive: pluggable storage, config-switchable, same pattern
+   * this doc's own §C discloses as new relative to `LeadRoutingPort`/
+   * `PriceIngestionPort`, neither of which is actually config-driven).
+   */
+  storage: {
+    driver: string;
+    local: {
+      /** Filesystem path, resolved relative to process.cwd() — never inside src/, must stay gitignored. */
+      uploadRoot: string;
+      /** Scheme+host+port only, no path — e.g. "http://localhost:3000". */
+      publicBaseUrl: string;
+    };
+    /** BA technical defaults 1-2 (docs/features/avatar-upload/USE_CASES.md) — validation policy, not baked into StorageProvider itself. */
+    avatar: {
+      maxFileSizeBytes: number;
+      allowedMimeTypes: string[];
+    };
+  };
+  /**
+   * Feature: ai-product-keywords (docs/features/ai-product-keywords/ARCHITECTURE.md
+   * §H). `driver` selects the bound `ProductDiscoveryPort` implementation
+   * (`product-discovery/product-discovery.module.ts`'s `useFactory`) — only
+   * "accesstrade" has a real implementation this round. Real vendor:
+   * Accesstrade Pub2 (https://api.accesstrade.vn), confirmed live this
+   * session — supersedes the prior Shopee Affiliate GraphQL assumption.
+   * Works correctly with `accesstradeApiKey` left blank:
+   * `AccesstradeProvider` self-detects "not configured" and returns []
+   * everywhere; nothing throws, nothing fakes data (USE_CASES.md NFR-5).
+   * `refreshIntervalSeconds`/`productsPerKeyword`/`featuredKeywordsMax`/
+   * `staleHours`/`maxPagesScanned`/`pageSize` are documented technical
+   * defaults, same pattern as `dealRadar.priceCheckIntervalSeconds` — no
+   * canonical document specifies these numbers.
+   */
+  productDiscovery: {
+    driver: string;
+    accesstradeApiUrl: string;
+    /** Real secret — empty by default, never committed with a real value. */
+    accesstradeApiKey: string;
+    refreshIntervalSeconds: number;
+    productsPerKeyword: number;
+    featuredKeywordsMax: number;
+    staleHours: number;
+    /** Best-effort keyword-match scan depth per refresh, per keyword — ARCHITECTURE.md §C2. */
+    maxPagesScanned: number;
+    /** Accesstrade's own confirmed-live max page size for /v1/datafeeds. */
+    pageSize: number;
+  };
 }
 
 export default (): AppConfig => ({
@@ -174,5 +237,31 @@ export default (): AppConfig => ({
   },
   dealRadar: {
     priceCheckIntervalSeconds: parseInt(process.env.PRICE_CHECK_INTERVAL_SECONDS ?? "60", 10),
+  },
+  adminPasswordResetTriggerRateLimit: {
+    limit: parseInt(process.env.ADMIN_PASSWORD_RESET_TRIGGER_LIMIT ?? "3", 10),
+    windowSeconds: parseInt(process.env.ADMIN_PASSWORD_RESET_TRIGGER_WINDOW_SECONDS ?? "3600", 10),
+  },
+  storage: {
+    driver: process.env.STORAGE_DRIVER ?? "local",
+    local: {
+      uploadRoot: process.env.STORAGE_LOCAL_UPLOAD_ROOT ?? "./storage/uploads",
+      publicBaseUrl: process.env.STORAGE_LOCAL_PUBLIC_BASE_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`,
+    },
+    avatar: {
+      maxFileSizeBytes: parseInt(process.env.AVATAR_MAX_FILE_SIZE_BYTES ?? "5242880", 10),
+      allowedMimeTypes: (process.env.AVATAR_ALLOWED_MIME_TYPES ?? "image/jpeg,image/png,image/webp").split(",").map((s) => s.trim()),
+    },
+  },
+  productDiscovery: {
+    driver: process.env.PRODUCT_DISCOVERY_DRIVER ?? "accesstrade",
+    accesstradeApiUrl: process.env.ACCESSTRADE_API_URL ?? "https://api.accesstrade.vn",
+    accesstradeApiKey: process.env.ACCESSTRADE_API_KEY ?? "",
+    refreshIntervalSeconds: parseInt(process.env.PRODUCT_DISCOVERY_REFRESH_INTERVAL_SECONDS ?? "18000", 10),
+    productsPerKeyword: parseInt(process.env.PRODUCT_DISCOVERY_PRODUCTS_PER_KEYWORD ?? "4", 10),
+    featuredKeywordsMax: parseInt(process.env.PRODUCT_DISCOVERY_FEATURED_KEYWORDS_MAX ?? "4", 10),
+    staleHours: parseInt(process.env.PRODUCT_DISCOVERY_STALE_HOURS ?? "48", 10),
+    maxPagesScanned: parseInt(process.env.PRODUCT_DISCOVERY_MAX_PAGES_SCANNED ?? "5", 10),
+    pageSize: parseInt(process.env.PRODUCT_DISCOVERY_PAGE_SIZE ?? "200", 10),
   },
 });
