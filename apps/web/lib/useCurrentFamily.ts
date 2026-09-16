@@ -42,7 +42,7 @@ export function useCurrentFamily(options?: { allowGuest?: boolean }) {
     setIsAuthenticated(true);
     apiFetch<FamilySummary[]>("/families")
       .then((families) => setFamily(families[0] ?? null))
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load family"))
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

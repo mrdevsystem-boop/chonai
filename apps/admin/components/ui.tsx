@@ -131,7 +131,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div style={{ padding: "var(--spacing-24)", textAlign: "center", color: "var(--color-status-error)" }}>
       <p>{message}</p>
-      {onRetry && <Button onClick={onRetry}>Retry</Button>}
+      {onRetry && <Button onClick={onRetry}>Thử lại</Button>}
     </div>
   );
 }
