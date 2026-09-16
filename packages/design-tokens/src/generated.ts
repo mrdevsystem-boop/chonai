@@ -96,3 +96,25 @@ export const dimensions = {
   "taskRowHeight": 72,
   "headerHeight": 56
 } as const;
+
+// G13 A1/A2 — Owner-approved 2026-09-14 (docs/features/g13-open-items/USE_CASES.md).
+// Hand-added, same caveat as generated.css: no tokens/elevation.json or
+// tokens/motion.json exists yet under docs/CHONAI_CODING_PACK/01_DESIGN/tokens/
+// (canonical, out of scope for this task) for generate.js to reproject from.
+// Token-only: not yet consumed by any component.
+export const elevation = {
+  "sm": "0 1px 2px rgba(23, 23, 23, 0.06), 0 1px 1px rgba(23, 23, 23, 0.04)",
+  "md": "0 2px 4px rgba(23, 23, 23, 0.08), 0 4px 8px rgba(23, 23, 23, 0.06)"
+} as const;
+export const motion = {
+  "duration": {
+    "fast": "120ms",
+    "base": "200ms",
+    "slow": "320ms"
+  },
+  "easing": {
+    "standard": "cubic-bezier(0.4, 0, 0.2, 1)",
+    "decelerate": "cubic-bezier(0, 0, 0.2, 1)",
+    "accelerate": "cubic-bezier(0.4, 0, 1, 1)"
+  }
+} as const;
