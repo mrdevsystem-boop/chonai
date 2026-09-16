@@ -21,16 +21,16 @@ interface AuditLogDetail {
 }
 
 const FIELD_LABELS: Array<[keyof AuditLogDetail, string]> = [
-  ["action", "Action"],
-  ["resourceType", "Resource type"],
-  ["resourceId", "Resource ID"],
-  ["actorType", "Actor type"],
-  ["actorUserId", "Actor user ID"],
-  ["familyId", "Family ID"],
-  ["requestId", "Request ID"],
-  ["ipAddress", "IP address"],
-  ["userAgent", "User agent"],
-  ["createdAt", "Created at"],
+  ["action", "Hành động"],
+  ["resourceType", "Loại đối tượng"],
+  ["resourceId", "Mã đối tượng"],
+  ["actorType", "Loại người thực hiện"],
+  ["actorUserId", "Mã người thực hiện"],
+  ["familyId", "Mã gia đình"],
+  ["requestId", "Mã yêu cầu"],
+  ["ipAddress", "Địa chỉ IP"],
+  ["userAgent", "Trình duyệt/thiết bị"],
+  ["createdAt", "Thời gian tạo"],
 ];
 
 /** Screen: auditLogDetail (route /audit-logs/[id]) — GET /admin/audit-logs/:id. PLATFORM_VIEWER+, read-only (C17). */
@@ -52,7 +52,7 @@ export default function AdminAuditLogDetailPage() {
         {error && <ErrorState message={error} />}
         {log && (
           <Card>
-            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Audit Log</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Nhật ký hoạt động</h1>
             <table>
               <tbody>
                 {FIELD_LABELS.map(([field, label]) => (
@@ -66,7 +66,7 @@ export default function AdminAuditLogDetailPage() {
                   </tr>
                 ))}
                 <tr>
-                  <td style={{ fontWeight: 600, paddingRight: "var(--spacing-12)", verticalAlign: "top" }}>Metadata</td>
+                  <td style={{ fontWeight: 600, paddingRight: "var(--spacing-12)", verticalAlign: "top" }}>Dữ liệu bổ sung</td>
                   <td>
                     <pre style={{ whiteSpace: "pre-wrap", margin: 0 }}>
                       {log.metadata ? JSON.stringify(log.metadata, null, 2) : "—"}

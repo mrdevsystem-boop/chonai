@@ -46,7 +46,7 @@ export default function FamilyDetailPage() {
         {family && (
           <Card>
             <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{family.name}</h1>
-            <p style={{ color: "var(--color-text-tertiary)" }}>Created {new Date(family.createdAt).toLocaleDateString()}</p>
+            <p style={{ color: "var(--color-text-tertiary)" }}>Tạo lúc {new Date(family.createdAt).toLocaleDateString()}</p>
             <div style={{ marginTop: "var(--spacing-16)", paddingTop: "var(--spacing-16)", borderTop: "1px solid var(--color-border-default)" }}>
               <div style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)", marginBottom: "var(--spacing-8)" }}>
                 THÀNH VIÊN ({family.members.length})
@@ -85,10 +85,10 @@ export default function FamilyDetailPage() {
                       {/* Owner Verification (design+flow conformance, 2026-08-31):
                           live-caught — `??` only falls through on null/undefined,
                           not "". An email-registered member has `phone: ""`, so
-                          `displayName ?? phone ?? "(no name)"` rendered blank
-                          instead of "(no name)". `||` treats "" as falsy too. */}
+                          `displayName ?? phone ?? "(chưa có tên)"` rendered blank
+                          instead of "(chưa có tên)". `||` treats "" as falsy too. */}
                       <span>
-                        <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName || m.phone || "(no name)"}</span>
+                        <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName || m.phone || "(chưa có tên)"}</span>
                         {m.displayName && <span style={{ color: "var(--color-text-tertiary)", fontSize: "var(--font-size-caption)" }}> · {m.phone}</span>}
                       </span>
                       <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)" }}>{m.role}</span>

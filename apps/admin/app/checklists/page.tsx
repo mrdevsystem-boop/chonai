@@ -29,7 +29,7 @@ export default function AdminChecklistsPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Checklists</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Checklist</h1>
         <SearchInput value={query} onChange={setQuery} placeholder="Tìm checklist..." />
       </div>
       {!checklists && !error && <Skeleton />}

@@ -21,6 +21,14 @@ interface ShoppingListDetail extends ShoppingListRow {
   items: ShoppingItemRow[];
 }
 
+/** Matches apps/web/components/ShoppingItem.tsx's statusLabel map verbatim, for cross-app consistency. */
+const STATUS_LABEL: Record<string, string> = {
+  NEEDED: "Cần mua",
+  IN_CART: "Trong giỏ",
+  PURCHASED: "Đã mua",
+  CANCELLED: "Đã hủy",
+};
+
 /** Screen: shopping — GET /admin/shopping. Family Shopping List, not the CHỌNAI Shopping pillar. Read-only. */
 export default function AdminShoppingPage() {
   const [lists, setLists] = useState<ShoppingListRow[] | null>(null);
@@ -44,7 +52,7 @@ export default function AdminShoppingPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Shopping</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Mua sắm</h1>
         <SearchInput value={query} onChange={setQuery} placeholder="Tìm danh sách..." />
       </div>
       {!lists && !error && <Skeleton />}
@@ -77,7 +85,7 @@ export default function AdminShoppingPage() {
           <ul>
             {detail.items.map((item) => (
               <li key={item.id}>
-                {item.name} {item.quantity ? `(${item.quantity})` : ""} — {item.status}
+                {item.name} {item.quantity ? `(${item.quantity})` : ""} — {STATUS_LABEL[item.status] ?? item.status}
               </li>
             ))}
           </ul>

@@ -39,8 +39,8 @@ export default function AdminAuditLogsPage() {
   return (
     <NavShell>
       <div style={{ padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Audit Logs</h1>
-        <SearchInput value={query} onChange={setQuery} placeholder="Tìm theo action, resource..." />
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", marginBottom: "var(--spacing-12)" }}>Nhật ký hoạt động</h1>
+        <SearchInput value={query} onChange={setQuery} placeholder="Tìm theo hành động, đối tượng..." />
       </div>
       {!logs && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
@@ -50,11 +50,11 @@ export default function AdminAuditLogsPage() {
           <table style={{ minWidth: 800 }}>
             <thead>
               <tr>
-                <th>Action</th>
-                <th>Resource</th>
-                <th>Actor</th>
-                <th>Family</th>
-                <th>Time</th>
+                <th>Hành động</th>
+                <th>Đối tượng</th>
+                <th>Người thực hiện</th>
+                <th>Gia đình</th>
+                <th>Thời gian</th>
               </tr>
             </thead>
             <tbody>

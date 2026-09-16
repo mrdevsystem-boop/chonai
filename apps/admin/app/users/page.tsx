@@ -25,10 +25,10 @@ export default function UsersPage() {
 
   return (
     <NavShell>
-      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Users</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Người dùng</h1>
       {!users && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
-      {users && users.length === 0 && <EmptyState message="No users." />}
+      {users && users.length === 0 && <EmptyState message="Không có người dùng nào." />}
       {/* Final Product Conformance Gate: live-caught at 375px — this table
           had no overflow wrapper, unlike Tasks/AI/Checklists/Shopping/Audit
           Logs (already fixed, Phase 7). Without it, the table silently
@@ -43,16 +43,16 @@ export default function UsersPage() {
           <table style={{ minWidth: 480 }}>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Phone</th>
-                <th>Joined</th>
+                <th>Tên</th>
+                <th>Số điện thoại</th>
+                <th>Ngày tham gia</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    <Link href={`/users/${u.id}`}>{u.displayName ?? "(no name)"}</Link>
+                    <Link href={`/users/${u.id}`}>{u.displayName ?? "(chưa có tên)"}</Link>
                   </td>
                   <td>{u.phone}</td>
                   <td>{new Date(u.createdAt).toLocaleDateString()}</td>

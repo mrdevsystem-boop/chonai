@@ -24,10 +24,10 @@ export default function FamiliesPage() {
 
   return (
     <NavShell>
-      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Families</h1>
+      <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)", padding: "var(--spacing-16)" }}>Gia đình</h1>
       {!families && !error && <Skeleton />}
       {error && <ErrorState message={error} />}
-      {families && families.length === 0 && <EmptyState message="No families." />}
+      {families && families.length === 0 && <EmptyState message="Không có gia đình nào." />}
       {/* Final Product Conformance Gate: same overflow-wrapper gap already
           fixed on Tasks/AI/Checklists/Shopping/Audit Logs (Phase 7) — see
           Users' identical comment for the live measurement that proved
@@ -37,8 +37,8 @@ export default function FamiliesPage() {
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Created</th>
+                <th>Tên</th>
+                <th>Ngày tạo</th>
               </tr>
             </thead>
             <tbody>

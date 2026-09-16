@@ -65,9 +65,9 @@ export default function UserDetailPage() {
         {error && <ErrorState message={error} />}
         {user && (
           <Card>
-            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{user.displayName ?? "(no name)"}</h1>
+            <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>{user.displayName ?? "(chưa có tên)"}</h1>
             <p>{user.phone}</p>
-            <p style={{ color: "var(--color-text-tertiary)" }}>Joined {new Date(user.createdAt).toLocaleDateString()}</p>
+            <p style={{ color: "var(--color-text-tertiary)" }}>Tham gia ngày {new Date(user.createdAt).toLocaleDateString()}</p>
             <div style={{ marginTop: "var(--spacing-16)", paddingTop: "var(--spacing-16)", borderTop: "1px solid var(--color-border-default)" }}>
               <div style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)", marginBottom: "var(--spacing-8)" }}>
                 GIA ĐÌNH ({user.families.length})
