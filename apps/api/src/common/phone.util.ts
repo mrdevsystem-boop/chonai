@@ -27,3 +27,15 @@ export function normalizePhone(raw: string): string {
   const digits = raw.trim().replace(/[^\d]/g, "");
   return `+${digits}`;
 }
+
+/**
+ * Masked display form for a pending-invitation list row, mirroring the
+ * existing `invitedPhoneLastFour` audit-log convention
+ * (FamiliesService.invite: `metadata: { invitedPhoneLastFour: phone.slice(-4) }`)
+ * — last four digits visible, everything else masked. Cosmetic only
+ * (ARCHITECTURE.md Revision 4 §F, accept-invitation feature) — never relied
+ * on for access control.
+ */
+export function maskPhone(phone: string): string {
+  return `***${phone.slice(-4)}`;
+}
