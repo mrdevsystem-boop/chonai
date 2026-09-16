@@ -1,5 +1,7 @@
 import { NotFoundException } from "@nestjs/common";
 import { AdminService, AdminRequestContext } from "./admin.service";
+import { UserHasNoEmailException } from "./exceptions/user-has-no-email.exception";
+import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
 
 /**
  * Slice 03 scope only — `GET /admin/audit-logs` + `/admin/audit-logs/:id`.
@@ -35,7 +37,10 @@ describe("AdminService — audit logs (C17)", () => {
       auditLogsRepo,
       {} as any,
       {} as any,
-      audit
+      audit,
+      {} as any,
+      {} as any,
+      {} as any
     );
   });
 
@@ -108,7 +113,10 @@ describe("AdminService — tasks + notifications", () => {
       {} as any,
       {} as any,
       notificationsRepo,
-      audit
+      audit,
+      {} as any,
+      {} as any,
+      {} as any
     );
   });
 
@@ -161,5 +169,92 @@ describe("AdminService — tasks + notifications", () => {
   it("getNotification throws NotFoundException for a missing id", async () => {
     notificationsRepo.findOne.mockResolvedValue(null);
     await expect(service.getNotification(ctx, "missing")).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+/** Feature: admin-user-password-reset (ARCHITECTURE.md §C-§G). */
+describe("AdminService — triggerPasswordReset", () => {
+  let service: AdminService;
+  let usersRepo: any;
+  let audit: any;
+  let authService: any;
+  let rateLimit: any;
+  let config: any;
+  const ctx: AdminRequestContext = { adminUserId: "admin-1", requestId: "req-1", ipAddress: "127.0.0.1", userAgent: "jest" };
+
+  beforeEach(() => {
+    usersRepo = { findOne: jest.fn() };
+    audit = { record: jest.fn() };
+    authService = { forgotPassword: jest.fn(async () => ({ sent: true })) };
+    rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 2, retryAfterSeconds: 0 })) };
+    config = { get: jest.fn(() => ({ limit: 3, windowSeconds: 3600 })) };
+    service = new AdminService(
+      usersRepo,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      audit,
+      authService,
+      rateLimit,
+      config
+    );
+  });
+
+  it("calls AuthService.forgotPassword with the target's email and writes an ADMIN_USER_PASSWORD_RESET_TRIGGERED audit entry with no email/token in metadata", async () => {
+    usersRepo.findOne.mockResolvedValue({ id: "user-1", email: "user@example.com" });
+    const result = await service.triggerPasswordReset(ctx, "user-1");
+    expect(result).toEqual({ sent: true });
+    expect(authService.forgotPassword).toHaveBeenCalledWith("user@example.com");
+    expect(rateLimit.checkAndIncrement).toHaveBeenCalledWith("admin:password-reset-trigger:user-1", 3, 3600);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: "admin-1",
+        actorType: "ADMIN",
+        action: "ADMIN_USER_PASSWORD_RESET_TRIGGERED",
+        resourceType: "user",
+        resourceId: "user-1",
+      })
+    );
+    const auditArg = audit.record.mock.calls[0][0];
+    expect(auditArg.metadata).toBeUndefined();
+    expect(JSON.stringify(auditArg)).not.toMatch(/user@example\.com/);
+  });
+
+  it("throws NotFoundException for a missing target user without calling forgotPassword", async () => {
+    usersRepo.findOne.mockResolvedValue(null);
+    await expect(service.triggerPasswordReset(ctx, "missing")).rejects.toBeInstanceOf(NotFoundException);
+    expect(authService.forgotPassword).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("throws UserHasNoEmailException (400 USER_HAS_NO_EMAIL) before the rate-limit check when the target has no email", async () => {
+    usersRepo.findOne.mockResolvedValue({ id: "user-1", email: null });
+    await expect(service.triggerPasswordReset(ctx, "user-1")).rejects.toBeInstanceOf(UserHasNoEmailException);
+    try {
+      await service.triggerPasswordReset(ctx, "user-1");
+    } catch (err: any) {
+      expect(err.getResponse()).toMatchObject({ code: "USER_HAS_NO_EMAIL" });
+      expect(err.getStatus()).toBe(400);
+    }
+    expect(rateLimit.checkAndIncrement).not.toHaveBeenCalled();
+    expect(authService.forgotPassword).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it("throws TooManyRequestsException (429 RATE_LIMITED) when the target's trigger rate limit is exceeded, without calling forgotPassword", async () => {
+    usersRepo.findOne.mockResolvedValue({ id: "user-1", email: "user@example.com" });
+    rateLimit.checkAndIncrement.mockResolvedValue({ allowed: false, remaining: 0, retryAfterSeconds: 120 });
+    await expect(service.triggerPasswordReset(ctx, "user-1")).rejects.toBeInstanceOf(TooManyRequestsException);
+    expect(authService.forgotPassword).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 });

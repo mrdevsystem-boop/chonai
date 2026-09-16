@@ -42,7 +42,10 @@ export class AdminAuthGuard implements CanActivate {
     }
     const admin: AuthenticatedAdmin = { adminUserId: payload.sub, role: payload.role };
 
-    const requiredRoles = this.reflector.get<AdminRole[] | undefined>(ADMIN_ROLES_KEY, context.getHandler());
+    const requiredRoles = this.reflector.getAllAndOverride<AdminRole[] | undefined>(ADMIN_ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     const roleOrder: AdminRole[] = [AdminRole.PLATFORM_VIEWER, AdminRole.PLATFORM_SUPPORT, AdminRole.PLATFORM_ADMIN];
     const minRequired = requiredRoles && requiredRoles.length > 0 ? requiredRoles[0] : AdminRole.PLATFORM_VIEWER;
     if (roleOrder.indexOf(admin.role) < roleOrder.indexOf(minRequired)) {

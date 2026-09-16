@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { Request } from "express";
 import { AdminAuthGuard } from "./guards/admin-auth.guard";
 import { RequireAdminRole } from "./decorators/require-admin-role.decorator";
@@ -36,6 +36,19 @@ export class AdminController {
   @Get("users/:id")
   getUser(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
     return this.admin.getUser(this.ctx(admin, req), id);
+  }
+
+  /**
+   * Feature: admin-user-password-reset (ARCHITECTURE.md §B/§G). The one
+   * narrow, explicit exception to this controller's read-only default —
+   * method-level `@RequireAdminRole` overrides the controller-level
+   * `PLATFORM_VIEWER` default (`admin-auth.guard.ts` reads roles off the
+   * handler, not the class).
+   */
+  @Post("users/:id/trigger-password-reset")
+  @RequireAdminRole(AdminRole.PLATFORM_SUPPORT)
+  triggerPasswordReset(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
+    return this.admin.triggerPasswordReset(this.ctx(admin, req), id);
   }
 
   @Get("families")

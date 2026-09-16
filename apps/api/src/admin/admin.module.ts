@@ -18,6 +18,7 @@ import { AuditLog } from "../database/entities/audit-log.entity";
 import { AiAction } from "../database/entities/ai-action.entity";
 import { Notification } from "../database/entities/notification.entity";
 import { AuditModule } from "../audit/audit.module";
+import { AuthModule } from "../auth/auth.module";
 import { AdminAuthController } from "./admin-auth.controller";
 import { AdminAuthService } from "./admin-auth.service";
 import { AdminController } from "./admin.controller";
@@ -43,6 +44,7 @@ import { AdminAuthGuard } from "./guards/admin-auth.guard";
       Notification,
     ]),
     AuditModule,
+    AuthModule, // Feature: admin-user-password-reset — reuses AuthService.forgotPassword unmodified (no circular dep: AuthModule imports nothing from AdminModule).
     JwtModule.registerAsync({
       useFactory: (config: ConfigService<AppConfig, true>) => ({
         secret: config.get("auth", { infer: true }).jwtSecret,

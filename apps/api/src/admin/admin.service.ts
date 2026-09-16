@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
+import { AppConfig } from "../config/configuration";
 import { User } from "../database/entities/user.entity";
 import { Family } from "../database/entities/family.entity";
 import { FamilyMember } from "../database/entities/family-member.entity";
@@ -15,6 +17,10 @@ import { AuditLog } from "../database/entities/audit-log.entity";
 import { AiAction } from "../database/entities/ai-action.entity";
 import { Notification } from "../database/entities/notification.entity";
 import { AuditService } from "../audit/audit.service";
+import { AuthService, toPublicUser, type PublicUser } from "../auth/auth.service";
+import { RateLimitService } from "../common/rate-limit.service";
+import { TooManyRequestsException } from "../common/exceptions/too-many-requests.exception";
+import { UserHasNoEmailException } from "./exceptions/user-has-no-email.exception";
 
 export interface AuditLogListQuery {
   action?: string;
@@ -41,6 +47,13 @@ export interface AdminRequestContext {
  * Family on purpose. Every read below writes a `*_VIEW` audit_logs row
  * (C17), per FINAL_AI_CODING_HANDOFF.md §32: "since Users/Families admin
  * views are read-only, most admin audit entries will be *_VIEW actions."
+ *
+ * One narrow, explicit exception (feature: admin-user-password-reset):
+ * `triggerPasswordReset` below. It does not mutate a User's `passwordHash`
+ * or handle a token itself — it only calls the existing
+ * `AuthService.forgotPassword`, the exact same trigger a user could already
+ * call on themselves. Users/Families remain read-only in every other
+ * respect.
  */
 @Injectable()
 export class AdminService {
@@ -58,7 +71,10 @@ export class AdminService {
     @InjectRepository(AuditLog) private readonly auditLogs: Repository<AuditLog>,
     @InjectRepository(AiAction) private readonly aiActions: Repository<AiAction>,
     @InjectRepository(Notification) private readonly notifications: Repository<Notification>,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly authService: AuthService,
+    private readonly rateLimit: RateLimitService,
+    private readonly config: ConfigService<AppConfig, true>
   ) {}
 
   async dashboardSummary(ctx: AdminRequestContext) {
@@ -79,7 +95,13 @@ export class AdminService {
     return { userCount, familyCount, taskCount };
   }
 
-  async listUsers(ctx: AdminRequestContext): Promise<User[]> {
+  /**
+   * Security fix (2026-09-14): previously returned the raw `User[]`
+   * entities, leaking `passwordHash` to any authenticated Admin caller.
+   * Uses the shared `AuthService.toPublicUser`/`PublicUser` exclusion
+   * pattern (same fix already applied to `UsersService.updateMe`).
+   */
+  async listUsers(ctx: AdminRequestContext): Promise<PublicUser[]> {
     const users = await this.users.find({ order: { createdAt: "DESC" } });
     await this.audit.record({
       actorUserId: ctx.adminUserId,
@@ -90,7 +112,7 @@ export class AdminService {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
-    return users;
+    return users.map(toPublicUser);
   }
 
   /**
@@ -100,8 +122,12 @@ export class AdminService {
    * the frontend had nothing to link. Read-only enrichment (no schema
    * change): same `family_members` → `families` two-step lookup already
    * used by `FamiliesService.listForUser()`.
+   *
+   * Security fix (2026-09-14): previously returned the raw `User` entity
+   * spread, leaking `passwordHash`. Applies the same `toPublicUser` fix as
+   * `listUsers` above, while leaving the appended `families` field intact.
    */
-  async getUser(ctx: AdminRequestContext, id: string): Promise<User & { families: Array<{ id: string; name: string }> }> {
+  async getUser(ctx: AdminRequestContext, id: string): Promise<PublicUser & { families: Array<{ id: string; name: string }> }> {
     const user = await this.users.findOne({ where: { id } });
     if (!user) throw new NotFoundException("User not found");
     const memberships = await this.members.find({ where: { userId: id } });
@@ -117,7 +143,7 @@ export class AdminService {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
-    return { ...user, families: families.map((f) => ({ id: f.id, name: f.name })) };
+    return { ...toPublicUser(user), families: families.map((f) => ({ id: f.id, name: f.name })) };
   }
 
   async listFamilies(ctx: AdminRequestContext): Promise<Family[]> {
@@ -443,5 +469,74 @@ export class AdminService {
       userAgent: ctx.userAgent,
     });
     return notification;
+  }
+
+  /**
+   * Feature: admin-user-password-reset (ARCHITECTURE.md §C-§F). Admin
+   * triggers the existing consumer `AuthService.forgotPassword` flow on a
+   * target user's behalf — Option A from
+   * docs/features/admin-content-management-review/REVIEW.md §3.1's review
+   * (Owner decision locked 2026-09-14). Zero new token/email logic: 100% of
+   * the reset mechanism (Redis key shape, TTL, "always {sent:true}"
+   * anti-enumeration response) is the exact function a self-service user
+   * already triggers.
+   *
+   * Ordering (matters for correctness, per ARCHITECTURE.md §D/§G): not-found
+   * check -> no-email check -> rate-limit check -> forgotPassword call ->
+   * audit write -> return. A request that can never succeed (no email) never
+   * consumes the target's rate-limit budget; the audit row (asserting "an
+   * email was actually queued") is only ever written on the success path,
+   * never for a 404/400/429 — same convention every `*_VIEW` audit call in
+   * this file already follows.
+   */
+  async triggerPasswordReset(ctx: AdminRequestContext, targetUserId: string): Promise<{ sent: true }> {
+    const user = await this.users.findOne({ where: { id: targetUserId } });
+    if (!user) throw new NotFoundException("User not found");
+    if (!user.email) {
+      throw new UserHasNoEmailException();
+    }
+
+    await this.enforceTriggerRateLimit(targetUserId);
+
+    const result = await this.authService.forgotPassword(user.email); // 100% reused, unchanged
+
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_USER_PASSWORD_RESET_TRIGGERED",
+      resourceType: "user",
+      resourceId: targetUserId,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      // metadata deliberately omitted entirely (§F) — never carries the
+      // target's email address, the reset token, or any derivative of
+      // either (§35: never put passwords/OTPs/tokens/API keys in here).
+    });
+
+    return result; // { sent: true } — Admin never sees a token or password
+  }
+
+  /**
+   * Per-target-user, not per-admin (USE_CASES.md §8): the counter is keyed
+   * on the target `User.id`, shared across every calling Admin/session, so
+   * an Admin cannot spam the same user's inbox even from a different
+   * session or a different Admin account. Deliberately NOT
+   * `MutationRateLimitGuard` — that guard keys on `req.user?.userId` (the
+   * *consumer* JWT shape), which is never populated on an Admin-authenticated
+   * request and would silently no-op (ARCHITECTURE.md §E). Uses the same
+   * inline `RateLimitService.checkAndIncrement` pattern
+   * `AuthService.requestOtp`/`AuthService.login` already use.
+   */
+  private async enforceTriggerRateLimit(targetUserId: string): Promise<void> {
+    const limits = this.config.get("adminPasswordResetTriggerRateLimit", { infer: true });
+    const result = await this.rateLimit.checkAndIncrement(
+      `admin:password-reset-trigger:${targetUserId}`,
+      limits.limit,
+      limits.windowSeconds
+    );
+    if (!result.allowed) {
+      throw new TooManyRequestsException(result.retryAfterSeconds);
+    }
   }
 }

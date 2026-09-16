@@ -28,7 +28,12 @@ export type PublicUser = Omit<User, "passwordHash">;
 
 const BCRYPT_ROUNDS = 10; // matches AdminAuthService/seed.ts's existing convention
 
-function toPublicUser(user: User): PublicUser {
+/**
+ * Shared across the codebase's `passwordHash`-exclusion call sites (now
+ * `AuthService`, `UsersService.updateMe`, and `AdminService.listUsers`/
+ * `getUser`) — exported here rather than re-duplicated a third time.
+ */
+export function toPublicUser(user: User): PublicUser {
   const copy: Partial<User> = { ...user };
   delete copy.passwordHash;
   return copy as PublicUser;
