@@ -16,6 +16,7 @@ import { PRICE_CHECK_QUEUE, PriceCheckJob } from "../src/deal-radar/queue/price-
 import { DealWatchlistItem } from "../src/database/entities/deal-watchlist-item.entity";
 import { PriceAlert } from "../src/database/entities/price-alert.entity";
 import { AiMemoryEntry } from "../src/database/entities/ai-memory-entry.entity";
+import { ADMIN_BOOTSTRAP_PASSWORD } from "./test-admin-credentials";
 
 /**
  * Slice 04 rule #10: "Do not make the unit test suite dependent on live
@@ -308,7 +309,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
     it("Admin read-only: calendar/checklists/shopping list endpoints work and are read-only (no mutation route exists)", async () => {
       const adminLoginRes = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       const adminToken = adminLoginRes.body.data.accessToken;
 
@@ -346,7 +347,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
 
       const adminLoginRes = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       adminToken = adminLoginRes.body.data.accessToken;
     });
@@ -442,7 +443,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
 
       const adminLoginRes = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       const adminToken = adminLoginRes.body.data.accessToken;
 
@@ -655,7 +656,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
     it("Admin read-only: GET /admin/ai/actions and /:id work and expose no raw conversation content", async () => {
       const adminLoginRes = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       const adminToken = adminLoginRes.body.data.accessToken;
 
@@ -776,7 +777,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
 
       const adminLoginRes = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       const adminToken = adminLoginRes.body.data.accessToken;
 
@@ -1472,7 +1473,7 @@ describe("CHỌNAI Slice 01 (e2e)", () => {
     it("existing Admin email+password login still works, unaffected by the User-entity/users-table changes", async () => {
       const res = await request(app.getHttpServer())
         .post("/api/v1/admin/auth/login")
-        .send({ email: "admin@chonai.dev", password: "chonai-dev-password" })
+        .send({ email: "admin@chonai.dev", password: ADMIN_BOOTSTRAP_PASSWORD })
         .expect(201);
       expect(res.body.data.accessToken).toBeDefined();
 

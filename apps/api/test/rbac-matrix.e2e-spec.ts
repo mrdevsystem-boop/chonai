@@ -11,6 +11,7 @@ import { HttpExceptionFilter } from "../src/common/filters/http-exception.filter
 import { AppConfig } from "../src/config/configuration";
 import { LLM_PROVIDER, LLMProvider } from "../src/ai/llm/llm-provider.interface";
 import { FamilyMember, FamilyRole } from "../src/database/entities/family-member.entity";
+import { ADMIN_BOOTSTRAP_PASSWORD, ADMIN_DEMO_PASSWORD } from "./test-admin-credentials";
 
 const fakeLlm: jest.Mocked<LLMProvider> = { complete: jest.fn() };
 
@@ -38,7 +39,12 @@ describe("RBAC Regression Matrix (Slice 09)", () => {
   }
 
   async function loginAsAdmin(email: string): Promise<string> {
-    const res = await request(app.getHttpServer()).post("/api/v1/admin/auth/login").send({ email, password: "chonai-dev-password" }).expect(201);
+    // admin@chonai.dev's password comes from ADMIN_BOOTSTRAP_PASSWORD
+    // (seed.ts's adminPasswordHash); viewer@/support@chonai.dev come from
+    // the separate ADMIN_DEMO_PASSWORD (seed.ts's demoPasswordHash) — see
+    // test-admin-credentials.ts for why these must not be hardcoded.
+    const password = email === "admin@chonai.dev" ? ADMIN_BOOTSTRAP_PASSWORD : ADMIN_DEMO_PASSWORD;
+    const res = await request(app.getHttpServer()).post("/api/v1/admin/auth/login").send({ email, password }).expect(201);
     return res.body.data.accessToken;
   }
 
