@@ -13,6 +13,13 @@ interface MemberRow {
   displayName: string | null;
   phone: string;
 }
+
+/** Canonical labels — User Web.dc.html t.roleOwner/roleAdmin/roleMember, reused verbatim for cross-app consistency. */
+const ROLE_LABEL: Record<string, string> = {
+  OWNER: "Chủ gia đình (Owner)",
+  ADMIN: "Quản trị (Admin)",
+  MEMBER: "Thành viên (Member)",
+};
 interface FamilyDetail {
   id: string;
   name: string;
@@ -91,7 +98,7 @@ export default function FamilyDetailPage() {
                         <span style={{ color: "var(--color-action-primary)", fontWeight: 500 }}>{m.displayName || m.phone || "(chưa có tên)"}</span>
                         {m.displayName && <span style={{ color: "var(--color-text-tertiary)", fontSize: "var(--font-size-caption)" }}> · {m.phone}</span>}
                       </span>
-                      <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)" }}>{m.role}</span>
+                      <span style={{ fontSize: "var(--font-size-caption)", fontWeight: 600, color: "var(--color-text-tertiary)" }}>{ROLE_LABEL[m.role] ?? m.role}</span>
                     </Link>
                   ))}
                 </div>

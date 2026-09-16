@@ -103,18 +103,18 @@ export function NavShell({ children }: { children: ReactNode }) {
     router.push("/login");
   }
   const links = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/users", label: "Users" },
-    { href: "/families", label: "Families" },
-    { href: "/tasks", label: "Tasks" },
-    { href: "/calendar", label: "Calendar" },
-    { href: "/checklists", label: "Checklists" },
-    { href: "/shopping", label: "Shopping" },
-    { href: "/product-keywords", label: "Product Keywords" },
-    { href: "/notifications", label: "Notifications" },
+    { href: "/dashboard", label: "Tổng quan" },
+    { href: "/users", label: "Người dùng" },
+    { href: "/families", label: "Gia đình" },
+    { href: "/tasks", label: "Công việc" },
+    { href: "/calendar", label: "Lịch" },
+    { href: "/checklists", label: "Checklist" },
+    { href: "/shopping", label: "Mua sắm" },
+    { href: "/product-keywords", label: "Từ khóa sản phẩm AI" },
+    { href: "/notifications", label: "Thông báo" },
     { href: "/ai", label: "AI" },
-    { href: "/audit-logs", label: "Audit Logs" },
-    { href: "/settings", label: "Settings" },
+    { href: "/audit-logs", label: "Nhật ký hoạt động" },
+    { href: "/settings", label: "Cài đặt" },
   ];
 
   const navLinks = (

@@ -6,6 +6,13 @@ export interface MemberRowData {
   role: "OWNER" | "ADMIN" | "MEMBER";
 }
 
+/** Canonical labels — User Web.dc.html t.roleOwner/roleAdmin/roleMember. */
+const ROLE_LABEL: Record<MemberRowData["role"], string> = {
+  OWNER: "Chủ gia đình (Owner)",
+  ADMIN: "Quản trị (Admin)",
+  MEMBER: "Thành viên (Member)",
+};
+
 /**
  * Family module completion (2026-08-23): `onChangeRole`/`onRemove` are
  * optional so this component still renders read-only (its original shape)
@@ -49,7 +56,7 @@ export function MemberRow({
         <div style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>{member.phone}</div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--spacing-12)" }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-action-primary)" }}>{member.role}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--color-action-primary)" }}>{ROLE_LABEL[member.role]}</span>
         {showActions && (
           <>
             {onChangeRole && (
@@ -58,8 +65,8 @@ export function MemberRow({
                 onChange={(e) => onChangeRole(member, e.target.value as "ADMIN" | "MEMBER")}
                 style={{ fontSize: 12, padding: "4px 6px", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border-default)" }}
               >
-                <option value="ADMIN">ADMIN</option>
-                <option value="MEMBER">MEMBER</option>
+                <option value="ADMIN">{ROLE_LABEL.ADMIN}</option>
+                <option value="MEMBER">{ROLE_LABEL.MEMBER}</option>
               </select>
             )}
             {onRemove && (

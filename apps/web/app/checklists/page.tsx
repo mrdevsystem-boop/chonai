@@ -32,7 +32,7 @@ export default function ChecklistsPage() {
   return (
     <NavShell>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--spacing-16)" }}>
-        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Checklists</h1>
+        <h1 style={{ fontSize: "var(--font-size-h2)", fontWeight: "var(--font-weight-h2)", lineHeight: "var(--line-height-h2)" }}>Checklist</h1>
         {family && <Button onClick={() => setShowCreate(true)}>+ Tạo checklist</Button>}
       </div>
       {!checklists && !error && <Skeleton />}

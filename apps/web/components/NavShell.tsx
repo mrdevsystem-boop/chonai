@@ -52,9 +52,9 @@ import { clearTokens, hasAccessToken } from "../lib/api";
  */
 const familyLinks = [
   { href: "/tasks", label: "Nhiệm vụ", icon: "tasks" as const },
-  { href: "/calendar", label: "Calendar", icon: "calendar" as const },
-  { href: "/checklists", label: "Checklists", icon: "checklists" as const },
-  { href: "/shopping", label: "Shopping", icon: "shopping" as const },
+  { href: "/calendar", label: "Lịch", icon: "calendar" as const },
+  { href: "/checklists", label: "Checklist", icon: "checklists" as const },
+  { href: "/shopping", label: "Mua sắm", icon: "shopping" as const },
   { href: "/family", label: "Thành viên", icon: "family" as const },
 ];
 
