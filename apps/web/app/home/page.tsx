@@ -24,6 +24,31 @@ import { NavShell } from "../../components/NavShell";
  * `/settings/business`) elsewhere in this same app
  * (LOCAL_PRODUCT_COMPLETION_READINESS_REPORT.md §3). Both now link there.
  */
+interface MineInvitation {
+  token: string;
+  familyName: string;
+  expiresAt: string;
+}
+
+/**
+ * Feature: ai-product-keywords (ARCHITECTURE.md §I). Shapes mirror
+ * `PublicDiscoveredProduct`/`FeaturedKeywordProducts` in
+ * `apps/api/src/product-discovery/product-discovery.service.ts` exactly.
+ */
+interface FeaturedProduct {
+  externalId: string;
+  name: string;
+  imageUrl: string;
+  price: string;
+  currency: string;
+  affiliateUrl: string;
+}
+interface FeaturedKeywordProducts {
+  keywordId: string;
+  keywordText: string;
+  products: FeaturedProduct[];
+}
+
 export default function HomePage() {
   const router = useRouter();
   const { family, loading: familyLoading, error: familyError, isAuthenticated } = useCurrentFamily({ allowGuest: true });
@@ -32,6 +57,8 @@ export default function HomePage() {
   const [suggestions, setSuggestions] = useState<{ text: string }[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [pendingInvitations, setPendingInvitations] = useState<MineInvitation[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<FeaturedKeywordProducts[]>([]);
 
   useEffect(() => {
     if (!family) return;
@@ -47,8 +74,38 @@ export default function HomePage() {
         setEvents(e);
         setSuggestions(s);
       })
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"));
   }, [family]);
+
+  /**
+   * accept-invitation feature (Wave 3, W3-2): BA §14 requires this checked
+   * on every Home load, for any authenticated user — including one with no
+   * family yet (unlike the block above, this does not wait on `family`, so
+   * a recipient who just registered and has zero families still sees an
+   * invitation targeting them). Gated on `isAuthenticated` only, mirroring
+   * this file's own existing guest gate (§11 AC2/§14 AC4) — the call is
+   * never made at all for a guest, not merely hidden after the fact.
+   */
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    apiFetch<MineInvitation[]>("/invitations/mine")
+      .then(setPendingInvitations)
+      .catch(() => setPendingInvitations([]));
+  }, [isAuthenticated]);
+
+  /**
+   * Feature: ai-product-keywords (ARCHITECTURE.md §I4). Independent,
+   * unconditional fetch — never joins the page's existing `Promise.all`
+   * (line 45) or sets the page-level `error` state, and has no dependency
+   * on `isAuthenticated`/`family` (NFR-1: identical content for every
+   * visitor). A failure here must never make the whole Home page appear
+   * broken, same reasoning already applied to `pendingInvitations` above.
+   */
+  useEffect(() => {
+    apiFetch<FeaturedKeywordProducts[]>("/home/featured-products")
+      .then(setFeaturedProducts)
+      .catch(() => setFeaturedProducts([]));
+  }, []);
 
   return (
     <NavShell unreadCount={unreadCount}>
@@ -85,6 +142,116 @@ export default function HomePage() {
             style={{ display: "inline-flex", alignItems: "center", minHeight: "var(--touch-target-min)", color: "var(--color-action-primary)", fontWeight: 500 }}
           >
             Đăng nhập →
+          </Link>
+        </div>
+      )}
+
+      {/*
+        Feature: home-guest-content (2026-09-13). Static pillar-highlight
+        cards for a guest, purely additive below the EmptyState/login CTA
+        above (kept byte-for-byte unchanged per Owner decision — see
+        docs/design.md's "home-guest-content" section). Reuses the exact
+        label+Link+Card composite already shipped for the authenticated
+        Deal/Doanh nghiệp cards below (lines ~137-163), applied flat across
+        all four pillars via the same auto-fit/minmax grid used elsewhere on
+        this page — no new component, no new token, no API call.
+      */}
+      {!isAuthenticated && !familyLoading && (
+        <div style={{ marginTop: "var(--spacing-16)", padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+              gap: "var(--spacing-16)",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>KHÁM PHÁ AI</div>
+              <Link href="/ai" style={{ textDecoration: "none", color: "inherit" }}>
+                <Card>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>Khám phá AI</div>
+                      <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Trợ lý AI gợi ý và hỗ trợ, giúp việc nhà nhẹ nhàng hơn.</div>
+                    </div>
+                    <span>→</span>
+                  </div>
+                </Card>
+              </Link>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DEAL DÀNH CHO BẠN</div>
+              <Link href="/deal" style={{ textDecoration: "none", color: "inherit" }}>
+                <Card>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>Deal Radar</div>
+                      <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Theo dõi giá, cảnh báo khi có deal tốt</div>
+                    </div>
+                    <span>→</span>
+                  </div>
+                </Card>
+              </Link>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>GIA ĐÌNH</div>
+              <Link href="/family" style={{ textDecoration: "none", color: "inherit" }}>
+                <Card>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>Gia đình</div>
+                      <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Quản lý thành viên, việc nhà và lịch chung cho cả gia đình.</div>
+                    </div>
+                    <span>→</span>
+                  </div>
+                </Card>
+              </Link>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>DOANH NGHIỆP</div>
+              <Link href="/settings/business" style={{ textDecoration: "none", color: "inherit" }}>
+                <Card>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontWeight: 600 }}>Doanh nghiệp</div>
+                      <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Giải pháp phần mềm cho doanh nghiệp của bạn</div>
+                    </div>
+                    <span>→</span>
+                  </div>
+                </Card>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/*
+        accept-invitation feature (Wave 3, W3-2): a minimal discovery nudge,
+        not a primary content block — placed above the tasks/events grid so
+        an authenticated recipient notices it immediately, without competing
+        visually with the existing tasks/events/AI/Deal/Doanh nghiệp
+        content below. Reuses the existing Card+Link composite already used
+        throughout this file for teaser content — no new component/token.
+      */}
+      {isAuthenticated && pendingInvitations.length > 0 && (
+        <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          <Link href={`/invite/${pendingInvitations[0].token}`} style={{ textDecoration: "none", color: "inherit" }}>
+            <Card>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ fontWeight: 600 }}>
+                    {pendingInvitations.length === 1
+                      ? `Bạn có lời mời tham gia gia đình ${pendingInvitations[0].familyName}`
+                      : `Bạn có ${pendingInvitations.length} lời mời tham gia gia đình đang chờ`}
+                  </div>
+                  <div style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>Xem chi tiết và phản hồi lời mời</div>
+                </div>
+                <span>→</span>
+              </div>
+            </Card>
           </Link>
         </div>
       )}
@@ -164,6 +331,72 @@ export default function HomePage() {
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {/*
+        Feature: ai-product-keywords (ARCHITECTURE.md §I1-I3). Unconditional
+        new section at the very end of the page, rendering identically for
+        every visitor regardless of auth state (NFR-1) — placed after the
+        guest pillar cards AND the authenticated tasks/events/AI/Deal/Doanh
+        nghiệp content above so personal, actionable content always ranks
+        first. Empty state = render nothing at all (§I3's explicit "no
+        placeholder" decision) — a keyword with zero currently-cached
+        products is already omitted server-side, so `featuredProducts` is
+        simply `[]` today (no Shopee credentials configured yet) and this
+        whole block has zero visual footprint until real data exists.
+      */}
+      {featuredProducts.length > 0 && (
+        <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          {featuredProducts.map((group) => (
+            <div key={group.keywordId} style={{ marginBottom: "var(--spacing-16)" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>
+                {group.keywordText.toUpperCase()}
+              </div>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                  gap: "var(--spacing-12)",
+                  marginTop: "var(--spacing-8)",
+                }}
+              >
+                {group.products.map((p) => (
+                  <a
+                    key={p.externalId}
+                    href={p.affiliateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow sponsored"
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
+                    <Card>
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        loading="lazy"
+                        style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: "var(--radius-sm)" }}
+                      />
+                      <div
+                        style={{
+                          fontSize: 13,
+                          marginTop: "var(--spacing-8)",
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {p.name}
+                      </div>
+                      <div style={{ fontWeight: 600, marginTop: "var(--spacing-4)" }}>
+                        {new Intl.NumberFormat("vi-VN", { style: "currency", currency: p.currency }).format(Number(p.price))}
+                      </div>
+                    </Card>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </NavShell>
