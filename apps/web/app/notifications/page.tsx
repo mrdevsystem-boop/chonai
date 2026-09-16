@@ -14,7 +14,7 @@ export default function NotificationsPage() {
     setError(null);
     apiFetch<NotificationRowData[]>("/notifications")
       .then(setItems)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, []);

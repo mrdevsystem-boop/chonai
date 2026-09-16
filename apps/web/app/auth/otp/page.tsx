@@ -31,7 +31,7 @@ function OtpForm() {
       setTokens(res.accessToken, res.refreshToken);
       router.push("/home");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }

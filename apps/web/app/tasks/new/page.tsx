@@ -28,7 +28,7 @@ export default function CreateTaskPage() {
       router.push("/tasks");
     } catch (err) {
       // preserves input on error, per Mobile/Web createTask screen spec
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }

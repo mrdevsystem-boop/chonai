@@ -59,7 +59,7 @@ export default function TaskDetailPage() {
         return apiFetch<PickableMember[]>(`/families/${t.familyId}/members`);
       })
       .then(setMembers)
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, [params.id]);
@@ -71,7 +71,7 @@ export default function TaskDetailPage() {
       setTask(updated);
       setConfirmingCancel(false);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setBusy(false);
     }
@@ -94,7 +94,7 @@ export default function TaskDetailPage() {
       setTask(updated);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setBusy(false);
     }
@@ -107,7 +107,7 @@ export default function TaskDetailPage() {
       await apiFetch(`/tasks/${params.id}`, { method: "DELETE" });
       router.push("/tasks");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
       setBusy(false);
     }
   }

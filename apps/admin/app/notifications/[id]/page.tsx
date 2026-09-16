@@ -26,7 +26,7 @@ export default function AdminNotificationDetailPage() {
     setError(null);
     adminApiFetch<NotificationDetail>(`/admin/notifications/${params.id}`)
       .then(setNotification)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, [params.id]);

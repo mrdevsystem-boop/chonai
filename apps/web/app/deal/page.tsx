@@ -50,7 +50,7 @@ export default function DealPage() {
           return next;
         });
       })
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"))
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);

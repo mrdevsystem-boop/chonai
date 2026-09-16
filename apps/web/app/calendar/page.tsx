@@ -71,7 +71,7 @@ export default function CalendarPage() {
     setError(null);
     apiFetch<EventRowData[]>(`/calendar/events?familyId=${family.id}`)
       .then(setEvents)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, [family]);
@@ -220,7 +220,7 @@ function EventModal({
       }
       onSaved();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }
@@ -234,7 +234,7 @@ function EventModal({
       await apiFetch(`/calendar/events/${event.id}`, { method: "DELETE" });
       onSaved();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
       setLoading(false);
     }
   }

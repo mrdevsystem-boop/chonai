@@ -25,7 +25,7 @@ export default function AdminChecklistDetailPage() {
   useEffect(() => {
     adminApiFetch<ChecklistDetail>(`/admin/checklists/${params.id}`)
       .then(setChecklist)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, [params.id]);
 
   return (

@@ -35,7 +35,7 @@ export default function FamilyDetailPage() {
   useEffect(() => {
     adminApiFetch<FamilyDetail>(`/admin/families/${params.id}`)
       .then(setFamily)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, [params.id]);
 
   return (

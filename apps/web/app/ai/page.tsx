@@ -40,7 +40,7 @@ export default function AiPage() {
         const s = await apiFetch<{ text: string }[]>(`/ai/suggestions?familyId=${family.id}`);
         setSuggestions(s);
       } catch (err) {
-        setError(err instanceof ApiClientError ? err.message : "Failed to load");
+        setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu");
       } finally {
         setLoading(false);
       }
@@ -64,7 +64,7 @@ export default function AiPage() {
       setPendingAction(res.action);
       setInput("");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setSending(false);
     }
@@ -77,7 +77,7 @@ export default function AiPage() {
       setPendingAction(updated);
       pollAction(updated.id);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     }
   }
 
@@ -87,7 +87,7 @@ export default function AiPage() {
       const updated = await apiFetch<AIActionCardData>(`/ai/actions/${pendingAction.id}/cancel`, { method: "POST" });
       setPendingAction(updated);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     }
   }
 

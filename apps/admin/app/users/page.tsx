@@ -20,7 +20,7 @@ export default function UsersPage() {
   useEffect(() => {
     adminApiFetch<UserRow[]>("/admin/users")
       .then(setUsers)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, []);
 
   return (

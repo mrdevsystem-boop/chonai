@@ -25,7 +25,7 @@ export default function AdminAiActionsPage() {
   useEffect(() => {
     adminApiFetch<AiActionRow[]>("/admin/ai/actions")
       .then(setActions)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, []);
 
   const filtered = actions?.filter(

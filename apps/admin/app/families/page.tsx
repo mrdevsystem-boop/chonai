@@ -19,7 +19,7 @@ export default function FamiliesPage() {
   useEffect(() => {
     adminApiFetch<FamilyRow[]>("/admin/families")
       .then(setFamilies)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, []);
 
   return (

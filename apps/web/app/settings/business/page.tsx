@@ -59,7 +59,7 @@ export default function BusinessPage() {
   useEffect(() => {
     apiFetch<{ items: BusinessSolution[] }>("/business/solutions?sort=ai_fit_score")
       .then((res) => setSolutions(res.items))
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"))
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -87,7 +87,7 @@ export default function BusinessPage() {
       });
       setComparison(res.items);
     } catch (err) {
-      setCompareError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setCompareError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setComparing(false);
     }
@@ -115,7 +115,7 @@ export default function BusinessPage() {
       };
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
-      setAskError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setAskError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setAsking(false);
     }

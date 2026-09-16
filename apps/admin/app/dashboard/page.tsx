@@ -18,7 +18,7 @@ export default function DashboardPage() {
   useEffect(() => {
     adminApiFetch<Summary>("/admin/dashboard/summary")
       .then(setSummary)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, []);
 
   return (

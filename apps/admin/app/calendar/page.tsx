@@ -27,7 +27,7 @@ export default function AdminCalendarPage() {
   useEffect(() => {
     adminApiFetch<EventRow[]>("/admin/calendar/events")
       .then(setEvents)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, []);
 
   async function openDetail(id: string) {

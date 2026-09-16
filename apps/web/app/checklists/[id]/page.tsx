@@ -23,7 +23,7 @@ export default function ChecklistDetailPage() {
     setError(null);
     apiFetch<ChecklistDetail>(`/checklists/${params.id}`)
       .then(setChecklist)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, [params.id]);

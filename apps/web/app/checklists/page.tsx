@@ -24,7 +24,7 @@ export default function ChecklistsPage() {
     setError(null);
     apiFetch<ChecklistData[]>(`/checklists?familyId=${family.id}`)
       .then(setChecklists)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }
 
   useEffect(load, [family]);
@@ -66,7 +66,7 @@ function CreateChecklistModal({ familyId, onClose, onCreated }: { familyId: stri
       await apiFetch("/checklists", { method: "POST", body: JSON.stringify({ familyId, title }) });
       onCreated();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }

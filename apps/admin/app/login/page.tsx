@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
       setAdminToken(res.accessToken);
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }

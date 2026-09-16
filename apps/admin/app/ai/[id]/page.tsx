@@ -15,7 +15,7 @@ export default function AdminAiActionDetailPage() {
   useEffect(() => {
     adminApiFetch<AIActionCardData>(`/admin/ai/actions/${params.id}`)
       .then(setAction)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"));
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
   }, [params.id]);
 
   return (

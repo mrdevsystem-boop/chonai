@@ -43,7 +43,7 @@ export default function AiMemoryPage() {
     setLoading(true);
     apiFetch<{ items: MemoryEntry[] }>("/ai-memory")
       .then((res) => setItems(res.items))
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"))
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"))
       .finally(() => setLoading(false));
   }
 
@@ -52,7 +52,7 @@ export default function AiMemoryPage() {
       await apiFetch(`/ai-memory/${id}`, { method: "DELETE" });
       setItems((prev) => prev?.filter((i) => i.id !== id) ?? null);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Failed to delete");
+      setError(err instanceof ApiClientError ? err.message : "Không thể xoá dữ liệu");
     }
   }
 
@@ -62,7 +62,7 @@ export default function AiMemoryPage() {
       setItems([]);
       setConfirmingDeleteAll(false);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Failed to delete");
+      setError(err instanceof ApiClientError ? err.message : "Không thể xoá dữ liệu");
     }
   }
 
@@ -77,7 +77,7 @@ export default function AiMemoryPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Failed to export");
+      setError(err instanceof ApiClientError ? err.message : "Không thể xuất dữ liệu");
     }
   }
 

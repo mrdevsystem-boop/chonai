@@ -36,7 +36,7 @@ export default function PreferencesPage() {
         setChannels(res.preferredChannels ?? []);
         setBudgetRange(res.budgetRange ?? "");
       })
-      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Failed to load"))
+      .catch((err) => setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -66,7 +66,7 @@ export default function PreferencesPage() {
       });
       setSaved(true);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setSaving(false);
     }

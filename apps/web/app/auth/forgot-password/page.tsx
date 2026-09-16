@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
       await apiFetch("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
       setSent(true);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }

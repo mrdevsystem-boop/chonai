@@ -27,7 +27,7 @@ export default function FamilySettingsPage() {
     try {
       await apiFetch(`/families/${family.id}`, { method: "PATCH", body: JSON.stringify({ name }) });
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setBusy(false);
     }
@@ -41,7 +41,7 @@ export default function FamilySettingsPage() {
       await apiFetch(`/families/${family.id}`, { method: "DELETE" });
       router.push("/home");
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
       setBusy(false);
     }
   }

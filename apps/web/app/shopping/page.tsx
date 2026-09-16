@@ -46,7 +46,7 @@ export default function ShoppingPage() {
       setLists(summaries);
       setActiveListId((prev) => prev ?? summaries[0]?.id ?? null);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Failed to load");
+      setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu");
     }
   }
 
@@ -59,7 +59,7 @@ export default function ShoppingPage() {
       const detail = await apiFetch<ShoppingListData>(`/shopping/lists/${activeListId}`);
       setList(detail);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Failed to load");
+      setError(err instanceof ApiClientError ? err.message : "Không tải được dữ liệu");
     }
   }
 
@@ -186,7 +186,7 @@ function AddItemModal({ listId, onClose, onAdded }: { listId: string; onClose: (
       await apiFetch(`/shopping/lists/${listId}/items`, { method: "POST", body: JSON.stringify({ name, quantity: quantity || undefined }) });
       onAdded();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Something went wrong");
+      setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
     } finally {
       setLoading(false);
     }
