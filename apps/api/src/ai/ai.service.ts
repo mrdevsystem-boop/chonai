@@ -373,10 +373,10 @@ export class AiService {
     const suggestions: Array<{ text: string }> = [];
 
     if (ctx.tasks.length > 0) {
-      suggestions.push({ text: `You have ${ctx.tasks.length} open task${ctx.tasks.length > 1 ? "s" : ""}.` });
+      suggestions.push({ text: `Bạn có ${ctx.tasks.length} việc chưa hoàn thành.` });
     }
     if (ctx.events.length > 0) {
-      suggestions.push({ text: `${ctx.events.length} event${ctx.events.length > 1 ? "s" : ""} coming up this week.` });
+      suggestions.push({ text: `Có ${ctx.events.length} sự kiện sắp diễn ra trong tuần này.` });
     }
     return suggestions;
   }

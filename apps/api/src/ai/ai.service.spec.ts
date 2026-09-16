@@ -213,7 +213,7 @@ describe("AiService", () => {
       contextBuilder.load.mockResolvedValue({ tasks: [{ id: "t-1" }, { id: "t-2" }], events: [{ id: "e-1" }], checklists: [], shoppingLists: [] });
       const suggestions = await service.getSuggestions("u-1", "fam-1");
       expect(llm.complete).not.toHaveBeenCalled();
-      expect(suggestions).toEqual([{ text: "You have 2 open tasks." }, { text: "1 event coming up this week." }]);
+      expect(suggestions).toEqual([{ text: "Bạn có 2 việc chưa hoàn thành." }, { text: "Có 1 sự kiện sắp diễn ra trong tuần này." }]);
     });
 
     it("rejects a non-member", async () => {
