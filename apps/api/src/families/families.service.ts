@@ -13,6 +13,7 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { AuditService } from "../audit/audit.service";
 import { CacheService } from "../common/cache.service";
 import { RequestContext } from "../common/request-context";
+import { maskEmail } from "../common/email.util";
 
 @Injectable()
 export class FamiliesService {
@@ -215,13 +216,33 @@ export class FamiliesService {
    * C12: expiry duration comes from config.invitationExpirySeconds only —
    * never a hardcoded business value. C10: OWNER/ADMIN only (enforced by
    * FamilyRoleGuard at the controller).
+   *
+   * P0 (ARCHITECTURE.md Revision 4 §D2, IMPLEMENTATION_PLAN.md W2-3): `phone`
+   * widened to `string | undefined` and a new optional `email` 5th
+   * parameter added — a deliberately backward-compatible, positional-only
+   * widening so `families.service.spec.ts`'s frozen
+   * `service.invite(familyId, "inviter-1", "+84900000000", ctx)` call still
+   * compiles and passes unmodified (a real string literal remains assignable
+   * to `string | undefined`). `invite()`'s existing phone-match notification
+   * path (§D1/§G.2) is left functionally unmodified — still phone-only,
+   * never extended to match by email — but is now guarded by `if (phone)`
+   * since phone can genuinely be absent for an email-only invite; without
+   * the guard, an unconditional `{ where: { phone } }` would pass
+   * `phone: undefined` to TypeORM, which is not the same as "no such phone".
    */
-  async invite(familyId: string, invitedBy: string, phone: string, ctx: RequestContext): Promise<FamilyInvitation> {
+  async invite(
+    familyId: string,
+    invitedBy: string,
+    phone: string | undefined,
+    ctx: RequestContext,
+    email?: string
+  ): Promise<FamilyInvitation> {
     const expirySeconds = this.config.get("invitationExpirySeconds", { infer: true });
     const invitation = this.invitations.create({
       familyId,
       invitedBy,
-      phone,
+      phone: phone ?? null,
+      email: email ?? null,
       token: randomUUID(),
       status: InvitationStatus.PENDING,
       expiresAt: new Date(Date.now() + expirySeconds * 1000),
@@ -229,16 +250,18 @@ export class FamiliesService {
     });
     const saved = await this.invitations.save(invitation);
 
-    const invitee = await this.users.findOne({ where: { phone } });
-    if (invitee) {
-      const family = await this.getById(familyId);
-      await this.notifications.enqueue({
-        dedupeKey: `family-invitation:${saved.id}`,
-        userId: invitee.id,
-        familyId,
-        type: NotificationType.FAMILY_INVITATION,
-        title: `You were invited to join ${family.name}`,
-      });
+    if (phone) {
+      const invitee = await this.users.findOne({ where: { phone } });
+      if (invitee) {
+        const family = await this.getById(familyId);
+        await this.notifications.enqueue({
+          dedupeKey: `family-invitation:${saved.id}`,
+          userId: invitee.id,
+          familyId,
+          type: NotificationType.FAMILY_INVITATION,
+          title: `You were invited to join ${family.name}`,
+        });
+      }
     }
     await this.audit.record({
       actorUserId: ctx.userId,
@@ -250,7 +273,7 @@ export class FamiliesService {
       requestId: ctx.requestId,
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
-      metadata: { invitedPhoneLastFour: phone.slice(-4) },
+      metadata: { invitedPhoneLastFour: phone ? phone.slice(-4) : null, invitedEmailMasked: email ? maskEmail(email) : null },
     });
     return saved;
   }

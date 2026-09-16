@@ -11,6 +11,7 @@ export enum InvitationStatus {
   ACCEPTED = "ACCEPTED",
   EXPIRED = "EXPIRED",
   REVOKED = "REVOKED",
+  DECLINED = "DECLINED",
 }
 
 @Entity("family_invitations")
@@ -25,8 +26,18 @@ export class FamilyInvitation {
   @Column({ type: "uuid", name: "invited_by" })
   invitedBy!: string;
 
-  @Column({ type: "varchar", length: 32 })
-  phone!: string;
+  @Column({ type: "varchar", length: 32, nullable: true })
+  phone!: string | null;
+
+  /**
+   * P0 (ARCHITECTURE.md Revision 4 §D2): new, nullable, usable — an
+   * invitation may now target an email instead of a phone. DB-level
+   * `CHECK (phone IS NOT NULL OR email IS NOT NULL)` enforces at-least-one-of
+   * (see the accompanying migration); this column being nullable alone does
+   * not permit both to be absent.
+   */
+  @Column({ type: "varchar", length: 160, nullable: true })
+  email!: string | null;
 
   @Index({ unique: true })
   @Column({ type: "varchar", length: 64 })
@@ -45,6 +56,15 @@ export class FamilyInvitation {
 
   @Column({ type: "timestamptz", nullable: true, name: "used_at" })
   usedAt!: Date | null;
+
+  /**
+   * Idempotency aid for the accept/decline classification engine
+   * (ARCHITECTURE.md Revision 4 §D3): set on any accept/decline transition,
+   * never on a lazy EXPIRED flip. Internal only — never exposed in any API
+   * response shape (§F).
+   */
+  @Column({ type: "uuid", nullable: true, name: "resolved_by_user_id" })
+  resolvedByUserId!: string | null;
 
   @CreateDateColumn({ type: "timestamptz", name: "created_at" })
   createdAt!: Date;

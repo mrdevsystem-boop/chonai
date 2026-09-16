@@ -8,6 +8,7 @@ import { FamilyRole } from "../database/entities/family-member.entity";
 import { MutationRateLimitGuard } from "../common/guards/mutation-rate-limit.guard";
 import { RequestContext } from "../common/request-context";
 import { FamiliesService } from "./families.service";
+import { InvitationsService } from "./invitations.service";
 import { CreateFamilyDto } from "./dto/create-family.dto";
 import { UpdateFamilyDto } from "./dto/update-family.dto";
 import { InviteMemberDto } from "./dto/invite-member.dto";
@@ -17,7 +18,10 @@ import { UpdateMemberDto } from "./dto/update-member.dto";
 @Controller("families")
 @UseGuards(JwtAuthGuard, MutationRateLimitGuard)
 export class FamiliesController {
-  constructor(private readonly families: FamiliesService) {}
+  constructor(
+    private readonly families: FamiliesService,
+    private readonly invitations: InvitationsService
+  ) {}
 
   private ctx(user: AuthenticatedUser, req: Request): RequestContext {
     return { userId: user.userId, requestId: req.requestId, ipAddress: req.ip, userAgent: req.headers["user-agent"] as string };
@@ -67,7 +71,20 @@ export class FamiliesController {
   @UseGuards(FamilyRoleGuard)
   @RequireFamilyRole(FamilyRole.OWNER, FamilyRole.ADMIN)
   invite(@Param("familyId") familyId: string, @CurrentUser() user: AuthenticatedUser, @Body() dto: InviteMemberDto, @Req() req: Request) {
-    return this.families.invite(familyId, user.userId, dto.phone, this.ctx(user, req));
+    return this.families.invite(familyId, user.userId, dto.phone, this.ctx(user, req), dto.email);
+  }
+
+  /**
+   * OWNER or ADMIN only — accept-invitation feature (ARCHITECTURE.md
+   * Revision 4 §E), pending-invitations list (BA §9): reuses the exact same
+   * guard/decorator pair as the sibling `invite()` route immediately above,
+   * no new guard combination introduced.
+   */
+  @Get(":familyId/invitations")
+  @UseGuards(FamilyRoleGuard)
+  @RequireFamilyRole(FamilyRole.OWNER, FamilyRole.ADMIN)
+  listPendingInvitations(@Param("familyId") familyId: string) {
+    return this.invitations.listPendingForFamily(familyId);
   }
 
   /** OWNER or ADMIN only at the route level; fine-grained target-role checks live in the service (C7/C14). */
