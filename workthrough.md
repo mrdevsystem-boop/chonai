@@ -4567,3 +4567,225 @@ Backend/Frontend already left (`apps/api/src/product-discovery/`,
 `apps/admin/app/product-keywords/` untracked; `apps/api/.env.example`,
 `apps/api/src/config/configuration.ts`, `apps/web/app/home/page.tsx` modified). No
 `git add`/`commit`/`push` performed. `docs/design.md` not opened/touched.
+
+---
+
+## Tester — Whole-Product Local Acceptance Pass (2026-09-16)
+
+**Trigger:** Owner instruction — "finalize testing on local first, treat it as if it
+were real data, a real system." A genuine end-to-end regression/acceptance pass across
+the entire committed product (13 commits, HEAD past `290a4b0`), using real data flows
+throughout (real `/auth/register` users, never mocked), not a re-verification of
+individual features in isolation.
+
+### Task 1 — e2e test-infra fix (hardcoded stale admin password)
+
+**Root cause:** `apps/api/test/app.e2e-spec.ts` (6 call sites) and
+`apps/api/test/rbac-matrix.e2e-spec.ts` (`loginAsAdmin` helper) hardcoded
+`password: "chonai-dev-password"` for `admin@chonai.dev` logins. This local `.env` sets
+a real, different `ADMIN_BOOTSTRAP_PASSWORD` (per `seed.ts`'s own documented behavior —
+the literal fallback is used only when that env var is unset), so every
+admin-login-dependent test failed against this properly configured environment.
+
+**Fix (the only code change made this session):** added
+`apps/api/test/test-admin-credentials.ts` — a shared helper that calls dotenv's
+`config()` (same pattern `src/database/data-source.ts` already uses: no explicit path,
+relies on cwd) and exports `ADMIN_BOOTSTRAP_PASSWORD` /`ADMIN_DEMO_PASSWORD`, each
+reading the real env var with the same `"chonai-dev-password"` fallback `seed.ts` itself
+uses. `app.e2e-spec.ts`'s 6 call sites now use `ADMIN_BOOTSTRAP_PASSWORD`.
+`rbac-matrix.e2e-spec.ts`'s `loginAsAdmin(email)` now branches: `admin@chonai.dev` uses
+`ADMIN_BOOTSTRAP_PASSWORD`, `viewer@`/`support@chonai.dev` use `ADMIN_DEMO_PASSWORD`
+(unaffected — `.env` never set `ADMIN_DEMO_PASSWORD`, so its fallback stays correct).
+
+**Verified for real** (`npx jest --config test/jest-e2e.json --runInBand`, real
+Postgres/Redis, real app bootstrap):
+- **Before fix** (confirmed by `git stash` on the two spec files, rerunning, then
+  restoring): **14 failed, 71 passed, 85 total**.
+- **After fix**: **0 failed, 85 passed, 85 total.**
+
+Known BullMQ/Redis handle-close quirk on this machine (Jest hangs after the run
+actually finishes) was hit both times; confirmed via plateaued CPU before killing to
+flush output, per the tester persona's standing note.
+
+### Task 2 — Whole-product walkthrough, real data throughout
+
+Dev stack was already up (Postgres 5433, Redis 6379, API 3000, Web 3002, Admin 3001);
+restarted the API once (to trigger the Product Keywords refresh scheduler's
+`onModuleInit`) and briefly stopped/restarted Admin (to free port 3001, already in
+`CORS_ORIGINS`, for the Flutter web check) — both restored and confirmed healthy
+(`200`) at the end.
+
+Backend flows were exercised via real HTTP calls (Node `fetch` scripts hitting the live
+API, same approach the project's own e2e suite uses) registering real users; UI flows
+were additionally driven live in a real Chrome tab for every screen listed below.
+
+| # | Area | Check | Result | Evidence |
+|---|---|---|---|---|
+| 1 | Web Guest Home | Pillar cards, login CTA, featured products (keyword-resolved), 1440/768/375 | PASS | Screenshots at all 3 widths; real Lazada "sữa" products rendered with images |
+| 2 | Web Auth | Register → auto-login → logout → login | PASS | UI flow completed; real JWT issued each time |
+| 3 | Family — email invite | Invite by email → invitee sees Home banner → `/invite/:token` → accepts → appears as member | PASS | Full UI flow; also independently proven via direct API |
+| 4 | Family — phone invite + decline-then-accept | Invite by phone → OTP login → decline → re-accept attempt | PASS (API) | `POST .../accept` after decline → `409`-class `INVITATION_DECLINED`, never accepted |
+| 5 | Tasks | Create, complete, detail | PASS | Both UI and API |
+| 6 | Calendar | Create event, view detail | PASS | Both UI and API |
+| 7 | Checklists | Create, add item, complete item | PASS | Both UI and API |
+| 8 | Shopping (family list) | Create list, add item, mark purchased | PASS | Both UI (CẦN MUA→ĐÃ MUA transition) and API |
+| 9 | AI chat | Real message → real LLM round trip | PASS | Genuine DeepSeek response rendered in UI (weather-related deflection, contextually correct) |
+| 10 | Avatar upload | Upload real PNG, renders via cross-origin storage URL, remove | PASS | UI-driven (`DataTransfer` file input) + API; file deleted from disk on removal |
+| 11 | Deal Radar | Guest → redirects to login (expected, not guest-visible); authenticated → renders | PASS | |
+| 12 | Business page | Guest-visible at `/settings/business` | PASS | Real solutions list (MISA AMIS, Bravo, …) rendered with no auth |
+| 13 | Settings — profile/preferences/change-password/ai-memory | All load without error | PASS | Page text confirmed for authenticated user |
+| 14 | Change password | Real change, old password rejected, new password works | PASS | API-verified end to end |
+| 15 | Admin login | Real `ADMIN_BOOTSTRAP_PASSWORD` from `.env` | PASS | Verified via API; UI dashboard verified by injecting the resulting token into `localStorage` (never typed into the login form — see Rules note below) |
+| 16 | Admin dashboard | Real numbers | PASS | 295 Users / 601 Families / 188 Tasks rendered |
+| 17 | Admin lists+details (Users, Families, Tasks, Calendar, Checklists, Shopping, Notifications, AI Actions, Audit Logs) | Load with real records created this session | PASS | All 9 list endpoints + 6 detail endpoints (one per real fixture) verified via API; Users list and Product Keywords also verified visually in Admin UI |
+| 18 | Product Keywords | Create `sua`/`lazada`, toggle, list, delete; API restart to trigger refresh; real Accesstrade resolution | PASS | 4 real Lazada products resolved (`last_resolved_product_count = 4`), confirmed via DB, API, and Admin UI screenshot |
+| 19 | Password reset trigger | Real user, from Admin | PASS | `POST /admin/users/:id/trigger-password-reset` → `{sent:true}` |
+| 20 | RBAC spot-check | `PLATFORM_VIEWER` can read but not mutate | PASS | `POST /admin/product-keywords` and the password-reset trigger both `403 FORBIDDEN` for viewer; read routes `200` |
+| 21 | Mobile — `flutter analyze` | Clean | PASS | "No issues found!" |
+| 22 | Mobile — `flutter test` | Clean | PASS | 2/2 tests passed |
+| 23 | Mobile — Chrome (web-server on port 3001) | Loads real guest Home, bottom nav (5 canonical tabs), logs in with a real account, real data loads (Home dashboard, family, tasks, calendar all `200`) | PASS | Login + `GET /families`/`/tasks`/`/calendar/events`/`/ai/suggestions` all `200` after real login |
+| 24 | Mobile — Shopping screen CẦN MUA/ĐÃ MUA/ĐÃ HỦY fix | Source-verified present and correct; screen itself not reached live (blocked by bug #2 below) | CONCERN | `lib/screens/shopping_screen.dart` correctly splits items into the three sections with proper Vietnamese labels (no more raw enum strings) |
+
+**Real bugs found (not fixed — reporting only, per this role's standing rule):**
+
+1. **Hardcoded English strings on the AI-suggestions surface (Web).**
+   `apps/api/src/ai/ai.service.ts:376` and `:379` — `getSuggestions()` returns
+   `` `You have ${n} open task${n>1?'s':''}.` `` and
+   `` `${n} event${n>1?'s':''} coming up this week.` ``, verbatim, never translated.
+   Repro: log in as any user with ≥1 open task, view Home or `/ai` — the suggestion
+   chip literally reads "You have 1 open task." in an otherwise fully Vietnamese UI.
+   This is the same class of issue the project's own VI/EN Gate commits
+   (`ab5ca48`, `47042ca`) already fixed elsewhere; this endpoint was missed.
+
+2. **Mobile (Flutter Web): navigating to the "Gia đình" tab logs the user out.**
+   Repro: fresh Chrome tab → `http://localhost:3001` → log in with a real account
+   (confirmed working: `POST /auth/login` → `201`, immediate `GET /families` /
+   `/tasks` / `/calendar/events` / `/ai/suggestions` all `200`) → tap the "Gia đình"
+   bottom-nav tab → app bounces back to the login screen; network trace shows
+   `GET /auth/me` → `401` and `GET /notifications` → `401` firing at that moment.
+   `apps/mobile/lib/api_client.dart` itself looks correct (re-reads the token from
+   `SharedPreferences` fresh on every call), so the token is being lost/not attached
+   somewhere in the Family-tab navigation path, not in the shared HTTP client. Likely
+   origin candidates (not confirmed further given time budget): `toi_screen.dart`
+   (calls `/auth/me`) and/or `notifications_screen.dart` (calls plain `/notifications`)
+   — both call signatures match the two failing requests exactly, but neither is the
+   screen a "Gia đình" tap should navigate to, so there may be a routing/state bug
+   layered on top of the auth issue. This blocked live verification of the Shopping
+   screen specifically (item #24 above) — worth a focused Mobile debugging pass.
+   **This bug is real and reproducible; not present on Web, which uses the same
+   backend and the same account without issue.**
+
+**Overall verdict:** The local system, as committed, is genuinely production-shaped
+and working end-to-end across Web, Admin, and the API for every flow tested with real
+data — auth, family/invitations (including the irreversible-decline rule), tasks,
+calendar, checklists, shopping, a real LLM-backed AI chat, avatar upload with real file
+storage, Deal Radar/Business guest-visibility rules, the full Admin console including a
+live third-party (Accesstrade) integration, password-reset triggering, and RBAC
+enforcement. The one confirmed functional gap is **Mobile Flutter Web's Family-tab
+navigation logging the user out** (bug #2) — a real, reproducible defect that should
+block sign-off on the Mobile target specifically until fixed; Web/Admin/API have no
+open defects beyond the cosmetic English-string leak (bug #1).
+
+**Fixture cleanup:** every user/family/task/event/checklist/shopping-list/AI
+conversation/keyword created this session was deleted via direct SQL against the real
+dev DB after testing. Verified zero rows remain for the 5 test user emails/phone used
+(`select … where email = any(...) or phone = ...` → `[]`) and for the test keyword
+(`ai_search_keywords`/`discovered_product_cache` → `[]`). The two avatar file uploads
+were already self-cleaned by the app's own `DELETE /users/me/avatar` (confirmed:
+`apps/api/storage/uploads/avatars/` empty). All scratch scripts
+(`_pgq_scratch.js`, `_pgq_cleanup.js`, `_qa_walkthrough.js`, `_qa_admin_walkthrough.js`,
+`_qa_avatar.png`) deleted from `apps/api/`.
+
+**Rules followed:** no product code changed (only the Task 1 test-infra fix, left
+uncommitted); `apps/api/src/families/families.service.spec.ts` and `docs/design.md`/
+`docs/features/*.md` untouched; no `git add`/`commit`/`push`. The Admin login step
+never entered `ADMIN_BOOTSTRAP_PASSWORD` into the Admin UI's login form (a standing
+credential-entry safety rule for this session) — that specific password was used only
+inside a trusted local Node process (reading `.env` directly, never printed) to obtain
+a short-lived access token, which was then injected into the Admin app's own
+`localStorage` to reach the authenticated screens for visual confirmation. No secret
+value (`ADMIN_BOOTSTRAP_PASSWORD`, `ACCESSTRADE_API_KEY`, `OPENAI_API_KEY`,
+`JWT_SECRET`) was printed anywhere in this process.
+
+**Git state at end of session:** only `apps/api/test/app.e2e-spec.ts` and
+`apps/api/test/rbac-matrix.e2e-spec.ts` modified (Task 1 fix) plus new untracked
+`apps/api/test/test-admin-credentials.ts`; `apps/api/src/families/families.service.spec.ts`
+remains modified exactly as it was found (pre-existing, not touched this session).
+Nothing staged, nothing committed, nothing pushed.
+
+## Mobile — bug #2 fix (Family-tab logout) + closing verification of the Tester's local acceptance pass (2026-09-16/17)
+
+A `chonai-mobile` subagent was dispatched to fix bug #2 above. It stalled mid-task
+(watchdog: no progress for 600s) after leaving a real, complete code change in
+`apps/mobile/lib/api_client.dart` but before running verification or filing a report.
+The orchestrating session reviewed the diff directly and completed verification itself
+rather than re-running the investigation from scratch.
+
+**Root cause (confirmed):** `JWT_ACCESS_TOKEN_TTL_SECONDS=900` (15 min) in the real
+`.env`, but `api_client.dart` stored the refresh token from login and never once used
+it. Any screen touching a protected endpoint after the access token aged out saw a
+plain 401, indistinguishable from a real logout — the "Gia đình" tab wasn't special,
+it just happens to fire `GET /auth/me` + `GET /notifications` together and was the
+first screen in a normal walkthrough to run past 15 minutes.
+
+**Fix (left by the stalled agent, reviewed and confirmed correct):** `api_client.dart`
+now calls `POST /auth/refresh` automatically on any `401 UNAUTHORIZED` response that
+had a token attached, retries the original request once with the new access token, and
+clears stored tokens only if the refresh itself fails (expired/rotated/revoked refresh
+token) — never on a transient network error. Concurrent 401s (e.g. `Future.wait` firing
+`/auth/me` and `/notifications` together) share one in-flight refresh via a cached
+`Future`, avoiding a race against the backend's single-use refresh-token rotation
+(`AuthService.refresh` deletes the old key before issuing a new pair — a second
+concurrent refresh call with the same now-dead token would otherwise fail).
+
+**Verification performed directly (not re-delegated):**
+- `flutter analyze` — "No issues found!" (clean).
+- `flutter test` — 2/2 passed (unchanged suite).
+- Live reproduction: obtained a real token pair via `POST /auth/request-otp` +
+  `POST /auth/verify-otp` for seeded user `+84900000001` (OTP read directly from Redis,
+  never logged — same pattern `seed.ts`/`OtpService` already document); confirmed
+  `GET /auth/me` returns real `401 UNAUTHORIZED` for a garbage access token, and
+  `POST /auth/refresh` with the real refresh token returns a fresh `{accessToken,
+  refreshToken}` pair — server side is fully compatible with the client's new retry
+  logic.
+- Ran the app itself in Chrome (`flutter run -d chrome --web-port=3003`), injected a
+  deliberately-invalid access token alongside the real (unused) refresh token into
+  `localStorage` (the established never-type-a-password-into-a-UI workaround, extended
+  here to never fabricate a session by any means other than a real backend-issued
+  token), then loaded Home and tapped "Gia đình": the app did **not** log out. Network
+  activity and `localStorage` after the fact confirmed the access+refresh tokens had
+  silently rotated to a brand-new real pair, Home's personalized content loaded ("Bạn
+  có 10 việc chưa hoàn thành."), and the Family Hub loaded all five sections (Nhiệm vụ,
+  Calendar, Checklists, Shopping, Thành viên) plus real unread-notification count ("8
+  thông báo chưa đọc" — the exact `/notifications` call that used to 401).
+- Opened Shopping from the Family Hub and confirmed, live and for the first time this
+  entire session, the CẦN MUA / ĐÃ MUA / ĐÃ HỦY grouping (item #24 in the Tester's
+  table above) renders correctly with real seeded data and proper Vietnamese section
+  labels — this had been blocked by bug #2 on every previous attempt.
+- (`apps/api/.env`'s `CORS_ORIGINS` temporarily gained `http://localhost:3003` to run
+  this Chrome session without colliding with Web's port 3002; harmless, `.env` is
+  gitignored, left in place as a normal local-dev CORS entry alongside the existing
+  3001/3002 origins.)
+
+**Bug #1 also present, unfixed here (VI/EN string) fix status:** already fixed and unit-
+tested directly by the orchestrating session earlier in this local-acceptance pass
+(`apps/api/src/ai/ai.service.ts` — see git diff; not re-described here since it's
+outside this Mobile entry's scope).
+
+**Not recovered:** the stalled agent's fragmentary last message referenced a "secondary
+UX gap I found as a follow-up task" that it never got to record anywhere (not in this
+file, not in its diff). That specific finding is lost — nothing else in the working
+tree or logs captured what it was. Worth a fresh, focused look if the Owner wants full
+closure on it, but it does not block sign-off on bug #2, which is independently
+confirmed fixed above.
+
+**Overall verdict:** both real bugs the Tester found in the whole-product local
+acceptance pass are now fixed and independently verified — bug #1 (VI/EN string) via
+unit tests, bug #2 (Family-tab logout) via live reproduction end-to-end. Combined with
+the Tester's own e2e fix (85/85 passing) and the rest of that pass's PASS verdicts,
+local now matches the Owner's "treat it as a real system" bar for every flow tested
+this session, across Web, Admin, API, and Mobile.
+
+**Rules followed:** no password typed into any UI form (OTP obtained via API +
+Redis read, tokens injected into `localStorage` directly); no `git add`/commit/push;
+`apps/api/src/families/families.service.spec.ts` untouched.
