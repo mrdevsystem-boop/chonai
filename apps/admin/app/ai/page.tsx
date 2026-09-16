@@ -5,7 +5,7 @@ import { adminApiFetch } from "../../lib/api";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { SearchInput } from "../../components/SearchInput";
 import { NavShell } from "../../components/NavShell";
-import { AiActionState } from "../../components/AIActionCard";
+import { AiActionState, STATE_LABEL } from "../../components/AIActionCard";
 
 interface AiActionRow {
   id: string;
@@ -63,7 +63,7 @@ export default function AdminAiActionsPage() {
                     <Link href={`/ai/${a.id}`}>{a.title}</Link>
                   </td>
                   <td>{a.actionType}</td>
-                  <td>{a.status}</td>
+                  <td>{STATE_LABEL[a.status]}</td>
                   <td>{new Date(a.createdAt).toLocaleString()}</td>
                 </tr>
               ))}

@@ -19,13 +19,13 @@ export interface AIActionCardData {
   createdAt: string;
 }
 
-const STATE_LABEL: Record<AiActionState, string> = {
-  PROPOSED: "Proposed",
-  CONFIRMED: "Confirmed",
-  EXECUTING: "Executing",
-  COMPLETED: "Completed",
-  FAILED: "Failed",
-  CANCELLED: "Cancelled",
+export const STATE_LABEL: Record<AiActionState, string> = {
+  PROPOSED: "Đề xuất",
+  CONFIRMED: "Đã xác nhận",
+  EXECUTING: "Đang thực thi",
+  COMPLETED: "Hoàn thành",
+  FAILED: "Thất bại",
+  CANCELLED: "Đã hủy",
 };
 
 export function AIActionCard({ action }: { action: AIActionCardData }) {
