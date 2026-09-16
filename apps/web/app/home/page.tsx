@@ -41,12 +41,29 @@ interface FeaturedProduct {
   imageUrl: string;
   price: string;
   currency: string;
+  /** Raw value from the Accesstrade-backed API — validate before use, see `isSafeHttpUrl`. */
   affiliateUrl: string;
 }
 interface FeaturedKeywordProducts {
   keywordId: string;
   keywordText: string;
   products: FeaturedProduct[];
+}
+
+/**
+ * Security review finding (2026-09-16): `affiliateUrl` comes from a
+ * third-party API response (Accesstrade), not something CHỌNAI generates —
+ * rendered directly into an `<a href>` without this check, a malformed or
+ * compromised upstream value (e.g. a `javascript:` scheme) would execute in
+ * the visitor's session on click. Only http(s) links are ever rendered.
+ */
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export default function HomePage() {
@@ -361,7 +378,7 @@ export default function HomePage() {
                   marginTop: "var(--spacing-8)",
                 }}
               >
-                {group.products.map((p) => (
+                {group.products.filter((p) => isSafeHttpUrl(p.affiliateUrl)).map((p) => (
                   <a
                     key={p.externalId}
                     href={p.affiliateUrl}
