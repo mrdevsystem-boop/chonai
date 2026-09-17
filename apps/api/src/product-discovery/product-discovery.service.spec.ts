@@ -132,4 +132,76 @@ describe("ProductDiscoveryService", () => {
     const result = await service.listFeatured();
     expect(result).toEqual([]);
   });
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 1). Never calls the
+   * live Accesstrade API — pure Postgres read + JS substring matching,
+   * reusing AccesstradeProvider's own normalize()/matchesKeyword() (imported,
+   * not duplicated).
+   */
+  describe("searchCachedProducts", () => {
+    it("returns [] for a blank/whitespace-only query without touching the DB", async () => {
+      const result = await service.searchCachedProducts("   ", 8);
+      expect(result).toEqual([]);
+      expect(keywords.find).not.toHaveBeenCalled();
+    });
+
+    it("returns [] when there are no active keywords at all", async () => {
+      keywords.find.mockResolvedValueOnce([]);
+      const result = await service.searchCachedProducts("iphone", 8);
+      expect(result).toEqual([]);
+      expect(cacheRows.find).not.toHaveBeenCalled();
+    });
+
+    it("matches a query against the product name, diacritic/case-insensitively", async () => {
+      keywords.find.mockResolvedValueOnce([{ id: "kw-1", text: "iPhone", isActive: true }]);
+      cacheRows.find.mockResolvedValueOnce([
+        { keywordId: "kw-1", externalId: "p-1::lazada", name: "iPhone 15 Pro Max", imageUrl: "i", price: "30000000.00", currency: "VND", affiliateUrl: "u1" },
+      ]);
+
+      const result = await service.searchCachedProducts("iphone", 8);
+
+      expect(result).toEqual([expect.objectContaining({ externalId: "p-1::lazada" })]);
+    });
+
+    it("matches a query against the keyword text even when it doesn't appear in the product name", async () => {
+      keywords.find.mockResolvedValueOnce([{ id: "kw-1", text: "Máy lọc nước RO nóng lạnh", isActive: true }]);
+      cacheRows.find.mockResolvedValueOnce([
+        { keywordId: "kw-1", externalId: "p-1::lazada", name: "Cây nước nóng lạnh Kangaroo", imageUrl: "i", price: "5000000.00", currency: "VND", affiliateUrl: "u1" },
+      ]);
+
+      const result = await service.searchCachedProducts("máy lọc nước", 8);
+
+      expect(result).toEqual([expect.objectContaining({ externalId: "p-1::lazada" })]);
+    });
+
+    it("excludes a row whose product name AND owning keyword text both fail to match", async () => {
+      keywords.find.mockResolvedValueOnce([{ id: "kw-1", text: "Samsung Galaxy", isActive: true }]);
+      cacheRows.find.mockResolvedValueOnce([
+        { keywordId: "kw-1", externalId: "p-1::lazada", name: "Samsung Galaxy S24", imageUrl: "i", price: "20000000.00", currency: "VND", affiliateUrl: "u1" },
+      ]);
+
+      const result = await service.searchCachedProducts("iphone", 8);
+
+      expect(result).toEqual([]);
+    });
+
+    it("caps results at the given limit", async () => {
+      keywords.find.mockResolvedValueOnce([{ id: "kw-1", text: "iPhone", isActive: true }]);
+      cacheRows.find.mockResolvedValueOnce(
+        Array.from({ length: 5 }, (_, i) => ({ keywordId: "kw-1", externalId: `p-${i}::lazada`, name: "iPhone 15", imageUrl: "i", price: "1.00", currency: "VND", affiliateUrl: "u" }))
+      );
+
+      const result = await service.searchCachedProducts("iphone", 2);
+
+      expect(result).toHaveLength(2);
+    });
+
+    it("never queries only inactive keywords' cached products (WHERE isActive filtering happens via the keywords.find call)", async () => {
+      keywords.find.mockResolvedValueOnce([{ id: "kw-1", text: "iPhone", isActive: true }]);
+      cacheRows.find.mockResolvedValueOnce([]);
+      await service.searchCachedProducts("iphone", 8);
+      expect(keywords.find).toHaveBeenCalledWith(expect.objectContaining({ where: { isActive: true } }));
+    });
+  });
 });

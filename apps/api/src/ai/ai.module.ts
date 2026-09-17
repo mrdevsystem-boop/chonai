@@ -19,6 +19,7 @@ import { ShoppingModule } from "../shopping/shopping.module";
 import { ShoppingCatalogModule } from "../shopping-catalog/shopping-catalog.module";
 import { BusinessModule } from "../business/business.module";
 import { AiMemoryModule } from "../ai-memory/ai-memory.module";
+import { ProductDiscoveryModule } from "../product-discovery/product-discovery.module";
 import { AiController } from "./ai.controller";
 import { AiService } from "./ai.service";
 import { ContextBuilderService } from "./context-builder.service";
@@ -40,6 +41,7 @@ import { AI_ACTIONS_QUEUE } from "./queue/ai-actions.constants";
     ShoppingCatalogModule,
     BusinessModule,
     AiMemoryModule,
+    ProductDiscoveryModule,
   ],
   controllers: [AiController],
   providers: [

@@ -60,6 +60,12 @@ export class AiController {
     return this.ai.getSuggestions(user.userId, familyId);
   }
 
+  /** Feature: ai-product-search (ARCHITECTURE.md Decision 3) — self-only, no familyId param. */
+  @Get("products/for-you")
+  getProductsForYou(@CurrentUser() user: AuthenticatedUser) {
+    return this.ai.getProductsForYou(user.userId);
+  }
+
   @Post("shopping/assess")
   assessProduct(@CurrentUser() user: AuthenticatedUser, @Body() dto: AssessProductDto) {
     return this.ai.assessProduct(user.userId, dto.productId);

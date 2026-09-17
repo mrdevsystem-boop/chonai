@@ -28,13 +28,16 @@ interface AccesstradeDatafeedsResponse {
 
 /**
  * Vietnamese-diacritic-insensitive, case-insensitive substring match
- * (ARCHITECTURE.md §C2) — e.g. "sua" should still match "sữa".
+ * (ARCHITECTURE.md §C2) — e.g. "sua" should still match "sữa". Exported
+ * (feature: ai-product-search, ARCHITECTURE.md Decision 1) so
+ * `ProductDiscoveryService.searchCachedProducts` reuses this exact matcher
+ * instead of a second implementation.
  */
-function normalize(s: string): string {
+export function normalize(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-function matchesKeyword(name: string, keyword: string): boolean {
+export function matchesKeyword(name: string, keyword: string): boolean {
   return normalize(name).includes(normalize(keyword));
 }
 

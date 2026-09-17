@@ -23,6 +23,7 @@ describe("AiService", () => {
   let shoppingCatalog: any;
   let businessService: any;
   let memoryService: any;
+  let productDiscovery: any;
   let rateLimit: any;
   let config: any;
   let audit: any;
@@ -56,7 +57,11 @@ describe("AiService", () => {
     toolRegistry = { list: jest.fn(() => []), validate: jest.fn(), titleFor: jest.fn(() => "Create task: X"), execute: jest.fn() };
     shoppingCatalog = { getById: jest.fn(async () => ({ id: "p-1", name: "Test Product", brand: "Acme", category: "electronics", aiScore: 80, dealScore: 90 })) };
     businessService = { listSolutions: jest.fn(async () => ({ items: [{ id: "s-1", name: "MISA AMIS", vendor: "MISA", category: "accounting", aiFitScore: 90 }] })) };
-    memoryService = { recordEntry: jest.fn(async (userId: string, data: unknown) => ({ id: "mem-1", userId, ...(data as object) })) };
+    memoryService = {
+      recordEntry: jest.fn(async (userId: string, data: unknown) => ({ id: "mem-1", userId, ...(data as object) })),
+      list: jest.fn(async () => ({ items: [] })),
+    };
+    productDiscovery = { searchCachedProducts: jest.fn(async () => []) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
@@ -75,6 +80,7 @@ describe("AiService", () => {
       shoppingCatalog,
       businessService,
       memoryService,
+      productDiscovery,
       rateLimit,
       config,
       audit,
@@ -175,6 +181,50 @@ describe("AiService", () => {
       const result = await service.sendMessage("u-1", "conv-1", "add a task", ctx);
       expect(result.action).toBeNull();
       expect(actions.save).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Feature: ai-product-search (ARCHITECTURE.md Decision 1) — search_products
+     * executes INLINE, in the same turn, never through ToolRegistry's
+     * PROPOSED/CONFIRM flow (it mutates nothing).
+     */
+    describe("search_products tool (ai-product-search)", () => {
+      it("passes SEARCH_PRODUCTS_TOOL to the LLM alongside the registry's own tools", async () => {
+        llm.complete.mockResolvedValue({ content: "ok", toolCall: null, usage: null });
+        toolRegistry.list.mockReturnValue([{ name: "create_task", description: "x", parameters: {} }]);
+
+        await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+        const mainCallArgs = llm.complete.mock.calls[0][0];
+        expect(mainCallArgs.tools.map((t: any) => t.name)).toEqual(["create_task", "search_products"]);
+      });
+
+      it("executes search_products inline — no ai_action/ai_tool_call row, never goes through ToolRegistry.validate", async () => {
+        llm.complete.mockResolvedValueOnce({ content: null, toolCall: { name: "search_products", arguments: { query: "iphone" } }, usage: null });
+        productDiscovery.searchCachedProducts.mockResolvedValueOnce([
+          { externalId: "p-1::lazada", name: "iPhone 15", imageUrl: "i", price: "20000000.00", currency: "VND", affiliateUrl: "u" },
+        ]);
+
+        const result = await service.sendMessage("u-1", "conv-1", "tìm iphone", ctx);
+
+        expect(productDiscovery.searchCachedProducts).toHaveBeenCalledWith("iphone", 8);
+        expect(result.action).toBeNull();
+        expect(result.products).toEqual([expect.objectContaining({ externalId: "p-1::lazada" })]);
+        expect(actions.save).not.toHaveBeenCalled();
+        expect(toolCalls.save).not.toHaveBeenCalled();
+        expect(toolRegistry.validate).not.toHaveBeenCalled();
+        expect(result.messages.some((m: any) => m.role === "assistant" && /Mình tìm thấy 1 sản phẩm/.test(m.content))).toBe(true);
+      });
+
+      it("replies with a not-found message and an empty products array when nothing matches", async () => {
+        llm.complete.mockResolvedValueOnce({ content: null, toolCall: { name: "search_products", arguments: { query: "khong ton tai" } }, usage: null });
+        productDiscovery.searchCachedProducts.mockResolvedValueOnce([]);
+
+        const result = await service.sendMessage("u-1", "conv-1", "tìm khong ton tai", ctx);
+
+        expect(result.products).toEqual([]);
+        expect(result.messages.some((m: any) => m.role === "assistant" && /chưa tìm thấy sản phẩm nào/.test(m.content))).toBe(true);
+      });
     });
   });
 
@@ -345,6 +395,58 @@ describe("AiService", () => {
 
       expect(llm.complete).toHaveBeenCalledTimes(1);
       expect(memoryService.recordEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 3) —
+   * GET /ai/products/for-you. No real per-user purchase history exists, so
+   * this derives from the user's own ai_memory_entries (category='shopping').
+   * Empty is a valid, expected result — never fabricated/padded.
+   */
+  describe("getProductsForYou", () => {
+    it("returns [] without ever calling searchCachedProducts when the user has no shopping memory entries", async () => {
+      memoryService.list.mockResolvedValueOnce({ items: [] });
+      const result = await service.getProductsForYou("u-1");
+      expect(result).toEqual([]);
+      expect(productDiscovery.searchCachedProducts).not.toHaveBeenCalled();
+    });
+
+    it("reads only category='shopping' memory entries for the calling user, self-only", async () => {
+      memoryService.list.mockResolvedValueOnce({ items: [] });
+      await service.getProductsForYou("u-1");
+      expect(memoryService.list).toHaveBeenCalledWith("u-1", "shopping");
+    });
+
+    it("matches each memory entry's summary against the cache and unions the results", async () => {
+      memoryService.list.mockResolvedValueOnce({
+        items: [
+          { id: "m-1", userId: "u-1", category: "shopping", summary: "Prefers Samsung TVs", createdAt: new Date() },
+          { id: "m-2", userId: "u-1", category: "shopping", summary: "Interested in air purifiers", createdAt: new Date() },
+        ],
+      });
+      productDiscovery.searchCachedProducts
+        .mockResolvedValueOnce([{ externalId: "p-1::lazada", name: "Samsung TV 55in", imageUrl: "i", price: "10000000.00", currency: "VND", affiliateUrl: "u1" }])
+        .mockResolvedValueOnce([{ externalId: "p-2::lazada", name: "May loc khong khi", imageUrl: "i", price: "3000000.00", currency: "VND", affiliateUrl: "u2" }]);
+
+      const result = await service.getProductsForYou("u-1");
+
+      expect(result.map((p) => p.externalId)).toEqual(["p-1::lazada", "p-2::lazada"]);
+    });
+
+    it("de-duplicates by externalId across multiple matching memory entries", async () => {
+      memoryService.list.mockResolvedValueOnce({
+        items: [
+          { id: "m-1", userId: "u-1", category: "shopping", summary: "Likes iPhone", createdAt: new Date() },
+          { id: "m-2", userId: "u-1", category: "shopping", summary: "Also mentioned iPhone again", createdAt: new Date() },
+        ],
+      });
+      const sameProduct = { externalId: "p-1::lazada", name: "iPhone 15", imageUrl: "i", price: "20000000.00", currency: "VND", affiliateUrl: "u1" };
+      productDiscovery.searchCachedProducts.mockResolvedValueOnce([sameProduct]).mockResolvedValueOnce([sameProduct]);
+
+      const result = await service.getProductsForYou("u-1");
+
+      expect(result).toEqual([sameProduct]);
     });
   });
 });

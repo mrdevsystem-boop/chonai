@@ -66,5 +66,10 @@ import { ProductKeywordRefreshProcessor } from "./queue/product-keyword-refresh.
       inject: [ConfigService],
     },
   ],
+  // Feature: ai-product-search (ARCHITECTURE.md Decision 1/3) — AiModule
+  // injects ProductDiscoveryService for `search_products` / `GET
+  // /ai/products/for-you`, same cross-module dependency shape as
+  // AiModule -> ShoppingCatalogModule/BusinessModule.
+  exports: [ProductDiscoveryService],
 })
 export class ProductDiscoveryModule {}

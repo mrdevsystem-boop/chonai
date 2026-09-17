@@ -20,6 +20,8 @@ import { ShoppingCatalogService } from "../shopping-catalog/shopping-catalog.ser
 import { BusinessService } from "../business/business.service";
 import { MemoryService } from "../ai-memory/memory.service";
 import { RememberFactDto } from "../ai-memory/dto/remember-fact.dto";
+import { AiMemoryCategory } from "../database/entities/ai-memory-entry.entity";
+import { ProductDiscoveryService, PublicDiscoveredProduct } from "../product-discovery/product-discovery.service";
 import { ContextBuilderService } from "./context-builder.service";
 import { ToolRegistry } from "./tools/tool-registry";
 import { LLM_PROVIDER, LLMProvider, LlmCompletionRequest, LlmCompletionResult, LlmMessage, LlmToolDefinition } from "./llm/llm-provider.interface";
@@ -63,6 +65,35 @@ const MEMORY_EXTRACTION_SYSTEM_PROMPT =
   "You are CHỌNAI's memory-extraction step, reviewing one user message in isolation from the rest of the conversation. Decide whether it reveals a durable, useful fact worth remembering long-term. If yes, call remember_fact with a short summary. If not, do not call any tool.";
 
 /**
+ * Feature: ai-product-search (ARCHITECTURE.md Decision 1). Deliberately NOT
+ * registered in `ToolRegistry` — that flow exists for tools which MUTATE
+ * family data and need human PROPOSED/CONFIRM approval. A product search
+ * mutates nothing, so this tool executes inline, synchronously, in the same
+ * turn (see `handleToolCall`'s `search_products` branch) — no `AiAction`
+ * row, no `AiToolCall` row, no queue. Passed to the LLM alongside
+ * `this.toolRegistry.list()` in `sendMessage`'s completion call, same as
+ * `REMEMBER_FACT_TOOL` above is a tool outside that main array.
+ */
+const SEARCH_PRODUCTS_TOOL: LlmToolDefinition = {
+  name: "search_products",
+  description:
+    "Call this when the user asks to find, search for, compare, or get information about a specific product or product category (e.g. 'tìm iPhone giá tốt', 'có laptop gaming nào không'). Never call this for task/calendar/checklist/shopping-list requests — those have their own tools.",
+  parameters: {
+    type: "object",
+    properties: {
+      query: { type: "string", description: "The product or product category the user is looking for, in their own words." },
+    },
+    required: ["query"],
+  },
+};
+
+/** Cap for `search_products` results — enough to feel useful in a chat bubble, not a wall of cards (ARCHITECTURE.md Decision 1). */
+const SEARCH_PRODUCTS_CHAT_LIMIT = 8;
+
+/** Cap for `GET /ai/products/for-you` — ARCHITECTURE.md Decision 3 step 3. */
+const FOR_YOU_LIMIT = 12;
+
+/**
  * AI Gateway (FINAL_AI_CODING_HANDOFF.md §24): Client → Backend → AI Gateway
  * → LLM Provider. Every mutation this Gateway can cause goes through
  * ToolRegistry → the same Tasks/Calendar/Checklists/Shopping service a
@@ -85,6 +116,7 @@ export class AiService {
     private readonly shoppingCatalog: ShoppingCatalogService,
     private readonly businessService: BusinessService,
     private readonly memoryService: MemoryService,
+    private readonly productDiscovery: ProductDiscoveryService,
     private readonly rateLimit: RateLimitService,
     private readonly config: ConfigService<AppConfig, true>,
     private readonly audit: AuditService,
@@ -158,7 +190,12 @@ export class AiService {
    * action validation (ToolRegistry.validate) → persisted as PROPOSED,
    * never executed here.
    */
-  async sendMessage(userId: string, conversationId: string, content: string, ctx: RequestContext): Promise<{ messages: AiMessage[]; action: AiAction | null }> {
+  async sendMessage(
+    userId: string,
+    conversationId: string,
+    content: string,
+    ctx: RequestContext
+  ): Promise<{ messages: AiMessage[]; action: AiAction | null; products?: PublicDiscoveredProduct[] }> {
     const conversation = await this.getOwnConversation(userId, conversationId);
     await this.assertMembership(conversation.familyId, userId);
 
@@ -182,7 +219,7 @@ export class AiService {
 
     let result;
     try {
-      result = await this.timedLlmComplete("sendMessage", { messages: llmMessages, tools: this.toolRegistry.list() });
+      result = await this.timedLlmComplete("sendMessage", { messages: llmMessages, tools: [...this.toolRegistry.list(), SEARCH_PRODUCTS_TOOL] });
     } catch {
       await this.recordMessageAudit(conversation.familyId, ctx, { ok: false });
       const fallback = await this.messages.save(
@@ -199,7 +236,7 @@ export class AiService {
     // never the prompt/response text (which may contain sensitive user data).
     await this.recordMessageAudit(conversation.familyId, ctx, { ok: true, tokensUsed: result.usage?.totalTokens ?? null, proposedTool: result.toolCall?.name ?? null });
 
-    let response: { messages: AiMessage[]; action: AiAction | null };
+    let response: { messages: AiMessage[]; action: AiAction | null; products?: PublicDiscoveredProduct[] };
     if (result.toolCall) {
       response = await this.handleToolCall(conversation, conversationId, userMessage, result.toolCall);
     } else {
@@ -262,7 +299,11 @@ export class AiService {
     conversationId: string,
     userMessage: AiMessage,
     toolCall: { name: string; arguments: Record<string, unknown> }
-  ): Promise<{ messages: AiMessage[]; action: AiAction | null }> {
+  ): Promise<{ messages: AiMessage[]; action: AiAction | null; products?: PublicDiscoveredProduct[] }> {
+    if (toolCall.name === SEARCH_PRODUCTS_TOOL.name) {
+      return this.handleSearchProductsTool(conversationId, userMessage, toolCall.arguments);
+    }
+
     const validation = await this.toolRegistry.validate(toolCall.name, toolCall.arguments);
 
     if (!validation.valid) {
@@ -298,6 +339,58 @@ export class AiService {
       })
     );
     return { messages: [userMessage, assistantMessage], action };
+  }
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 1). Executes
+   * INLINE, in the same turn — no `AiAction`/`AiToolCall` row, no queue,
+   * because a search mutates nothing (never goes through
+   * `ToolRegistry`/PROPOSED/CONFIRM). `products` is additive and
+   * API-response-only: it is not persisted anywhere beyond the assistant's
+   * plain-text message, so reloading the conversation later will show the
+   * text but not re-render these product cards (documented limitation,
+   * ARCHITECTURE.md "What this explicitly does NOT do").
+   */
+  private async handleSearchProductsTool(
+    conversationId: string,
+    userMessage: AiMessage,
+    args: Record<string, unknown>
+  ): Promise<{ messages: AiMessage[]; action: null; products: PublicDiscoveredProduct[] }> {
+    const query = typeof args.query === "string" ? args.query : "";
+    const products = query.trim().length > 0 ? await this.productDiscovery.searchCachedProducts(query, SEARCH_PRODUCTS_CHAT_LIMIT) : [];
+    const assistantContent =
+      products.length > 0
+        ? `Mình tìm thấy ${products.length} sản phẩm phù hợp với "${query}":`
+        : `Mình chưa tìm thấy sản phẩm nào khớp với "${query}" trong danh sách hiện có.`;
+    const assistantMessage = await this.messages.save(this.messages.create({ conversationId, role: "assistant", content: assistantContent }));
+    return { messages: [userMessage, assistantMessage], action: null, products };
+  }
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 3). No real
+   * per-user purchase/browse history exists (Slice 08 explicitly excluded
+   * connected-retailer accounts) — reuses already-built `ai_memory_entries`
+   * (category='shopping') instead of inventing a fake personalization
+   * signal. Self-only (no familyId — memory entries are per-user).
+   * Empty is a valid, expected result: a user who never revealed a shopping
+   * interest in AI chat gets `[]`, never a fabricated/padded list.
+   */
+  async getProductsForYou(userId: string): Promise<PublicDiscoveredProduct[]> {
+    const { items } = await this.memoryService.list(userId, AiMemoryCategory.SHOPPING);
+    if (items.length === 0) return [];
+
+    const seen = new Set<string>();
+    const results: PublicDiscoveredProduct[] = [];
+    for (const entry of items) {
+      const matches = await this.productDiscovery.searchCachedProducts(entry.summary, FOR_YOU_LIMIT);
+      for (const product of matches) {
+        if (seen.has(product.externalId)) continue;
+        seen.add(product.externalId);
+        results.push(product);
+        if (results.length >= FOR_YOU_LIMIT) return results;
+      }
+    }
+    return results;
   }
 
   async getAction(userId: string, id: string): Promise<AiAction> {

@@ -10,6 +10,7 @@ import { AppConfig } from "../config/configuration";
 import { PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "./product-discovery.port";
 import { CreateProductKeywordDto } from "./dto/create-product-keyword.dto";
 import { UpdateProductKeywordDto } from "./dto/update-product-keyword.dto";
+import { matchesKeyword } from "./providers/accesstrade.provider";
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §E). Single Redis key, no
@@ -262,4 +263,57 @@ export class ProductDiscoveryService {
       .map((k) => ({ keywordId: k.id, keywordText: k.text, products: byKeyword.get(k.id) ?? [] }))
       .filter((group) => group.products.length > 0);
   }
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 1). Searches the
+   * ALREADY-CACHED `discovered_product_cache` table — NEVER calls the live
+   * Accesstrade API (that has no free-text search anyway; see
+   * `AccesstradeProvider`'s own doc comment). Used both by
+   * `AiService.handleToolCall`'s `search_products` tool (synchronous, inline,
+   * same turn) and by `GET /ai/products/for-you` (Decision 3).
+   *
+   * Loads every active keyword's cached rows (bounded — capped by
+   * `productsPerKeyword` x active-keyword-count, a few hundred rows at most,
+   * same cost class `AccesstradeProvider` already accepts for its own local
+   * scan) and matches in JS with the exact same diacritic-insensitive
+   * substring matcher `AccesstradeProvider` uses — applied BOTH directions
+   * (query-in-candidate and candidate-in-query) against both the product
+   * name and the keyword text, so a short query like "iphone" matches a
+   * longer product title and a longer query can still match a short keyword.
+   *
+   * Documented limitation (not fixed by this matcher): a genuinely different
+   * word for the same category — e.g. "điện thoại" for a product whose name
+   * and keyword text are literally "iPhone" — will NOT match, because no
+   * synonym/semantic table exists. Substring matching only ever
+   * connects a query to text it literally overlaps with.
+   */
+  async searchCachedProducts(query: string, limit: number): Promise<PublicDiscoveredProduct[]> {
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+
+    const activeKeywords = await this.keywords.find({ where: { isActive: true } });
+    if (activeKeywords.length === 0) return [];
+    const keywordTextById = new Map(activeKeywords.map((k) => [k.id, k.text]));
+
+    const rows = await this.cacheRows.find({ where: { keywordId: In(activeKeywords.map((k) => k.id)) } });
+
+    const matches = rows.filter((row) => {
+      const keywordText = keywordTextById.get(row.keywordId) ?? "";
+      return queryMatches(row.name, trimmed) || queryMatches(keywordText, trimmed);
+    });
+
+    return matches.slice(0, limit).map((p) => ({
+      externalId: p.externalId,
+      name: p.name,
+      imageUrl: p.imageUrl,
+      price: p.price,
+      currency: p.currency,
+      affiliateUrl: p.affiliateUrl,
+    }));
+  }
+}
+
+/** Bidirectional substring match, reusing `matchesKeyword`'s own normalize()/includes() logic in both directions — see `searchCachedProducts`'s doc comment. */
+function queryMatches(candidate: string, query: string): boolean {
+  return matchesKeyword(candidate, query) || matchesKeyword(query, candidate);
 }
