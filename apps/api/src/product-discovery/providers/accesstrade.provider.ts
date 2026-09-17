@@ -39,6 +39,32 @@ function matchesKeyword(name: string, keyword: string): boolean {
 }
 
 /**
+ * Some Accesstrade merchants (confirmed live for "shopee"/"tgdd", 2026-09-17)
+ * emit a bare `NaN` as a numeric field's value (e.g. `"desc": NaN`) — valid
+ * JS, invalid JSON, so `Response.json()` throws `SyntaxError` and the whole
+ * page's real, otherwise-usable rows are lost. Read as text and normalize
+ * only that exact malformed pattern (a `NaN`/`Infinity`/`-Infinity` token
+ * immediately after a colon) to `null` before parsing — never touches
+ * legitimate numbers or string content that merely contains the substring
+ * "NaN". If the body is malformed for some other reason, the original
+ * SyntaxError still surfaces (re-thrown with page/campaign context), per
+ * this provider's own never-swallow-a-failure contract.
+ */
+function parseDatafeedsResponse(text: string, campaign: string, page: number): AccesstradeDatafeedsResponse {
+  try {
+    return JSON.parse(text) as AccesstradeDatafeedsResponse;
+  } catch (err) {
+    try {
+      return JSON.parse(text.replace(/:(\s*)(-?Infinity|NaN)(\s*[,}\]])/g, ":$1null$3")) as AccesstradeDatafeedsResponse;
+    } catch {
+      throw new Error(
+        `Accesstrade datafeeds returned invalid JSON (campaign=${campaign}, page=${page}): ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+}
+
+/**
  * Price rule (ARCHITECTURE.md §C3): `discount` if it is non-zero and less
  * than `price`, else `price` — self-verifying from the two numbers already in
  * hand, degrades safely if `status_discount` is unreliable for some merchant.
@@ -133,7 +159,7 @@ export class AccesstradeProvider implements ProductDiscoveryPort {
       if (!response.ok) {
         throw new Error(`Accesstrade datafeeds ${response.status} (campaign=${campaign}, page=${page})`);
       }
-      const body = (await response.json()) as AccesstradeDatafeedsResponse;
+      const body = parseDatafeedsResponse(await response.text(), campaign, page);
       for (const row of body.data) {
         if (matchesKeyword(row.name, keyword)) matches.push(mapRow(row, campaign));
       }

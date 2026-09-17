@@ -74,7 +74,7 @@ describe("AccesstradeProvider", () => {
   });
 
   it("requests /v1/datafeeds with campaign/limit/page query params and the Token auth header", async () => {
-    const fetchSpy = jest.fn(() => Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [], total: 0 }) }));
+    const fetchSpy = jest.fn(() => Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [], total: 0 }) }));
     global.fetch = fetchSpy as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -94,7 +94,7 @@ describe("AccesstradeProvider", () => {
   });
 
   it("when configured, a non-2xx HTTP response THROWS", async () => {
-    global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 500, json: async () => ({}) })) as any;
+    global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 500, text: async () => JSON.stringify({}) })) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
     await expect(provider.searchProducts("sua cho be", "lazada")).rejects.toThrow(/Accesstrade datafeeds 500/);
@@ -102,7 +102,7 @@ describe("AccesstradeProvider", () => {
 
   it("maps a matching row into DiscoveredProduct[] with composite externalId and aff_link (never url)", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture()], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture()], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -122,7 +122,7 @@ describe("AccesstradeProvider", () => {
 
   it("case-insensitive and Vietnamese-diacritic-insensitive matching: 'sua' matches 'Sữa'", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture({ name: "Sữa bột trẻ em" })], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture({ name: "Sữa bột trẻ em" })], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -133,7 +133,7 @@ describe("AccesstradeProvider", () => {
 
   it("excludes a non-matching row", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture({ name: "Máy lọc nước" })], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture({ name: "Máy lọc nước" })], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -144,7 +144,7 @@ describe("AccesstradeProvider", () => {
 
   it("price rule: uses discount when 0 < discount < price", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture({ price: 200000, discount: 150000 })], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture({ price: 200000, discount: 150000 })], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -155,7 +155,7 @@ describe("AccesstradeProvider", () => {
 
   it("price rule: falls back to price when discount equals price (no real promotion)", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture({ price: 150000, discount: 150000 })], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture({ price: 150000, discount: 150000 })], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -166,7 +166,7 @@ describe("AccesstradeProvider", () => {
 
   it("price rule: falls back to price when discount is 0", async () => {
     global.fetch = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture({ price: 150000, discount: 0 })], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture({ price: 150000, discount: 0 })], total: 1 }) })
     ) as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
 
@@ -177,7 +177,7 @@ describe("AccesstradeProvider", () => {
 
   it("stops paginating once a page returns fewer rows than the page size (end of feed)", async () => {
     const fetchSpy = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: [rowFixture()], total: 1 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: [rowFixture()], total: 1 }) })
     );
     global.fetch = fetchSpy as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
@@ -190,7 +190,7 @@ describe("AccesstradeProvider", () => {
   it("stops paginating early once enough candidates are collected (overfetch ceiling)", async () => {
     const fullPage = Array.from({ length: 200 }, (_, i) => rowFixture({ product_id: `p-${i}` }));
     const fetchSpy = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: fullPage, total: 1000 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: fullPage, total: 1000 }) })
     );
     global.fetch = fetchSpy as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
@@ -203,10 +203,34 @@ describe("AccesstradeProvider", () => {
     expect(result.length).toBeGreaterThanOrEqual(12);
   });
 
+  it("tolerates a bare NaN in the response body (confirmed live for shopee/tgdd, 2026-09-17) instead of throwing SyntaxError", async () => {
+    global.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        text: async () => `{"data":[${JSON.stringify(rowFixture())}],"total":1,"desc":NaN}`,
+      })
+    ) as any;
+    const provider = new AccesstradeProvider(configWith("real-key"));
+
+    const result = await provider.searchProducts("sữa", "lazada");
+
+    expect(result).toHaveLength(1);
+  });
+
+  it("still throws on genuinely invalid JSON (not just the known NaN pattern)", async () => {
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ ok: true, status: 200, text: async () => "{not json at all" })
+    ) as any;
+    const provider = new AccesstradeProvider(configWith("real-key"));
+
+    await expect(provider.searchProducts("sữa", "lazada")).rejects.toThrow(/Accesstrade datafeeds returned invalid JSON/);
+  });
+
   it("never scans more than maxPagesScanned pages", async () => {
     const fullPageNoMatch = Array.from({ length: 200 }, (_, i) => rowFixture({ product_id: `p-${i}`, name: "khong khop" }));
     const fetchSpy = jest.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: async () => ({ data: fullPageNoMatch, total: 1000000 }) })
+      Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ data: fullPageNoMatch, total: 1000000 }) })
     );
     global.fetch = fetchSpy as any;
     const provider = new AccesstradeProvider(configWith("real-key"));
