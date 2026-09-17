@@ -11,6 +11,43 @@ import { AppConfig } from "../../config/configuration";
 import { DiscoveredProduct, PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "../product-discovery.port";
 import { PUBLIC_FEATURED_CACHE_KEY } from "../product-discovery.service";
 import { PRODUCT_KEYWORD_REFRESH_QUEUE, ProductKeywordRefreshJob } from "./product-keyword-refresh.constants";
+import { normalize } from "../providers/accesstrade.provider";
+
+/**
+ * Owner finding, 2026-09-17: seeding real keywords surfaced the "iPhone"
+ * keyword resolving to 4 cached rows that were all the SAME "S-Buyback"
+ * trade-in/buyback listing (a service — "we'll buy your old phone" — not a
+ * product for sale), differing only by a generic promotional banner image
+ * filename (`..._1.png`/`..._2.png`/`..._3.png`/`..._4.png`), i.e. visually
+ * identical cards. Two independent filters, applied in order before the
+ * existing `productsPerKeyword` cap:
+ *
+ * 1. Drop rows whose name matches a small deny-list of trade-in/buyback
+ *    terms — these are real Accesstrade listings but not "a product," so
+ *    they never belong in a price-comparison result regardless of image.
+ * 2. De-duplicate by `imageUrl` — even outside the buyback case, several
+ *    distinct real listings sharing one image (a merchant's own catalog
+ *    quirk) provide zero comparison value shown side by side; keep only the
+ *    first (Accesstrade's own return order, already relevance-ish) of each
+ *    image.
+ *
+ * Both are heuristics, not a guarantee of "every card is a genuine distinct
+ * product" — documented limitation, not a claim of perfect curation.
+ */
+const NON_PRODUCT_LISTING_TERMS = ["buyback", "thu cũ", "thu mua", "thu hồi", "đổi cũ lấy mới", "trả góp 0%"];
+
+export function filterToDistinctProducts(products: DiscoveredProduct[]): DiscoveredProduct[] {
+  const seenImages = new Set<string>();
+  const result: DiscoveredProduct[] = [];
+  for (const p of products) {
+    const nameNormalized = normalize(p.name);
+    if (NON_PRODUCT_LISTING_TERMS.some((term) => nameNormalized.includes(normalize(term)))) continue;
+    if (seenImages.has(p.imageUrl)) continue;
+    seenImages.add(p.imageUrl);
+    result.push(p);
+  }
+  return result;
+}
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §D2). Per-keyword isolation,
@@ -80,7 +117,7 @@ export class ProductKeywordRefreshProcessor extends WorkerHost {
       return;
     }
 
-    const capped = products.slice(0, this.productsPerKeyword);
+    const capped = filterToDistinctProducts(products).slice(0, this.productsPerKeyword);
     await this.dataSource.transaction(async (trx) => {
       await trx.delete(DiscoveredProductCache, { keywordId });
       if (capped.length > 0) {

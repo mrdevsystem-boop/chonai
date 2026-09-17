@@ -1,4 +1,4 @@
-import { ProductKeywordRefreshProcessor } from "./product-keyword-refresh.processor";
+import { ProductKeywordRefreshProcessor, filterToDistinctProducts } from "./product-keyword-refresh.processor";
 import { DiscoveredProductCache } from "../../database/entities/discovered-product-cache.entity";
 import { AiSearchKeyword } from "../../database/entities/ai-search-keyword.entity";
 import { FakeProductDiscoveryProvider, fakeProduct } from "../testing/fake-product-discovery.provider";
@@ -58,7 +58,7 @@ describe("ProductKeywordRefreshProcessor", () => {
   });
 
   it("success path: upserts capped products into the cache table, updates the summary, and invalidates the public cache", async () => {
-    const products = [fakeProduct({ externalId: "p-1" }), fakeProduct({ externalId: "p-2" })];
+    const products = [fakeProduct({ externalId: "p-1", imageUrl: "https://example.com/image-1.jpg" }), fakeProduct({ externalId: "p-2", imageUrl: "https://example.com/image-2.jpg" })];
     provider.setNextResult(products);
     const searchSpy = jest.spyOn(provider, "searchProducts");
 
@@ -85,6 +85,28 @@ describe("ProductKeywordRefreshProcessor", () => {
     await processor.process({ data: { keywordId } } as any);
 
     expect(trx.insert).toHaveBeenCalledWith(DiscoveredProductCache, [expect.objectContaining({ externalId: "p-1", position: 0 })]);
+  });
+
+  it("Owner finding 2026-09-17: drops trade-in/buyback listings and de-duplicates by image before capping", async () => {
+    config.get.mockReturnValue({ productsPerKeyword: 4 });
+    processor = new ProductKeywordRefreshProcessor(keywords, dataSource, provider, cache, config);
+    provider.setNextResult([
+      fakeProduct({ externalId: "buyback-1", name: "S-Buyback iPhone 17 Pro Max cam kết giá thu 15 tháng", imageUrl: "https://cdn/banner_1.png" }),
+      fakeProduct({ externalId: "buyback-2", name: "S-Buyback iPhone 17 Pro Max cam kết giá thu 15 tháng", imageUrl: "https://cdn/banner_2.png" }),
+      fakeProduct({ externalId: "dup-1", name: "iPhone 15 128GB chính hãng VN/A", imageUrl: "https://cdn/same-image.png" }),
+      fakeProduct({ externalId: "dup-2", name: "iPhone 15 256GB chính hãng VN/A", imageUrl: "https://cdn/same-image.png" }),
+      fakeProduct({ externalId: "real-1", name: "iPhone 15 Pro Max 512GB chính hãng VN/A", imageUrl: "https://cdn/iphone-15-pro-max.png" }),
+    ]);
+
+    await processor.process({ data: { keywordId } } as any);
+
+    // Both "buyback" rows dropped (not a product for sale); "dup-2" dropped
+    // (shares an image with "dup-1", kept as the first occurrence); only
+    // "dup-1" and "real-1" survive.
+    expect(trx.insert).toHaveBeenCalledWith(
+      DiscoveredProductCache,
+      [expect.objectContaining({ externalId: "dup-1" }), expect.objectContaining({ externalId: "real-1" })]
+    );
   });
 
   it("UC-09: genuine zero matches -> writes lastResolvedProductCount 0 (distinguishable from never-resolved), still invalidates cache", async () => {
@@ -117,5 +139,30 @@ describe("ProductKeywordRefreshProcessor", () => {
 
     expect(trx.update).toHaveBeenCalledTimes(1);
     expect(trx.update).toHaveBeenCalledWith(AiSearchKeyword, { id: "kw-2" }, expect.objectContaining({ lastResolvedProductCount: 1 }));
+  });
+});
+
+describe("filterToDistinctProducts", () => {
+  it("drops rows matching a trade-in/buyback deny-list term, case- and diacritic-insensitive", () => {
+    const result = filterToDistinctProducts([
+      fakeProduct({ externalId: "a", name: "Máy thu mua điện thoại cũ giá cao" }),
+      fakeProduct({ externalId: "b", name: "THU CŨ ĐỔI MỚI - iPhone 15" }),
+      fakeProduct({ externalId: "c", name: "iPhone 15 128GB chính hãng" }),
+    ]);
+    expect(result.map((p) => p.externalId)).toEqual(["c"]);
+  });
+
+  it("keeps only the first occurrence of each distinct imageUrl", () => {
+    const result = filterToDistinctProducts([
+      fakeProduct({ externalId: "a", imageUrl: "https://cdn/x.png" }),
+      fakeProduct({ externalId: "b", imageUrl: "https://cdn/x.png" }),
+      fakeProduct({ externalId: "c", imageUrl: "https://cdn/y.png" }),
+    ]);
+    expect(result.map((p) => p.externalId)).toEqual(["a", "c"]);
+  });
+
+  it("passes through an already-distinct, non-buyback list unchanged", () => {
+    const input = [fakeProduct({ externalId: "a", imageUrl: "https://cdn/x.png" }), fakeProduct({ externalId: "b", imageUrl: "https://cdn/y.png" })];
+    expect(filterToDistinctProducts(input)).toEqual(input);
   });
 });
