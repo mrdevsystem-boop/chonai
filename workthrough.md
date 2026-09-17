@@ -4789,3 +4789,469 @@ this session, across Web, Admin, API, and Mobile.
 **Rules followed:** no password typed into any UI form (OTP obtained via API +
 Redis read, tokens injected into `localStorage` directly); no `git add`/commit/push;
 `apps/api/src/families/families.service.spec.ts` untouched.
+
+## Backend
+
+### Backend — `ai-product-search`: `search_products` AI tool + `GET /ai/products/for-you` (2026-09-17)
+
+**Task:** Implement `docs/features/ai-product-search/ARCHITECTURE.md` (Decisions 1 and
+3 — Decision 2, the Home-page `ProductCard` swap, is Frontend's follow-up, untouched
+here). Followed the SA doc as written; no deviation was needed on the backend side.
+
+**Files changed:**
+- `apps/api/src/product-discovery/providers/accesstrade.provider.ts` — exported
+  `normalize()`/`matchesKeyword()` (previously private) so `ProductDiscoveryService`
+  reuses the exact same diacritic-insensitive matcher instead of a second
+  implementation, per the architecture doc's explicit instruction.
+- `apps/api/src/product-discovery/product-discovery.service.ts` — new
+  `searchCachedProducts(query, limit): Promise<PublicDiscoveredProduct[]>`. Loads every
+  *active* keyword's cached rows (bounded, a few hundred at most) and matches in JS,
+  bidirectionally (query-in-candidate OR candidate-in-query) against both the product
+  name and the owning keyword's text, reusing `matchesKeyword` in both directions
+  rather than duplicating `normalize()`. Never calls the live Accesstrade API.
+- `apps/api/src/product-discovery/product-discovery.module.ts` — added `exports:
+  [ProductDiscoveryService]` (previously not exported at all) so `AiModule` can inject
+  it.
+- `apps/api/src/ai/ai.service.ts` — new `SEARCH_PRODUCTS_TOOL` (`LlmToolDefinition`,
+  co-located with `REMEMBER_FACT_TOOL`), passed to the LLM alongside
+  `this.toolRegistry.list()` in `sendMessage`'s completion call. New branch at the top
+  of `handleToolCall` that executes `search_products` INLINE — no `AiAction`/
+  `AiToolCall` row, no queue, never goes through `ToolRegistry.validate` — since a
+  search mutates nothing. New `getProductsForYou(userId)`: reads the caller's own
+  `ai_memory_entries` (`category='shopping'`) via the already-injected `MemoryService`,
+  runs each entry's `summary` through `searchCachedProducts`, unions + de-dupes by
+  `externalId`, caps at 12. Injected `ProductDiscoveryService` into the constructor.
+- `apps/api/src/ai/ai.module.ts` — imports `ProductDiscoveryModule`.
+- `apps/api/src/ai/ai.controller.ts` — new `GET /ai/products/for-you` (JwtAuthGuard,
+  self-only, no familyId param, per Decision 3).
+- `apps/api/src/ai/ai.service.spec.ts` — added the `productDiscovery` constructor mock;
+  new tests for the `search_products` tool-call branch (tool passed to the LLM, inline
+  execution with zero `AiAction`/`AiToolCall`/`ToolRegistry.validate` calls, both the
+  match and no-match reply text) and for `getProductsForYou` (empty when no shopping
+  memory, self-only `category='shopping'` filter, union + de-dupe by `externalId`).
+- `apps/api/src/product-discovery/product-discovery.service.spec.ts` — new
+  `searchCachedProducts` tests (blank query, no active keywords, name match, keyword-text
+  match, non-match, limit cap, active-only filter).
+
+**Real verification performed (not mocked-only):**
+- `tsc --noEmit`, ESLint on every changed file, and the full `apps/api` Jest suite all
+  clean — 37 suites / 398 tests passing (`--maxWorkers=2`; the default worker count
+  OOMs on this machine — a pre-existing environment limitation, unrelated to this
+  change).
+- Confirmed the local dev stack was live for real, not assumed: `GET /health` → 200,
+  Redis `PING` → `PONG`, and read `discovered_product_cache`/`ai_search_keywords`
+  directly via `psql` — 50 seeded keywords, 71 cached product rows (e.g. `iPhone` → 4,
+  `Máy lọc nước RO nóng lạnh` → 2), confirming this was real, already-populated Slice
+  data, not something to fabricate.
+- Logged in as real seeded user `+84900000001` via the actual `POST
+  /auth/request-otp` + `POST /auth/verify-otp` flow (OTP read from Redis via
+  `redis-cli GET "auth:otp:<phone>"`, never typed into any UI, never logged).
+- **Live LLM tool-calling round-trip, real DeepSeek-compatible provider, no mocks:**
+  created a real conversation and sent `"tìm cho tôi cái iPhone"` via curl against the
+  running API — the LLM genuinely called `search_products` with `query: "iPhone"`, and
+  5 real cached products came back in the response body (`action: null`, `products:
+  [...]`, assistant text `"Mình tìm thấy 5 sản phẩm phù hợp với \"iPhone\":"`).
+  Repeated with several more realistic phrasings to check tool-selection reliability:
+  `"tìm giúp mình máy massage chân"` → 8 real matches (correctly unioned two related
+  keywords, "Máy massage" + "Máy massage chân", both under the 8-item cap);
+  `"có máy lọc nước RO nóng lạnh nào không"` → 2 real matches; `"có laptop gaming nào
+  không"` → correctly called the tool, legitimately 0 matches (that keyword has 0
+  cached products right now — not a bug); `"thêm việc dọn nhà vào danh sách công
+  việc"` → correctly called `create_task` (PROPOSED, not executed) instead of
+  `search_products`, proving the LLM disambiguates the two; `"hôm nay là thứ mấy"` →
+  plain-text reply, no tool call. Tool selection was reliable across every phrasing
+  tried.
+- **Real finding, not papered over:** `"máy lọc nước nào tốt không"` made the LLM call
+  `search_products` with `query: "máy lọc nước tốt"` (it folded in the qualifier "tốt"
+  ["good"] from the user's phrasing) — zero matches, because substring matching is
+  brittle to that kind of extra word: neither `"máy lọc nước tốt"` nor any active
+  keyword text is a literal substring of the other. Tool *selection* was correct; the
+  *match* failed. This is an inherent limitation of literal substring matching (the
+  architecture doc's own chosen approach, mirroring `AccesstradeProvider`'s own
+  disclosed limitation) — not a code bug, but worth flagging: real users padding a
+  product name with adjectives/qualifiers will sometimes get a false "not found" where
+  a synonym-aware or embedding-based search would have matched. Not fixed here — out of
+  the approved scope, flagging for the Owner per this doc's own "flag as a new open
+  item if the Owner wants it later" precedent.
+- **`GET /ai/products/for-you`, live end-to-end, both branches:** the demo user already
+  had one real, pre-existing `shopping` memory entry ("Thích TV Samsung, ngân sách dưới
+  15 triệu") that does not literally overlap any active keyword/cached product text —
+  confirmed the endpoint correctly returns `[]` for it (never fabricates a match).
+  Inserted one SQL fixture row (`ai_memory_entries`, category='shopping', summary
+  "Người dùng quan tâm máy lọc nước RO nóng lạnh") via `psql` (a `.sql` file, not an
+  inline `-c` string — inline UTF-8 Vietnamese text hit a shell/codepage encoding error
+  on this Windows box) — the endpoint returned the 2 real matching cached products.
+  Deleted the fixture row afterward and verified via a follow-up `SELECT` that zero
+  fixture rows remain (only the original pre-existing entry is left). Also cleaned up 4
+  more `ai_memory_entries` rows that the existing (unmodified) `tryExtractMemory`
+  best-effort step organically created as a side effect of the search_products curl
+  tests above — deleted them the same way, confirmed by re-`SELECT`, so the demo user's
+  memory table is back to its pre-session state. Also cancelled the one stray `PROPOSED`
+  `create_task` action left over from the disambiguation test (`POST
+  /ai/actions/:id/cancel`, a real, intended API action — not a DB edit).
+  `ai_search_keywords`/`discovered_product_cache` row counts confirmed unchanged (50 /
+  71) at the end.
+- Confirmed the `nest --watch` dev server picked up every edit without a manual
+  restart — `GET /health` kept returning 200 throughout.
+
+**Rules followed:** no password typed into any UI form; no `git add`/commit/push (see
+`git status --short` below); `apps/api/src/families/families.service.spec.ts`
+untouched (its unrelated pre-existing uncommitted diff — 80 insertions from an earlier,
+separately Owner-approved pass — was already present before this task started and was
+not touched or re-verified here).
+
+**Current `git status --short` (uncommitted, as left for Owner review):**
+```
+ M apps/api/src/ai/ai.controller.ts
+ M apps/api/src/ai/ai.module.ts
+ M apps/api/src/ai/ai.service.spec.ts
+ M apps/api/src/ai/ai.service.ts
+ M apps/api/src/families/families.service.spec.ts   (pre-existing, not touched this task)
+ M apps/api/src/product-discovery/product-discovery.module.ts
+ M apps/api/src/product-discovery/product-discovery.service.spec.ts
+ M apps/api/src/product-discovery/product-discovery.service.ts
+ M apps/api/src/product-discovery/providers/accesstrade.provider.ts
+?? docs/features/ai-product-search/   (SA's ARCHITECTURE.md, already existed, untouched)
+```
+
+**Not done (explicitly out of scope for Backend, per the architecture doc):**
+Decision 2 (Home page `ProductCard` component + "Sản phẩm Hot"/"Sản phẩm dành cho bạn"
+sections in `apps/web`) is Frontend's task — no `apps/web`/`apps/admin` files touched
+here. `search_products` results remaining unpersisted across a conversation reload is a
+documented, approved limitation in the architecture doc itself, not something this pass
+was asked to fix.
+
+### Frontend — `ai-product-search` (2026-09-17)
+
+**Task:** Implement Decision 2 (Home page "Sản phẩm Hot" relabel + `ProductCard` swap +
+new "Sản phẩm dành cho bạn" section) and the AI-chat-side rendering Decision 1 needs,
+exactly per `docs/features/ai-product-search/ARCHITECTURE.md`. Backend (Decisions 1 and
+3) already shipped and live-verified per the Backend entry above.
+
+**Real, pre-existing deviation from the architecture doc (flagged, not silently
+worked around):** the doc's "Files expected to change" states
+`apps/web/components/ProductCard.tsx` "is a genuinely new file (doesn't exist yet)."
+That is no longer true — a `ProductCard` already exists (Deal Radar's `/deal` page and
+`ComparisonTable.tsx` both depend on it), with a *different* prop shape
+(`{ product: {id,name,brand,dealScore}, priceLabel? }`, no `image`/`price`/`onPress` of
+its own) than the canonical `Component Library.dc.html` flat-prop spec this feature
+needs. Rather than creating a second, differently-named component (which would break
+the "one canonical name, stable, map 1:1" rule this same codebase already documents)
+or rewriting the existing Deal Radar call site (out of this feature's scope, real risk
+of an unrelated regression), extended `ProductCard` to accept BOTH call shapes: the
+untouched legacy `{product, priceLabel}` shape (verified `/deal`'s own usage compiles
+and its rendering branch is byte-identical to before) and a new flat-prop branch
+(`image/name/price/discountPercent/dealScore/brand/rating/onPress/variant/state`)
+matching the canonical spec exactly for this feature's call sites. Discriminated via a
+`"product" in props` check. Flagging this for the Owner/SA in case a follow-up pass
+wants to unify Deal Radar onto the same flat-prop shape later — not done here as it
+wasn't in scope.
+
+**Files created:**
+- `apps/web/lib/url.ts` — `isSafeHttpUrl()`, extracted verbatim from
+  `apps/web/app/home/page.tsx`'s existing security-review-fixed XSS guard (2026-09-16
+  finding) so `apps/web/app/ai/page.tsx`'s new product rendering reuses the exact same
+  check instead of a second implementation, per the task's explicit instruction not to
+  drop or weaken it.
+
+**Files modified:**
+- `apps/web/components/ProductCard.tsx` — added the canonical flat-prop branch
+  described above (`variant: "default"|"compact"`, `state:
+  "default"|"pressed"|"loading"|"error"`), price/discount/Deal Score always rendered as
+  visible text (never color-only, per COMPONENT_SPEC a11y requirement).
+  `discountPercent`/`dealScore`/`brand`/`rating` are optional and simply omitted when
+  absent — never fabricated (our real data, `PublicDiscoveredProduct`, only ever has
+  `image`/`name`/`price`). `onPress` is a plain callback (component itself knows
+  nothing about affiliate URLs); callers filter with `isSafeHttpUrl` before rendering
+  and pass `onPress={() => window.open(p.affiliateUrl, "_blank", "noopener,noreferrer")}`.
+- `apps/web/app/globals.css` — added `.chonai-product-card` hover/active/focus-visible
+  rules, mirroring the existing `.chonai-btn` convention with the same tokens (native
+  CSS `:hover`/`:active`/`:focus-visible` can't be expressed via inline `style`, same
+  reasoning already documented above this block for Button/Input).
+- `apps/web/app/home/page.tsx` — (1) removed the local `isSafeHttpUrl` (now imported
+  from `lib/url.ts`); (2) relabeled the keyword-driven section with a new "Sản phẩm
+  Hot" umbrella header (kept the per-keyword sub-labels underneath — smaller diff than
+  flattening, and the grouping is still useful information); (3) swapped the ad-hoc
+  `<Card><img>...` tile markup for `<ProductCard image=... name=... price=...
+  onPress=...>`; (4) added a new `forYouProducts` state + independent `useEffect`
+  (fetches `GET /ai/products/for-you` only when `isAuthenticated`, own `.catch(() =>
+  setForYouProducts([]))`, never joins the page's existing `Promise.all` or `error`
+  state — same independence convention as the adjacent `featuredProducts` effect) and a
+  new "Sản phẩm dành cho bạn" section, gated on `isAuthenticated && forYouProducts.length
+  > 0`, rendering nothing at all otherwise (no heading, no empty state — same
+  convention as `featuredProducts`), placed above "Sản phẩm Hot" so a real personalized
+  signal outranks the generic catalog.
+- `apps/web/app/ai/page.tsx` — added a `productsByMessageId` state (keyed by assistant
+  message id, since `search_products` results are explicitly NOT persisted across a
+  conversation reload per the architecture doc's own documented limitation — this state
+  only ever grows from a live `send()` response in the current session). When a
+  `POST .../messages` response includes `products` (checked via `!== undefined`, so an
+  empty array still registers), attaches it to the last assistant message in that
+  turn's response. Renders a `compact`-variant `ProductCard` grid directly beneath that
+  message bubble, same sibling-branch pattern `AIActionCard` already uses for `action`.
+  `products: []` renders nothing extra (the assistant's own text already says "chưa tìm
+  thấy..." in that case per the backend's `handleToolCall` branch) — confirmed this
+  doesn't crash.
+
+**Real verification (browser + real backend, no mocks):**
+- `npx tsc --noEmit` (web workspace) — clean, zero errors.
+- `npx next lint` (web workspace) — zero errors; two pre-existing-style `<img>`
+  LCP-optimization warnings (`@next/next/no-img-element`), one in
+  `settings/profile/page.tsx` (pre-existing, untouched) and one in the new
+  `ProductCard.tsx` flat-prop branch, consistent with every other `<img>` already in
+  this codebase (none use `next/image`) — not a regression, not fixed here.
+- Confirmed the real dev stack already running (Postgres 5433, Redis 6379, API :3000,
+  Web :3002 — `netstat` check, no restarts needed) and `apps/web/.env.local`'s
+  `NEXT_PUBLIC_API_BASE_URL` (`http://192.168.2.4:3000/api/v1`) matched the machine's
+  current `ipconfig` IPv4 (no LAN-IP-drift this time).
+- **Home "Sản phẩm Hot" (guest, unauthenticated):** loaded `http://localhost:3002/home`
+  real in-browser. Header "Sản phẩm Hot" renders above the existing per-keyword
+  sub-labels (IPHONE/SAMSUNG GALAXY/MACBOOK/IPAD). `get_page_text` confirmed real
+  product names + real VND prices as visible text for all 16 real cached products (4
+  keywords × 4 products) — e.g. "S-Buyback iPhone 17 Pro Max cam kết giá thu 15 tháng /
+  2.600.000 ₫". Verified the click target for real (not just visual): patched
+  `window.open` in-page, clicked the first `[role="button"]` card, and captured the
+  actual call argument — a real Accesstrade deep link
+  (`https://go.isclix.com/deep_link/4840762565554250296?url=https%3A%2F%2Fcellphones.com.vn%2F...`)
+  opened with `"_blank", "noopener,noreferrer"` — confirms `onPress`, the
+  `isSafeHttpUrl` filter, and the real `affiliateUrl` wiring all work end-to-end
+  without actually navigating off-page.
+- **Real authenticated session (no password typed, per the hard standing rule):**
+  `POST /auth/request-otp` for `+84900000001`, read the OTP from Redis
+  (`GET auth:otp:+84900000001`), `POST /auth/verify-otp` with `code` (not `otp` — the
+  DTO field name; first attempt errored `BAD_REQUEST` until corrected) → real
+  access/refresh token pair. Injected into `localStorage` (`chonai_access_token`/
+  `chonai_refresh_token`) via the browser tool's JS-exec, then navigated — no password
+  field ever touched.
+- **AI chat product cards, real end-to-end:** on `/ai`, sent a real message through the
+  actual UI, `"tìm cho tôi cái iPhone"` (first Enter-key submit silently failed to send
+  — had to click the send button instead; flagging as a minor real UX finding, not
+  fixed here since it's pre-existing form-submit behavior unrelated to this feature).
+  The real LLM called `search_products`, the assistant bubble showed "Mình tìm thấy 5
+  sản phẩm phù hợp với 'iPhone':", and a `compact`-variant `ProductCard` grid rendered
+  directly beneath it with 5 real cards (real thumbnails, names, VND prices) —
+  confirmed via screenshot. Also observed a genuinely pre-existing conversation/message
+  from earlier verification work ("máy lọc nước RO nóng lạnh") still present on reload
+  with its text intact but (correctly, per the documented limitation) no product cards
+  re-rendered for that older turn.
+- **Home "Sản phẩm dành cho bạn" (authenticated), real end-to-end, both branches:**
+  `GET /ai/products/for-you` for this token initially returned `[]` (the account's only
+  prior `shopping` memory entry, "Thích TV Samsung, ngân sách dưới 15 triệu," doesn't
+  literally overlap any active keyword/cached product text — correctly empty, not a
+  bug). Confirmed the real `remember_fact` pipeline fires on its own: the "tìm cho tôi
+  cái iPhone" chat message above organically created a NEW real `shopping` memory entry
+  ("User is interested in shopping for an iPhone") with no fixture involved. Separately
+  (before noticing that), inserted one SQL fixture row directly (`ai_memory_entries`,
+  category='shopping', summary "Người dùng quan tâm đến mua iPhone đời mới" — checked
+  `searchCachedProducts`'s bidirectional substring matcher myself first and picked
+  "iPhone" specifically because it has 4 real cached products today, unlike "áo khoác
+  dạ nữ" which currently has zero) via a `.sql` file with `psql` (inline `-c` with
+  Vietnamese text hit a shell/codepage encoding error on this Windows box, same
+  workaround as the Backend pass above). `GET /ai/products/for-you` then returned the 4
+  real iPhone products; reloading `/home` in-browser showed "Sản phẩm dành cho bạn"
+  rendering above "Sản phẩm Hot" with those same 4 real `ProductCard`s
+  (screenshot-confirmed). Deleted the fixture row afterward and re-verified via
+  `SELECT` that only the 2 real (pre-existing + organically-created) entries remain —
+  confirmed the endpoint still returns the same 4 real products afterward, now driven
+  by the organic entry alone, not the deleted fixture. Left the organically-created
+  entry in place (it is real usage data from a real chat interaction I performed, not
+  an artificial fixture I inserted — same treatment as the pre-existing "máy lọc nước"
+  conversation history already left in place by earlier verification passes on this
+  same test account).
+
+**Rules followed:** no password typed into any UI form; `apps/api/src/families/
+families.service.spec.ts` untouched (not opened, not needed — Web-only task);
+`docs/CHONAI_CODING_PACK/` untouched; no `git add`/commit/push.
+
+**Current `git status --short` (uncommitted, as left for Owner review):**
+```
+ M apps/api/src/ai/ai.controller.ts
+ M apps/api/src/ai/ai.module.ts
+ M apps/api/src/ai/ai.service.spec.ts
+ M apps/api/src/ai/ai.service.ts
+ M apps/api/src/families/families.service.spec.ts   (pre-existing, not touched this task)
+ M apps/api/src/product-discovery/product-discovery.module.ts
+ M apps/api/src/product-discovery/product-discovery.service.spec.ts
+ M apps/api/src/product-discovery/product-discovery.service.ts
+ M apps/api/src/product-discovery/providers/accesstrade.provider.ts
+ M apps/web/app/ai/page.tsx
+ M apps/web/app/globals.css
+ M apps/web/app/home/page.tsx
+ M apps/web/components/ProductCard.tsx
+ M workthrough.md
+?? apps/web/lib/url.ts
+?? docs/features/ai-product-search/   (SA's ARCHITECTURE.md, already existed, untouched)
+```
+
+**Not done / open items for the Owner:**
+- Deal Radar's own `ProductCard` call site (`apps/web/app/deal/page.tsx`) was left on
+  the legacy prop shape — see the deviation note above. A follow-up pass could migrate
+  it onto the canonical flat-prop shape for full consistency, but that was out of this
+  feature's scope.
+- The Enter-key-doesn't-submit-the-chat-form finding above is real but pre-existing
+  (unrelated to any code touched in this pass) — not investigated further or fixed
+  here.
+- `next build` was intentionally NOT run (per this project's own documented risk: it
+  corrupts a concurrently-running `npm run dev` `.next` folder) — `tsc --noEmit` +
+  `next lint` + real live browser verification against the running dev server were
+  judged sufficient evidence for this pass; flagging in case the Owner wants a full
+  production build check before merging.
+
+## Tester — `ai-product-search` (2026-09-17)
+
+**Task:** Independently re-verify Backend's and Frontend's `ai-product-search` work
+(`docs/features/ai-product-search/ARCHITECTURE.md`, Decisions 1–3) — real code review
+of the diffs, fresh live re-verification with a different seeded user, and regression
+checks. Did not trust either prior agent's self-reported summary; re-derived evidence
+independently per this project's standing verification standard.
+
+**Verdict: PASS overall**, with one new real (non-blocking) finding and agreement with
+both design tradeoffs the prior agents flagged. No regressions found in any of the
+three areas checked.
+
+### 1. Code review — PASS
+
+Read the actual `git diff` for every file the architecture doc named:
+- `apps/api/src/ai/ai.service.ts`: confirmed `handleToolCall` checks
+  `toolCall.name === SEARCH_PRODUCTS_TOOL.name` and returns
+  `handleSearchProductsTool(...)` **before** `ToolRegistry.validate` is ever called —
+  the normal path's `this.actions.save(...)` / `this.toolCalls.save(...)` calls (lines
+  ~318–329) are structurally unreachable for `search_products`. This is a hard early
+  return, not a behavioral coincidence — confirmed genuine bypass of PROPOSED/CONFIRM,
+  exactly as designed.
+- `apps/api/src/product-discovery/product-discovery.service.ts` /
+  `providers/accesstrade.provider.ts`: `searchCachedProducts` reuses the exported
+  `matchesKeyword`/`normalize` (not a second implementation), applies the match
+  bidirectionally against both product name and keyword text, loads only
+  `isActive: true` keywords — matches the architecture doc exactly.
+- `apps/web/components/ProductCard.tsx`: confirmed the `"product" in props`
+  discriminator genuinely preserves the legacy branch byte-for-byte (same markup,
+  same `DealScoreBadge` usage) while adding a separate canonical flat-prop branch —
+  not a rewrite that risked the existing Deal Radar call site.
+- `apps/web/app/home/page.tsx`, `apps/web/app/ai/page.tsx`: confirmed as described —
+  `ProductCard` swap, "Sản phẩm Hot" header, "Sản phẩm dành cho bạn" gated on
+  `isAuthenticated && forYouProducts.length > 0`, and `productsByMessageId` is
+  in-memory-only React state (not persisted), matching the documented reload
+  limitation.
+
+**New finding (real, not previously flagged by Backend or Frontend):** the old
+"Sản phẩm Hot" tile markup used a real `<a href={p.affiliateUrl} target="_blank"
+rel="noopener noreferrer nofollow sponsored">`. The `ProductCard` swap replaced this
+with a `<div role="button" onClick={() => window.open(p.affiliateUrl, "_blank",
+"noopener,noreferrer")}>` (same pattern in the new AI-chat product cards). This is a
+real, silent regression in two respects: (1) `rel="nofollow sponsored"` — the
+affiliate-link disclosure attribute Google's guidelines expect on paid/affiliate
+links — is dropped entirely, present nowhere in the new code; (2) losing a real
+`href` means users lose native middle-click/Ctrl+click "open in background tab,"
+right-click "copy link address," and link-hover URL preview — `ProductCard`'s
+`role="button"` + `onKeyDown` Enter/Space handling covers basic keyboard a11y but is
+not equivalent to native anchor semantics. Functionally the click still opens the
+right URL (confirmed live below), so this is not a functional bug, but it is a real,
+un-flagged product-quality regression from the pre-existing `ai-product-keywords`
+code. Filing as a bug for the Owner to route back to Frontend/SA: **either give
+`ProductCard`'s canonical branch a real `<a href>` wrapper (preserving `rel`) when
+`onPress` represents "open this URL," or reintroduce `rel="nofollow sponsored"` via
+an explicit prop** — component's choice which, but the current behavior is a
+downgrade from what shipped before this feature.
+
+### 2. Live re-verification (fresh run, different seeded user) — PASS
+
+Used `+84900000002` (not `+84900000001`, which both prior agents already used) —
+confirmed via `psql` **before** touching it that this user had zero `ai_memory_entries`
+of any category (true clean slate, not assumed). OTP read from Redis
+(`E:\tools\redis\redis-cli.exe -p 6379 GET auth:otp:+84900000002`), never typed into
+any UI; tokens injected into `localStorage` directly, same standing rule as prior
+passes.
+
+- **Home, guest (localStorage cleared, no auth):** "Sản phẩm Hot" rendered with real
+  product names + VND prices for all 4 keyword groups (IPHONE/SAMSUNG GALAXY/
+  MACBOOK/IPAD); "Sản phẩm dành cho bạn" correctly absent (guest never fetches it).
+- **Home, authenticated as `+84900000002`:** "Sản phẩm dành cho bạn" correctly
+  rendered **nothing at all** (no heading, no empty box) — cross-checked against the
+  pre-verified zero-shopping-memory-entries state in Postgres, not just "it looks
+  empty," so this is confirmed-correct-empty-state, not an unloaded/broken state.
+- **AI chat, new query never tried before ("Samsung Galaxy có mẫu nào không"):** real
+  LLM called `search_products`, assistant replied `Mình tìm thấy 4 sản phẩm phù hợp
+  với "Samsung Galaxy":`, and 4 real compact `ProductCard`s rendered beneath the
+  bubble with real names/prices — via the actual `/ai` UI (typed + clicked Gửi;
+  confirmed Frontend's noted Enter-key-doesn't-submit finding is still real and
+  pre-existing, unrelated to this feature).
+- **Deliberate zero-match query ("tìm cho tôi con robot lau nhà biết nói chuyện" —
+  no seeded keyword remotely matches):** graceful degradation confirmed — assistant
+  replied `Mình chưa tìm thấy sản phẩm nào khớp với "robot lau nhà biết nói chuyện"
+  trong danh sách hiện có.`, no crash, no 500, no blank response, no console errors.
+- **Reload-persistence limitation (architecture doc's own documented gap):**
+  navigated away from `/ai` and back (re-fetches the same conversation via `GET
+  /ai/conversations/:id`). The "Samsung Galaxy" turn's assistant **text** persisted
+  exactly as before; the 4 product cards did **not** re-render for that turn — no
+  crash, no stale/broken product data, no console errors. Matches the documented
+  limitation exactly, not worse.
+
+### 3. Regression check — PASS, no regressions
+
+- **Existing Home "Sản phẩm Hot" 50-keyword pipeline:** unaffected — still real data,
+  confirmed above via the guest view.
+- **AI chat's other tools (`create_task`):** sent "thêm việc rửa chén vào danh sách
+  công việc" through the real `/ai` UI — LLM correctly called `create_task` (not
+  `search_products`), assistant showed "Proposed: Create task: Rửa chén," and a real
+  `AIActionCard` rendered with Xác nhận/Huỷ, i.e. the PROPOSED/CONFIRM flow is fully
+  intact and unaffected by the new `search_products` branch. Confirmed via `psql`
+  that the resulting `ai_actions` row was `action_type='create_task'` — the
+  `search_products` branch never touches this table (zero `search_products` rows
+  exist anywhere in `ai_actions`/`ai_tool_calls`). Cancelled the action via the UI's
+  Huỷ button; confirmed `status='CANCELLED'` in the DB afterward.
+- **Deal Radar `/deal`, legacy `ProductCard` shape:** logged in as `+84900000001`
+  (the only seeded user with real `deal_watchlist_items` rows — a read-only check, no
+  fixture created) and confirmed `/deal` still renders "AirPods Pro 2" / "Nồi chiên
+  không dầu 5L" with `Mục tiêu: ...` price labels and `DealScoreBadge`s exactly as
+  before — the dual-shape `ProductCard` extension did not break this call site.
+
+### 4. Test suite — PASS
+
+- `cd apps/api && npx jest --runInBand`: **37/37 suites, 398/398 tests passing**,
+  matches Backend's reported count exactly (re-run independently, not re-quoted).
+- `npx tsc --noEmit` in `apps/api`: clean, zero errors.
+- `npx tsc --noEmit` in `apps/web`: clean, zero errors (run sequentially, not
+  concurrently, per this machine's known OOM quirk).
+
+### On the two design tradeoffs the prior agents flagged
+
+- **Substring-match brittleness (Backend):** agree this is an acceptable, honestly-
+  documented MVP tradeoff, not a bug — reproduced the same failure class myself
+  (zero-match test above) and it degrades gracefully rather than erroring. If the
+  Owner wants a cheap partial mitigation later without going full semantic/embedding
+  search, stripping a short stoplist of common Vietnamese qualifier words ("tốt",
+  "giá tốt", "chất lượng", "xịn") from the query before matching would likely recover
+  some of these false-negatives at near-zero cost — worth a future look, not a
+  blocker now.
+- **Dual-shape `ProductCard` (Frontend):** agree this was the right call. Verified
+  directly (not just trusting the report) that the legacy branch is untouched
+  byte-for-byte and `/deal` still renders correctly. Creating a second, differently-
+  named component would have violated the project's own "one canonical name" rule;
+  rewriting Deal Radar's call site would have been real scope creep with real
+  regression risk. The `"product" in props` discriminator is a reasonable, low-risk
+  bridge; unifying onto one shape later (already noted as an open item) is the right
+  long-term direction but correctly not done under this feature's scope.
+
+### Bugs filed
+
+1. **(New, this pass) Affiliate-link semantics regression** — `apps/web/app/home/page.tsx`
+   ("Sản phẩm Hot" section) and `apps/web/app/ai/page.tsx` (chat product cards): the
+   `ProductCard` canonical branch opens `affiliateUrl` via `window.open(...)` from a
+   `<div role="button">` instead of a real `<a href>`, silently dropping
+   `rel="nofollow sponsored"` that the pre-existing `ai-product-keywords` code had.
+   Not a functional bug (links still open correctly, confirmed live) but a real
+   product/SEO/a11y regression worth a follow-up fix. See code-review section above
+   for repro/detail.
+
+**Fixture hygiene:** test conversation `f282a053-…` (user `+84900000002`), its 2
+messages, and 3 organically-created `ai_memory_entries` (2 `shopping`, 1 `family`,
+created as side effects of the live chat/task tests) were deleted after verification.
+Follow-up `SELECT` confirmed 0 rows remain for that user in `ai_memory_entries` and 0
+rows remain for that conversation in `ai_conversations`/`ai_actions`. The one
+`create_task` `AiAction` created during the regression test was cancelled via the
+real UI (not a DB edit) and confirmed `CANCELLED` in `ai_actions`. No test data was
+left behind for `+84900000001` (read-only Deal Radar check, no writes). No
+`git add`/commit/push performed; `apps/api/src/families/families.service.spec.ts`
+untouched (confirmed via `git diff --stat` that its 80-insertion diff is identical
+to what Backend's entry already described as pre-existing).
