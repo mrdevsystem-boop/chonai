@@ -101,3 +101,25 @@ th {
 .chonai-input--error {
   border-color: var(--color-status-error) !important;
 }
+
+/*
+ * ProductCard interactive states (feature: ai-product-search,
+ * ARCHITECTURE.md Decision 2) — COMPONENT_SPEC.md's "default, pressed,
+ * loading, error" states for a card whose `onPress` is a real click target
+ * (button semantics), mirrors the `.chonai-btn` hover/active/focus-visible
+ * convention above with the same tokens.
+ */
+.chonai-product-card {
+  text-align: left;
+}
+.chonai-product-card:hover {
+  border-color: var(--color-border-strong) !important;
+}
+.chonai-product-card:active,
+.chonai-product-card[data-state="pressed"] {
+  filter: brightness(0.96);
+}
+.chonai-product-card:focus-visible {
+  outline: 2px solid var(--color-action-primary);
+  outline-offset: 2px;
+}

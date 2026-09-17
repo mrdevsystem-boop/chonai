@@ -5,8 +5,25 @@ import { useCurrentFamily } from "../../lib/useCurrentFamily";
 import { AIMessage, AIMessageData } from "../../components/AIMessage";
 import { AISuggestion } from "../../components/AISuggestion";
 import { AIActionCard, AIActionCardData } from "../../components/AIActionCard";
+import { ProductCard } from "../../components/ProductCard";
 import { Input, IconButton, ErrorState, Skeleton } from "../../components/ui";
 import { NavShell } from "../../components/NavShell";
+import { isSafeHttpUrl } from "../../lib/url";
+
+/**
+ * Feature: ai-product-search (ARCHITECTURE.md Decision 1). Shape mirrors
+ * `PublicDiscoveredProduct` in
+ * `apps/api/src/product-discovery/product-discovery.service.ts` exactly —
+ * same shape Home's `ProductCard` grid already renders.
+ */
+interface AiSearchedProduct {
+  externalId: string;
+  name: string;
+  imageUrl: string;
+  price: string;
+  currency: string;
+  affiliateUrl: string;
+}
 
 /** Screen: ai (route /ai) — POST /ai/conversations/:id/messages, POST /ai/actions/:id/confirm|cancel, GET /ai/suggestions. Family-scoped. */
 export default function AiPage() {
@@ -15,6 +32,16 @@ export default function AiPage() {
   const [messages, setMessages] = useState<AIMessageData[]>([]);
   const [suggestions, setSuggestions] = useState<{ text: string }[]>([]);
   const [pendingAction, setPendingAction] = useState<AIActionCardData | null>(null);
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 1 "What this
+   * explicitly does NOT do"): `search_products` results are not persisted
+   * anywhere beyond the assistant's plain-text message — reloading this
+   * conversation (the `GET /ai/conversations/:id` effect above) will show
+   * the text but not re-render past turns' product cards. This state only
+   * ever grows from a live `send()` response in the current session, keyed
+   * by the assistant message id it belongs to.
+   */
+  const [productsByMessageId, setProductsByMessageId] = useState<Record<string, AiSearchedProduct[]>>({});
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,12 +83,27 @@ export default function AiPage() {
     setSending(true);
     setError(null);
     try {
-      const res = await apiFetch<{ messages: AIMessageData[]; action: AIActionCardData | null }>(
+      const res = await apiFetch<{ messages: AIMessageData[]; action: AIActionCardData | null; products?: AiSearchedProduct[] }>(
         `/ai/conversations/${conversationId}/messages`,
         { method: "POST", body: JSON.stringify({ content: text }) }
       );
       setMessages((prev) => [...prev, ...res.messages]);
       setPendingAction(res.action);
+      /**
+       * `products` (even `products: []`) is present only when this reply
+       * came from the `search_products` tool (ARCHITECTURE.md Decision 1).
+       * Empty is a valid response — the assistant's own text already says
+       * "chưa tìm thấy..." in that case (`handleToolCall`'s branch), so
+       * there's nothing extra to render, just don't crash. Attach to the
+       * last assistant message in this turn's response (the one the reply
+       * text belongs to).
+       */
+      if (res.products !== undefined) {
+        const assistantMessage = [...res.messages].reverse().find((m) => m.role === "assistant");
+        if (assistantMessage) {
+          setProductsByMessageId((prev) => ({ ...prev, [assistantMessage.id]: res.products! }));
+        }
+      }
       setInput("");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
@@ -115,7 +157,40 @@ export default function AiPage() {
             </div>
           )}
           {messages.map((m) => (
-            <AIMessage key={m.id} role={m.role} text={m.content} timestamp={m.createdAt} />
+            <div key={m.id}>
+              <AIMessage role={m.role} text={m.content} timestamp={m.createdAt} />
+              {/*
+                Feature: ai-product-search (ARCHITECTURE.md Decision 1) —
+                `search_products` tool results rendered directly beneath the
+                assistant message bubble they belong to, same sibling-branch
+                pattern as `AIActionCard` below (present when an `action`
+                accompanies a reply). "compact" variant per Component
+                Library.dc.html — this IS its intended chat-context use case.
+              */}
+              {productsByMessageId[m.id] && productsByMessageId[m.id].length > 0 && (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "var(--spacing-8)",
+                    marginBottom: "var(--spacing-12)",
+                  }}
+                >
+                  {productsByMessageId[m.id]
+                    .filter((p) => isSafeHttpUrl(p.affiliateUrl))
+                    .map((p) => (
+                      <ProductCard
+                        key={p.externalId}
+                        variant="compact"
+                        image={p.imageUrl}
+                        name={p.name}
+                        price={new Intl.NumberFormat("vi-VN", { style: "currency", currency: p.currency }).format(Number(p.price))}
+                        href={p.affiliateUrl}
+                      />
+                    ))}
+                </div>
+              )}
+            </div>
           ))}
           {pendingAction && <AIActionCard action={pendingAction} onConfirm={confirmAction} onCancel={cancelAction} />}
           <div ref={bottomRef} />

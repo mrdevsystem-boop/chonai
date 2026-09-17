@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiFetch, ApiClientError } from "../../lib/api";
 import { useCurrentFamily } from "../../lib/useCurrentFamily";
+import { isSafeHttpUrl } from "../../lib/url";
 import { TaskRow, TaskRowData } from "../../components/TaskRow";
 import { EventRow, EventRowData } from "../../components/EventRow";
 import { AISuggestion } from "../../components/AISuggestion";
+import { ProductCard } from "../../components/ProductCard";
 import { EmptyState, ErrorState, Skeleton, Card } from "../../components/ui";
 import { NavShell } from "../../components/NavShell";
 
@@ -50,22 +52,6 @@ interface FeaturedKeywordProducts {
   products: FeaturedProduct[];
 }
 
-/**
- * Security review finding (2026-09-16): `affiliateUrl` comes from a
- * third-party API response (Accesstrade), not something CHỌNAI generates —
- * rendered directly into an `<a href>` without this check, a malformed or
- * compromised upstream value (e.g. a `javascript:` scheme) would execute in
- * the visitor's session on click. Only http(s) links are ever rendered.
- */
-function isSafeHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 export default function HomePage() {
   const router = useRouter();
   const { family, loading: familyLoading, error: familyError, isAuthenticated } = useCurrentFamily({ allowGuest: true });
@@ -76,6 +62,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [pendingInvitations, setPendingInvitations] = useState<MineInvitation[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<FeaturedKeywordProducts[]>([]);
+  const [forYouProducts, setForYouProducts] = useState<FeaturedProduct[]>([]);
 
   useEffect(() => {
     if (!family) return;
@@ -123,6 +110,27 @@ export default function HomePage() {
       .then(setFeaturedProducts)
       .catch(() => setFeaturedProducts([]));
   }, []);
+
+  /**
+   * Feature: ai-product-search (ARCHITECTURE.md Decision 3) — "Sản phẩm
+   * dành cho bạn." Same independence rule as `featuredProducts` above (own
+   * effect, own state, never joins the page's `error`/`Promise.all`): a
+   * failure here must not make the rest of Home look broken. Unlike
+   * `featuredProducts` this genuinely is authenticated-only (per-user
+   * `ai_memory_entries`, JwtAuthGuard-protected route) — gated on
+   * `isAuthenticated` exactly like `pendingInvitations` above, so a guest
+   * never triggers the call at all (never merely hides the result after the
+   * fact).
+   */
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setForYouProducts([]);
+      return;
+    }
+    apiFetch<FeaturedProduct[]>("/ai/products/for-you")
+      .then(setForYouProducts)
+      .catch(() => setForYouProducts([]));
+  }, [isAuthenticated]);
 
   return (
     <NavShell unreadCount={unreadCount}>
@@ -352,19 +360,64 @@ export default function HomePage() {
       )}
 
       {/*
-        Feature: ai-product-keywords (ARCHITECTURE.md §I1-I3). Unconditional
-        new section at the very end of the page, rendering identically for
-        every visitor regardless of auth state (NFR-1) — placed after the
-        guest pillar cards AND the authenticated tasks/events/AI/Deal/Doanh
-        nghiệp content above so personal, actionable content always ranks
-        first. Empty state = render nothing at all (§I3's explicit "no
-        placeholder" decision) — a keyword with zero currently-cached
-        products is already omitted server-side, so `featuredProducts` is
-        simply `[]` today (no Shopee credentials configured yet) and this
-        whole block has zero visual footprint until real data exists.
+        Feature: ai-product-search (ARCHITECTURE.md Decision 3). "Sản phẩm
+        dành cho bạn" — authenticated-only, gated on BOTH `isAuthenticated`
+        and `forYouProducts.length > 0` (the endpoint itself is
+        JwtAuthGuard'd, so a guest's fetch never even fires — see the effect
+        above). Placed above "Sản phẩm Hot" so a personalized signal (when
+        one actually exists) outranks the generic catalog grid. Empty is a
+        valid, expected result (Decision 3 step 4: never fabricate/pad) — no
+        heading, no empty state, no placeholder, same "no placeholder"
+        convention as the "Sản phẩm Hot" block below.
+      */}
+      {isAuthenticated && forYouProducts.length > 0 && (
+        <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          <div style={{ fontSize: "var(--font-size-h3)", fontWeight: "var(--font-weight-h3)", lineHeight: "var(--line-height-h3)", marginBottom: "var(--spacing-8)" }}>
+            Sản phẩm dành cho bạn
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+              gap: "var(--spacing-12)",
+            }}
+          >
+            {forYouProducts.filter((p) => isSafeHttpUrl(p.affiliateUrl)).map((p) => (
+              <ProductCard
+                key={p.externalId}
+                image={p.imageUrl}
+                name={p.name}
+                price={new Intl.NumberFormat("vi-VN", { style: "currency", currency: p.currency }).format(Number(p.price))}
+                href={p.affiliateUrl}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/*
+        Feature: ai-product-keywords (ARCHITECTURE.md §I1-I3), relabeled +
+        upgraded to `ProductCard` by ai-product-search (ARCHITECTURE.md
+        Decision 2 — Owner feedback: the old per-keyword uppercase labels
+        (IPHONE, SAMSUNG GALAXY, ...) didn't read as one section). Umbrella
+        header "Sản phẩm Hot" added; per-keyword sub-labels kept underneath
+        it (smaller diff than flattening into one grid, and keyword grouping
+        is still useful information, canonical doesn't mandate either way).
+        Unconditional new section, rendering identically for every visitor
+        regardless of auth state (NFR-1) — placed after the guest pillar
+        cards AND the authenticated tasks/events/AI/Deal/Doanh nghiệp
+        content above so personal, actionable content always ranks first.
+        Empty state = render nothing at all (§I3's explicit "no placeholder"
+        decision) — a keyword with zero currently-cached products is already
+        omitted server-side, so `featuredProducts` is simply `[]` today (no
+        Shopee credentials configured yet) and this whole block has zero
+        visual footprint until real data exists.
       */}
       {featuredProducts.length > 0 && (
         <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
+          <div style={{ fontSize: "var(--font-size-h3)", fontWeight: "var(--font-weight-h3)", lineHeight: "var(--line-height-h3)", marginBottom: "var(--spacing-8)" }}>
+            Sản phẩm Hot
+          </div>
           {featuredProducts.map((group) => (
             <div key={group.keywordId} style={{ marginBottom: "var(--spacing-16)" }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>
@@ -379,37 +432,13 @@ export default function HomePage() {
                 }}
               >
                 {group.products.filter((p) => isSafeHttpUrl(p.affiliateUrl)).map((p) => (
-                  <a
+                  <ProductCard
                     key={p.externalId}
+                    image={p.imageUrl}
+                    name={p.name}
+                    price={new Intl.NumberFormat("vi-VN", { style: "currency", currency: p.currency }).format(Number(p.price))}
                     href={p.affiliateUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow sponsored"
-                    style={{ textDecoration: "none", color: "inherit" }}
-                  >
-                    <Card>
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        loading="lazy"
-                        style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: "var(--radius-sm)" }}
-                      />
-                      <div
-                        style={{
-                          fontSize: 13,
-                          marginTop: "var(--spacing-8)",
-                          display: "-webkit-box",
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: "vertical",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {p.name}
-                      </div>
-                      <div style={{ fontWeight: 600, marginTop: "var(--spacing-4)" }}>
-                        {new Intl.NumberFormat("vi-VN", { style: "currency", currency: p.currency }).format(Number(p.price))}
-                      </div>
-                    </Card>
-                  </a>
+                  />
                 ))}
               </div>
             </div>
