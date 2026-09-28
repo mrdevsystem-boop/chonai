@@ -176,6 +176,20 @@ export interface AppConfig {
     maxPagesScanned: number;
     /** Accesstrade's own confirmed-live max page size for /v1/datafeeds. */
     pageSize: number;
+    /**
+     * Feature: trending-keywords (docs/features/trending-keywords/ARCHITECTURE.md
+     * Decision 2). `TrendingKeywordAggregationScheduler`'s own interval/window/
+     * floor/cap — documented technical defaults, same pattern as
+     * `refreshIntervalSeconds` above (no canonical document specifies these
+     * numbers; the Owner only approved the mechanism, not exact thresholds).
+     */
+    trendingAggregationIntervalSeconds: number;
+    /** Rolling window (days) the aggregation query counts occurrences over. */
+    trendingWindowDays: number;
+    /** Minimum-count floor (Decision 2 step 3) — the anti-abuse guard against one search becoming "Hot" for everyone. */
+    trendingMinSearchCount: number;
+    /** Cap on how many top-N normalized queries are considered per aggregation tick. */
+    trendingTopN: number;
   };
 }
 
@@ -263,5 +277,9 @@ export default (): AppConfig => ({
     staleHours: parseInt(process.env.PRODUCT_DISCOVERY_STALE_HOURS ?? "48", 10),
     maxPagesScanned: parseInt(process.env.PRODUCT_DISCOVERY_MAX_PAGES_SCANNED ?? "5", 10),
     pageSize: parseInt(process.env.PRODUCT_DISCOVERY_PAGE_SIZE ?? "200", 10),
+    trendingAggregationIntervalSeconds: parseInt(process.env.TRENDING_AGGREGATION_INTERVAL_SECONDS ?? "21600", 10),
+    trendingWindowDays: parseInt(process.env.TRENDING_WINDOW_DAYS ?? "7", 10),
+    trendingMinSearchCount: parseInt(process.env.TRENDING_MIN_SEARCH_COUNT ?? "3", 10),
+    trendingTopN: parseInt(process.env.TRENDING_TOP_N ?? "20", 10),
   },
 });

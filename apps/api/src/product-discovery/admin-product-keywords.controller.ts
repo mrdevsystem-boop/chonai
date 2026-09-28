@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { Request } from "express";
 import { AdminAuthGuard } from "../admin/guards/admin-auth.guard";
 import { RequireAdminRole } from "../admin/decorators/require-admin-role.decorator";
@@ -7,6 +7,8 @@ import { AdminRole } from "../database/entities/admin-user.entity";
 import { ProductDiscoveryService, ProductKeywordRequestContext } from "./product-discovery.service";
 import { CreateProductKeywordDto } from "./dto/create-product-keyword.dto";
 import { UpdateProductKeywordDto } from "./dto/update-product-keyword.dto";
+import { ApproveTrendingCandidateDto } from "./dto/approve-trending-candidate.dto";
+import { TrendingKeywordCandidateStatus } from "../database/entities/trending-keyword-candidate.entity";
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §A/§E1). Controller-level
@@ -64,5 +66,30 @@ export class AdminProductKeywordsController {
   async remove(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
     await this.service.delete(id, this.ctx(admin, req));
     return { deleted: true };
+  }
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 3). Same
+   * controller-level `PLATFORM_VIEWER` minimum as the manual-keyword list
+   * above — read stays viewer-visible; `?status=` defaults to PENDING (the
+   * only status the Admin review screen actually needs to act on) but any
+   * enum value works so the screen can also show decided history later.
+   */
+  @Get("trending-candidates")
+  listTrendingCandidates(@Query("status") status?: string) {
+    const parsed = status && Object.values(TrendingKeywordCandidateStatus).includes(status as TrendingKeywordCandidateStatus) ? (status as TrendingKeywordCandidateStatus) : TrendingKeywordCandidateStatus.PENDING;
+    return this.service.listTrendingCandidates(parsed);
+  }
+
+  @Post("trending-candidates/:id/approve")
+  @RequireAdminRole(AdminRole.PLATFORM_ADMIN)
+  approveTrendingCandidate(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string, @Body() dto: ApproveTrendingCandidateDto) {
+    return this.service.approveTrendingCandidate(id, dto, this.ctx(admin, req));
+  }
+
+  @Post("trending-candidates/:id/reject")
+  @RequireAdminRole(AdminRole.PLATFORM_ADMIN)
+  rejectTrendingCandidate(@CurrentAdmin() admin: AuthenticatedAdmin, @Req() req: Request, @Param("id") id: string) {
+    return this.service.rejectTrendingCandidate(id, this.ctx(admin, req));
   }
 }

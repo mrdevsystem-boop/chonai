@@ -61,7 +61,7 @@ describe("AiService", () => {
       recordEntry: jest.fn(async (userId: string, data: unknown) => ({ id: "mem-1", userId, ...(data as object) })),
       list: jest.fn(async () => ({ items: [] })),
     };
-    productDiscovery = { searchCachedProducts: jest.fn(async () => []) };
+    productDiscovery = { searchCachedProducts: jest.fn(async () => []), recordSearchQuery: jest.fn(async () => undefined) };
     rateLimit = { checkAndIncrement: jest.fn(async () => ({ allowed: true, remaining: 10, retryAfterSeconds: 0 })) };
     config = { get: jest.fn(() => ({ rateLimit: { limit: 20, windowSeconds: 3600 } })) };
     audit = { record: jest.fn() };
@@ -224,6 +224,28 @@ describe("AiService", () => {
 
         expect(result.products).toEqual([]);
         expect(result.messages.some((m: any) => m.role === "assistant" && /chưa tìm thấy sản phẩm nào/.test(m.content))).toBe(true);
+      });
+
+      /**
+       * Feature: trending-keywords (ARCHITECTURE.md Decision 1). This is
+       * the ONE call site that should log a real user search — a fresh
+       * query the user just typed into AI chat, unlike
+       * `getProductsForYou`'s internal replay of past memory entries.
+       */
+      it("logs the real search via recordSearchQuery, with the calling user's id", async () => {
+        llm.complete.mockResolvedValueOnce({ content: null, toolCall: { name: "search_products", arguments: { query: "tủ lạnh thông minh" } }, usage: null });
+
+        await service.sendMessage("u-1", "conv-1", "tìm tủ lạnh thông minh", ctx);
+
+        expect(productDiscovery.recordSearchQuery).toHaveBeenCalledWith("tủ lạnh thông minh", "u-1");
+      });
+
+      it("does not log a search query when the query is blank", async () => {
+        llm.complete.mockResolvedValueOnce({ content: null, toolCall: { name: "search_products", arguments: { query: "   " } }, usage: null });
+
+        await service.sendMessage("u-1", "conv-1", "hi", ctx);
+
+        expect(productDiscovery.recordSearchQuery).not.toHaveBeenCalled();
       });
     });
   });
@@ -416,6 +438,21 @@ describe("AiService", () => {
       memoryService.list.mockResolvedValueOnce({ items: [] });
       await service.getProductsForYou("u-1");
       expect(memoryService.list).toHaveBeenCalledWith("u-1", "shopping");
+    });
+
+    /**
+     * Feature: trending-keywords (ARCHITECTURE.md Decision 1). Explicit
+     * negative test — replaying a memory entry is NOT a fresh user search,
+     * so it must never log to product_search_queries (would double-count
+     * and pollute the trending signal).
+     */
+    it("never calls recordSearchQuery — replaying memory entries is not a fresh user search", async () => {
+      memoryService.list.mockResolvedValueOnce({
+        items: [{ id: "m-1", userId: "u-1", category: "shopping", summary: "Prefers Samsung TVs", createdAt: new Date() }],
+      });
+      productDiscovery.searchCachedProducts.mockResolvedValueOnce([]);
+      await service.getProductsForYou("u-1");
+      expect(productDiscovery.recordSearchQuery).not.toHaveBeenCalled();
     });
 
     it("matches each memory entry's summary against the cache and unions the results", async () => {

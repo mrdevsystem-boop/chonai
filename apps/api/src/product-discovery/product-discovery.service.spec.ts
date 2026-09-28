@@ -1,10 +1,13 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { ProductDiscoveryService, PUBLIC_FEATURED_CACHE_KEY } from "./product-discovery.service";
+import { TrendingKeywordCandidateStatus } from "../database/entities/trending-keyword-candidate.entity";
 
 describe("ProductDiscoveryService", () => {
   let service: ProductDiscoveryService;
   let keywords: any;
   let cacheRows: any;
+  let searchQueries: any;
+  let trendingCandidates: any;
   let provider: any;
   let audit: any;
   let cache: any;
@@ -33,11 +36,18 @@ describe("ProductDiscoveryService", () => {
       createQueryBuilder: jest.fn(() => qb),
     };
     cacheRows = { find: jest.fn(async () => []) };
+    searchQueries = { save: jest.fn(async (x: any) => ({ id: "q-1", createdAt: new Date(), ...x })), create: jest.fn((x: any) => x) };
+    trendingCandidates = {
+      find: jest.fn(async () => []),
+      findOne: jest.fn(async () => null),
+      save: jest.fn(async (x: any) => ({ id: "cand-1", createdAt: new Date(), ...x })),
+      create: jest.fn((x: any) => x),
+    };
     provider = { isConfigured: jest.fn(() => false) };
     audit = { record: jest.fn() };
     cache = { getOrSet: jest.fn((_key: string, loader: () => Promise<unknown>) => loader()), invalidate: jest.fn() };
     config = { get: jest.fn(() => ({ featuredKeywordsMax: 4, staleHours: 48 })) };
-    service = new ProductDiscoveryService(keywords, cacheRows, provider, audit, cache, config);
+    service = new ProductDiscoveryService(keywords, cacheRows, searchQueries, trendingCandidates, provider, audit, cache, config);
   });
 
   it("list() returns admin views plus the accesstradeConfigured flag, and writes a *_VIEW audit row", async () => {
@@ -202,6 +212,122 @@ describe("ProductDiscoveryService", () => {
       cacheRows.find.mockResolvedValueOnce([]);
       await service.searchCachedProducts("iphone", 8);
       expect(keywords.find).toHaveBeenCalledWith(expect.objectContaining({ where: { isActive: true } }));
+    });
+  });
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 1). Called ONLY
+   * from AiService's search_products tool branch — see that spec's own
+   * "never calls recordSearchQuery" test on getProductsForYou for the other
+   * half of this contract.
+   */
+  describe("recordSearchQuery", () => {
+    it("saves the raw and normalized text plus the userId", async () => {
+      await service.recordSearchQuery("Tủ Lạnh Thông Minh", "u-1");
+      expect(searchQueries.create).toHaveBeenCalledWith({
+        queryText: "Tủ Lạnh Thông Minh",
+        queryNormalized: "tu lanh thong minh",
+        userId: "u-1",
+      });
+      expect(searchQueries.save).toHaveBeenCalled();
+    });
+
+    it("accepts a null userId (a future guest-search entry point)", async () => {
+      await service.recordSearchQuery("iphone", null);
+      expect(searchQueries.create).toHaveBeenCalledWith(expect.objectContaining({ userId: null }));
+    });
+
+    it("is a no-op for a blank/whitespace-only query — never writes an empty row", async () => {
+      await service.recordSearchQuery("   ", "u-1");
+      expect(searchQueries.create).not.toHaveBeenCalled();
+      expect(searchQueries.save).not.toHaveBeenCalled();
+    });
+
+    it("never throws when the save fails — best-effort, must not break the user's search response", async () => {
+      searchQueries.save.mockRejectedValueOnce(new Error("DB_UNAVAILABLE"));
+      await expect(service.recordSearchQuery("iphone", "u-1")).resolves.toBeUndefined();
+    });
+  });
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 3). Admin review
+   * endpoints — approve reuses `create()` verbatim (asserted below via
+   * `keywords.create`, the same underlying call the manual "add keyword"
+   * form already uses), never duplicating keyword-creation logic.
+   */
+  describe("trending candidates (admin review)", () => {
+    const candidate = {
+      id: "cand-1",
+      text: "tủ lạnh thông minh",
+      normalizedText: "tu lanh thong minh",
+      searchCount: 5,
+      status: TrendingKeywordCandidateStatus.PENDING,
+      firstSeenAt: new Date(),
+      lastComputedAt: new Date(),
+      decidedByAdminId: null,
+      decidedAt: null,
+      createdAiSearchKeywordId: null,
+      createdAt: new Date(),
+    };
+
+    describe("listTrendingCandidates", () => {
+      it("defaults to filtering by the given status", async () => {
+        await service.listTrendingCandidates(TrendingKeywordCandidateStatus.PENDING);
+        expect(trendingCandidates.find).toHaveBeenCalledWith(expect.objectContaining({ where: { status: TrendingKeywordCandidateStatus.PENDING } }));
+      });
+
+      it("returns the admin view shape", async () => {
+        trendingCandidates.find.mockResolvedValueOnce([candidate]);
+        const result = await service.listTrendingCandidates(TrendingKeywordCandidateStatus.PENDING);
+        expect(result).toEqual([expect.objectContaining({ id: "cand-1", text: "tủ lạnh thông minh", searchCount: 5, status: "PENDING" })]);
+      });
+    });
+
+    describe("approveTrendingCandidate", () => {
+      it("throws 404 for a nonexistent candidate", async () => {
+        await expect(service.approveTrendingCandidate("missing", { campaign: "lazada" }, ctx)).rejects.toThrow(NotFoundException);
+      });
+
+      it("throws 400 when the candidate is not PENDING", async () => {
+        trendingCandidates.findOne.mockResolvedValueOnce({ ...candidate, status: TrendingKeywordCandidateStatus.APPROVED });
+        await expect(service.approveTrendingCandidate("cand-1", { campaign: "lazada" }, ctx)).rejects.toThrow(BadRequestException);
+      });
+
+      it("creates a real ai_search_keywords row via the SAME create() call the manual add-keyword form uses, then marks the candidate APPROVED", async () => {
+        trendingCandidates.findOne.mockResolvedValueOnce({ ...candidate });
+        qb.getRawOne.mockResolvedValueOnce({ max: null });
+
+        const result = await service.approveTrendingCandidate("cand-1", { campaign: "lazada" }, ctx);
+
+        expect(keywords.create).toHaveBeenCalledWith(expect.objectContaining({ text: "tủ lạnh thông minh", campaign: "lazada" }));
+        expect(trendingCandidates.save).toHaveBeenCalledWith(
+          expect.objectContaining({ status: TrendingKeywordCandidateStatus.APPROVED, decidedByAdminId: "admin-1", createdAiSearchKeywordId: "kw-1" })
+        );
+        expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_TRENDING_CANDIDATE_APPROVE" }));
+        expect(result.status).toBe(TrendingKeywordCandidateStatus.APPROVED);
+      });
+    });
+
+    describe("rejectTrendingCandidate", () => {
+      it("throws 404 for a nonexistent candidate", async () => {
+        await expect(service.rejectTrendingCandidate("missing", ctx)).rejects.toThrow(NotFoundException);
+      });
+
+      it("throws 400 when the candidate is not PENDING", async () => {
+        trendingCandidates.findOne.mockResolvedValueOnce({ ...candidate, status: TrendingKeywordCandidateStatus.REJECTED });
+        await expect(service.rejectTrendingCandidate("cand-1", ctx)).rejects.toThrow(BadRequestException);
+      });
+
+      it("marks REJECTED without creating any ai_search_keywords row", async () => {
+        trendingCandidates.findOne.mockResolvedValueOnce({ ...candidate });
+
+        const result = await service.rejectTrendingCandidate("cand-1", ctx);
+
+        expect(keywords.create).not.toHaveBeenCalled();
+        expect(trendingCandidates.save).toHaveBeenCalledWith(expect.objectContaining({ status: TrendingKeywordCandidateStatus.REJECTED, decidedByAdminId: "admin-1" }));
+        expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: "ADMIN_TRENDING_CANDIDATE_REJECT" }));
+        expect(result.status).toBe(TrendingKeywordCandidateStatus.REJECTED);
+      });
     });
   });
 });

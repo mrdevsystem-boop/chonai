@@ -1,16 +1,19 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { AiSearchKeyword } from "../database/entities/ai-search-keyword.entity";
 import { DiscoveredProductCache } from "../database/entities/discovered-product-cache.entity";
+import { ProductSearchQuery } from "../database/entities/product-search-query.entity";
+import { TrendingKeywordCandidate, TrendingKeywordCandidateStatus } from "../database/entities/trending-keyword-candidate.entity";
 import { AuditService } from "../audit/audit.service";
 import { CacheService } from "../common/cache.service";
 import { AppConfig } from "../config/configuration";
 import { PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "./product-discovery.port";
 import { CreateProductKeywordDto } from "./dto/create-product-keyword.dto";
 import { UpdateProductKeywordDto } from "./dto/update-product-keyword.dto";
-import { matchesKeyword } from "./providers/accesstrade.provider";
+import { ApproveTrendingCandidateDto } from "./dto/approve-trending-candidate.dto";
+import { matchesKeyword, normalize } from "./providers/accesstrade.provider";
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §E). Single Redis key, no
@@ -56,6 +59,36 @@ export interface FeaturedKeywordProducts {
   products: PublicDiscoveredProduct[];
 }
 
+export interface TrendingKeywordCandidateAdminView {
+  id: string;
+  text: string;
+  normalizedText: string;
+  searchCount: number;
+  status: TrendingKeywordCandidateStatus;
+  firstSeenAt: string;
+  lastComputedAt: string;
+  decidedByAdminId: string | null;
+  decidedAt: string | null;
+  createdAiSearchKeywordId: string | null;
+  createdAt: string;
+}
+
+function toTrendingCandidateAdminView(c: TrendingKeywordCandidate): TrendingKeywordCandidateAdminView {
+  return {
+    id: c.id,
+    text: c.text,
+    normalizedText: c.normalizedText,
+    searchCount: c.searchCount,
+    status: c.status,
+    firstSeenAt: c.firstSeenAt.toISOString(),
+    lastComputedAt: c.lastComputedAt.toISOString(),
+    decidedByAdminId: c.decidedByAdminId,
+    decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null,
+    createdAiSearchKeywordId: c.createdAiSearchKeywordId,
+    createdAt: c.createdAt.toISOString(),
+  };
+}
+
 function toAdminView(k: AiSearchKeyword): AiSearchKeywordAdminView {
   return {
     id: k.id,
@@ -81,9 +114,13 @@ function toAdminView(k: AiSearchKeyword): AiSearchKeywordAdminView {
  */
 @Injectable()
 export class ProductDiscoveryService {
+  private readonly logger = new Logger(ProductDiscoveryService.name);
+
   constructor(
     @InjectRepository(AiSearchKeyword) private readonly keywords: Repository<AiSearchKeyword>,
     @InjectRepository(DiscoveredProductCache) private readonly cacheRows: Repository<DiscoveredProductCache>,
+    @InjectRepository(ProductSearchQuery) private readonly searchQueries: Repository<ProductSearchQuery>,
+    @InjectRepository(TrendingKeywordCandidate) private readonly trendingCandidates: Repository<TrendingKeywordCandidate>,
     @Inject(PRODUCT_DISCOVERY_PORT) private readonly provider: ProductDiscoveryPort,
     private readonly audit: AuditService,
     private readonly cache: CacheService,
@@ -310,6 +347,122 @@ export class ProductDiscoveryService {
       currency: p.currency,
       affiliateUrl: p.affiliateUrl,
     }));
+  }
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 1). Logs one real
+   * user product search — called ONLY from `AiService`'s `search_products`
+   * tool branch (`handleSearchProductsTool`), NEVER from
+   * `getProductsForYou`'s internal `searchCachedProducts` calls, which
+   * replay the user's own past memory entries rather than a search the user
+   * just typed; logging those would double-count and pollute the trending
+   * signal (see `TrendingKeywordAggregationScheduler`'s own doc comment).
+   *
+   * Best-effort: a write failure here must never break the user's search
+   * response — this is analytics, not the search result itself.
+   */
+  async recordSearchQuery(query: string, userId: string | null): Promise<void> {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    try {
+      await this.searchQueries.save(
+        this.searchQueries.create({
+          queryText: trimmed.slice(0, 200),
+          queryNormalized: normalize(trimmed).slice(0, 200),
+          userId,
+        })
+      );
+    } catch (err) {
+      this.logger.warn(`recordSearchQuery failed (search response unaffected): ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 3). Read-only list
+   * for the Admin "Từ khóa hot chờ duyệt" screen — defaults to PENDING,
+   * matching the architecture doc's own `?status=PENDING` example, but
+   * accepts any status so the screen can also show decided history later
+   * without a second endpoint.
+   */
+  async listTrendingCandidates(status?: TrendingKeywordCandidateStatus): Promise<TrendingKeywordCandidateAdminView[]> {
+    const rows = await this.trendingCandidates.find({
+      where: status ? { status } : {},
+      order: { searchCount: "DESC", firstSeenAt: "ASC" },
+    });
+    return rows.map(toTrendingCandidateAdminView);
+  }
+
+  private async getTrendingCandidateOrThrow(id: string): Promise<TrendingKeywordCandidate> {
+    const candidate = await this.trendingCandidates.findOne({ where: { id } });
+    if (!candidate) throw new NotFoundException("Không tìm thấy từ khóa đang chờ duyệt");
+    return candidate;
+  }
+
+  /**
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 3). Reuses `create()`
+   * verbatim — the SAME underlying keyword-creation service call the manual
+   * "add keyword" admin form already uses, never duplicated — so an approved
+   * trending term becomes a completely ordinary `ai_search_keywords` row,
+   * resolved by the exact same background refresh cycle as any other keyword.
+   * Only a PENDING candidate may be approved (a decided one is final —
+   * ARCHITECTURE.md Decision 3: "a rejected term is not reconsidered").
+   */
+  async approveTrendingCandidate(id: string, dto: ApproveTrendingCandidateDto, ctx: ProductKeywordRequestContext): Promise<TrendingKeywordCandidateAdminView> {
+    const candidate = await this.getTrendingCandidateOrThrow(id);
+    if (candidate.status !== TrendingKeywordCandidateStatus.PENDING) {
+      throw new BadRequestException(`Candidate is ${candidate.status}, not PENDING — cannot approve`);
+    }
+
+    const keyword = await this.create({ text: candidate.text, campaign: dto.campaign }, ctx);
+
+    candidate.status = TrendingKeywordCandidateStatus.APPROVED;
+    candidate.decidedByAdminId = ctx.adminUserId;
+    candidate.decidedAt = new Date();
+    candidate.createdAiSearchKeywordId = keyword.id;
+    const saved = await this.trendingCandidates.save(candidate);
+
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_TRENDING_CANDIDATE_APPROVE",
+      resourceType: "trending_keyword_candidate",
+      resourceId: candidate.id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+      metadata: { campaign: dto.campaign, createdAiSearchKeywordId: keyword.id },
+    });
+    return toTrendingCandidateAdminView(saved);
+  }
+
+  /**
+   * Marks REJECTED, no keyword created. The unique `normalizedText`
+   * constraint already prevents this term being re-inserted as a new
+   * candidate later, even if it keeps trending (ARCHITECTURE.md Decision 3 —
+   * "reconsider after N days" is an explicitly open item, not built now).
+   */
+  async rejectTrendingCandidate(id: string, ctx: ProductKeywordRequestContext): Promise<TrendingKeywordCandidateAdminView> {
+    const candidate = await this.getTrendingCandidateOrThrow(id);
+    if (candidate.status !== TrendingKeywordCandidateStatus.PENDING) {
+      throw new BadRequestException(`Candidate is ${candidate.status}, not PENDING — cannot reject`);
+    }
+
+    candidate.status = TrendingKeywordCandidateStatus.REJECTED;
+    candidate.decidedByAdminId = ctx.adminUserId;
+    candidate.decidedAt = new Date();
+    const saved = await this.trendingCandidates.save(candidate);
+
+    await this.audit.record({
+      actorUserId: ctx.adminUserId,
+      actorType: "ADMIN",
+      action: "ADMIN_TRENDING_CANDIDATE_REJECT",
+      resourceType: "trending_keyword_candidate",
+      resourceId: candidate.id,
+      requestId: ctx.requestId,
+      ipAddress: ctx.ipAddress,
+      userAgent: ctx.userAgent,
+    });
+    return toTrendingCandidateAdminView(saved);
   }
 }
 

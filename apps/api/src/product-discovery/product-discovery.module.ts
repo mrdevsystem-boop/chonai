@@ -6,6 +6,8 @@ import { BullModule } from "@nestjs/bullmq";
 import { AppConfig } from "../config/configuration";
 import { AiSearchKeyword } from "../database/entities/ai-search-keyword.entity";
 import { DiscoveredProductCache } from "../database/entities/discovered-product-cache.entity";
+import { ProductSearchQuery } from "../database/entities/product-search-query.entity";
+import { TrendingKeywordCandidate } from "../database/entities/trending-keyword-candidate.entity";
 import { AdminAuthGuard } from "../admin/guards/admin-auth.guard";
 import { AdminProductKeywordsController } from "./admin-product-keywords.controller";
 import { PublicFeaturedProductsController } from "./public-featured-products.controller";
@@ -15,6 +17,7 @@ import { AccesstradeProvider } from "./providers/accesstrade.provider";
 import { PRODUCT_KEYWORD_REFRESH_QUEUE } from "./queue/product-keyword-refresh.constants";
 import { ProductKeywordRefreshScheduler } from "./queue/product-keyword-refresh.scheduler";
 import { ProductKeywordRefreshProcessor } from "./queue/product-keyword-refresh.processor";
+import { TrendingKeywordAggregationScheduler } from "./queue/trending-keyword-aggregation.scheduler";
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §A). New standalone module —
@@ -41,7 +44,7 @@ import { ProductKeywordRefreshProcessor } from "./queue/product-keyword-refresh.
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AiSearchKeyword, DiscoveredProductCache]),
+    TypeOrmModule.forFeature([AiSearchKeyword, DiscoveredProductCache, ProductSearchQuery, TrendingKeywordCandidate]),
     BullModule.registerQueue({ name: PRODUCT_KEYWORD_REFRESH_QUEUE }),
     JwtModule.registerAsync({
       useFactory: (config: ConfigService<AppConfig, true>) => ({
@@ -56,6 +59,7 @@ import { ProductKeywordRefreshProcessor } from "./queue/product-keyword-refresh.
     AdminAuthGuard,
     ProductKeywordRefreshScheduler,
     ProductKeywordRefreshProcessor,
+    TrendingKeywordAggregationScheduler,
     {
       provide: PRODUCT_DISCOVERY_PORT,
       useFactory: (config: ConfigService<AppConfig, true>) => {

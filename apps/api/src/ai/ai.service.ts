@@ -238,7 +238,7 @@ export class AiService {
 
     let response: { messages: AiMessage[]; action: AiAction | null; products?: PublicDiscoveredProduct[] };
     if (result.toolCall) {
-      response = await this.handleToolCall(conversation, conversationId, userMessage, result.toolCall);
+      response = await this.handleToolCall(conversation, conversationId, userMessage, result.toolCall, userId);
     } else {
       const assistantMessage = await this.messages.save(
         this.messages.create({ conversationId, role: "assistant", content: result.content ?? "" })
@@ -298,10 +298,11 @@ export class AiService {
     conversation: AiConversation,
     conversationId: string,
     userMessage: AiMessage,
-    toolCall: { name: string; arguments: Record<string, unknown> }
+    toolCall: { name: string; arguments: Record<string, unknown> },
+    userId: string
   ): Promise<{ messages: AiMessage[]; action: AiAction | null; products?: PublicDiscoveredProduct[] }> {
     if (toolCall.name === SEARCH_PRODUCTS_TOOL.name) {
-      return this.handleSearchProductsTool(conversationId, userMessage, toolCall.arguments);
+      return this.handleSearchProductsTool(conversationId, userMessage, toolCall.arguments, userId);
     }
 
     const validation = await this.toolRegistry.validate(toolCall.name, toolCall.arguments);
@@ -350,14 +351,26 @@ export class AiService {
    * plain-text message, so reloading the conversation later will show the
    * text but not re-render these product cards (documented limitation,
    * ARCHITECTURE.md "What this explicitly does NOT do").
+   *
+   * Feature: trending-keywords (ARCHITECTURE.md Decision 1). This is the
+   * ONE call site that logs a real user search via
+   * `ProductDiscoveryService.recordSearchQuery` — this is a user typing a
+   * query into AI chat, unlike `getProductsForYou`'s internal
+   * `searchCachedProducts` calls (which replay past memory entries, not a
+   * fresh search).
    */
   private async handleSearchProductsTool(
     conversationId: string,
     userMessage: AiMessage,
-    args: Record<string, unknown>
+    args: Record<string, unknown>,
+    userId: string
   ): Promise<{ messages: AiMessage[]; action: null; products: PublicDiscoveredProduct[] }> {
     const query = typeof args.query === "string" ? args.query : "";
-    const products = query.trim().length > 0 ? await this.productDiscovery.searchCachedProducts(query, SEARCH_PRODUCTS_CHAT_LIMIT) : [];
+    const trimmedQuery = query.trim();
+    const products = trimmedQuery.length > 0 ? await this.productDiscovery.searchCachedProducts(query, SEARCH_PRODUCTS_CHAT_LIMIT) : [];
+    if (trimmedQuery.length > 0) {
+      await this.productDiscovery.recordSearchQuery(trimmedQuery, userId);
+    }
     const assistantContent =
       products.length > 0
         ? `Mình tìm thấy ${products.length} sản phẩm phù hợp với "${query}":`

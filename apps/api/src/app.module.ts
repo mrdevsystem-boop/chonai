@@ -37,6 +37,8 @@ import { UserPreference } from "./database/entities/user-preference.entity";
 import { AiMemoryEntry } from "./database/entities/ai-memory-entry.entity";
 import { AiSearchKeyword } from "./database/entities/ai-search-keyword.entity";
 import { DiscoveredProductCache } from "./database/entities/discovered-product-cache.entity";
+import { ProductSearchQuery } from "./database/entities/product-search-query.entity";
+import { TrendingKeywordCandidate } from "./database/entities/trending-keyword-candidate.entity";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
@@ -100,6 +102,8 @@ import { ProductDiscoveryModule } from "./product-discovery/product-discovery.mo
             AiMemoryEntry,
             AiSearchKeyword,
             DiscoveredProductCache,
+            ProductSearchQuery,
+            TrendingKeywordCandidate,
           ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
