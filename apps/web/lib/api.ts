@@ -101,7 +101,17 @@ async function parseApiResponse<T>(res: Response, path: string): Promise<T> {
       // đầu"), instead of always dropping them on /home. Only the current
       // path+search is carried, never anything from response data.
       const returnTo = window.location.pathname + window.location.search;
-      window.location.href = `/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+      // Bug fix (Owner-reported, 2026-09-29): `window.location.href = ...`
+      // PUSHES a new history entry on top of the already-401'ing protected
+      // page — history becomes [..., "/home", "/ai", "/auth/login?..."].
+      // Pressing Back from login then lands back on "/ai", which
+      // immediately 401s again and redirects to login again: an
+      // inescapable loop, reproduced live. `location.replace()` REPLACES
+      // the protected page's own entry instead of adding to it — history
+      // becomes [..., "/home", "/auth/login?..."], so Back correctly
+      // returns to "/home" (a page that doesn't 401), not back into the
+      // same redirect.
+      window.location.replace(`/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
     }
     throw new ApiClientError(code, err.error?.message ?? "Request failed");
   }

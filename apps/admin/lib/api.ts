@@ -82,7 +82,12 @@ export async function adminApiFetch<T>(path: string, options: RequestInit = {}):
     const isUnauthenticatedEndpoint = UNAUTHENTICATED_PATHS.some((p) => path.startsWith(p));
     if (code === "UNAUTHORIZED" && !isUnauthenticatedEndpoint && typeof window !== "undefined") {
       clearAdminToken();
-      window.location.href = "/login";
+      // Bug fix (same class as apps/web/lib/api.ts, Owner-reported 2026-09-29):
+      // `window.location.href` pushes a new history entry on top of the
+      // already-401'ing page, so Back from /login lands right back on it
+      // and 401s again — a loop. `replace()` swaps the protected page's own
+      // entry instead of stacking on it.
+      window.location.replace("/login");
     }
     throw new ApiClientError(code, err.error?.message ?? "Request failed");
   }
