@@ -42,6 +42,33 @@ interface AdminKeywordRow {
   updatedAt: string;
 }
 
+/**
+ * Feature: trending-keywords (ARCHITECTURE.md Decision 3). Mirrors
+ * `TrendingKeywordCandidateAdminView` in
+ * `apps/api/src/product-discovery/product-discovery.service.ts` exactly.
+ */
+interface TrendingCandidateRow {
+  id: string;
+  text: string;
+  normalizedText: string;
+  searchCount: number;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  firstSeenAt: string;
+  lastComputedAt: string;
+  decidedByAdminId: string | null;
+  decidedAt: string | null;
+  createdAiSearchKeywordId: string | null;
+  createdAt: string;
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mo = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mo}/${yyyy}`;
+}
+
 function formatResolvedAt(iso: string): string {
   const d = new Date(iso);
   const hh = String(d.getHours()).padStart(2, "0");
@@ -70,6 +97,58 @@ export default function AdminProductKeywordsPage() {
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
+
+  const [candidates, setCandidates] = useState<TrendingCandidateRow[] | null>(null);
+  const [candidatesError, setCandidatesError] = useState<string | null>(null);
+  const [campaignDrafts, setCampaignDrafts] = useState<Record<string, string>>({});
+  const [candidateBusyId, setCandidateBusyId] = useState<string | null>(null);
+  const [candidateRowError, setCandidateRowError] = useState<string | null>(null);
+
+  function loadCandidates() {
+    adminApiFetch<TrendingCandidateRow[]>("/admin/product-keywords/trending-candidates?status=PENDING")
+      .then(setCandidates)
+      .catch((err) => setCandidatesError(err instanceof Error ? err.message : "Không tải được dữ liệu"));
+  }
+
+  useEffect(loadCandidates, []);
+
+  async function onApproveCandidate(c: TrendingCandidateRow) {
+    const campaign = (campaignDrafts[c.id] ?? "").trim();
+    if (campaign.length === 0) {
+      setCandidateRowError("Chiến dịch không được để trống");
+      return;
+    }
+    setCandidateRowError(null);
+    setCandidateBusyId(c.id);
+    try {
+      await adminApiFetch<TrendingCandidateRow>(`/admin/product-keywords/trending-candidates/${c.id}/approve`, {
+        method: "POST",
+        body: JSON.stringify({ campaign }),
+      });
+      setCandidates((prev) => (prev ? prev.filter((row) => row.id !== c.id) : prev));
+      load();
+    } catch (err) {
+      setCandidateRowError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
+    } finally {
+      setCandidateBusyId(null);
+    }
+  }
+
+  async function onRejectCandidate(c: TrendingCandidateRow) {
+    if (!confirm(`Từ chối từ khóa "${c.text}"? Từ khóa này sẽ không được đề xuất lại.`)) return;
+    setCandidateRowError(null);
+    setCandidateBusyId(c.id);
+    try {
+      await adminApiFetch<TrendingCandidateRow>(`/admin/product-keywords/trending-candidates/${c.id}/reject`, {
+        method: "POST",
+      });
+      setCandidates((prev) => (prev ? prev.filter((row) => row.id !== c.id) : prev));
+    } catch (err) {
+      setCandidateRowError(err instanceof ApiClientError ? err.message : "Có lỗi xảy ra");
+    } finally {
+      setCandidateBusyId(null);
+    }
+  }
 
   function load() {
     adminApiFetch<{ items: AdminKeywordRow[]; accesstradeConfigured: boolean }>("/admin/product-keywords")
@@ -202,6 +281,88 @@ export default function AdminProductKeywordsPage() {
             )}
           </form>
         </Card>
+
+        <h2
+          style={{
+            fontSize: "var(--font-size-h3)",
+            fontWeight: "var(--font-weight-h3)",
+            lineHeight: "var(--line-height-h3)",
+            marginTop: "var(--spacing-24)",
+            marginBottom: "var(--spacing-12)",
+          }}
+        >
+          Từ khóa hot chờ duyệt
+        </h2>
+
+        <div>
+          {!candidates && !candidatesError && <Skeleton />}
+          {candidatesError && <ErrorState message={candidatesError} onRetry={loadCandidates} />}
+          {candidates && candidates.length === 0 && <EmptyState message="Không có từ khóa nào đang chờ duyệt." />}
+          {candidateRowError && (
+            <div style={{ marginBottom: "var(--spacing-12)", color: "var(--color-status-error)" }} role="alert">
+              {candidateRowError}
+            </div>
+          )}
+
+          {candidates && candidates.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", minWidth: 780, borderCollapse: "collapse" }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: "left", padding: "var(--spacing-8)" }}>Từ khóa</th>
+                    <th style={{ textAlign: "left", padding: "var(--spacing-8)" }}>Lượt tìm</th>
+                    <th style={{ textAlign: "left", padding: "var(--spacing-8)" }}>Xuất hiện lần đầu</th>
+                    <th style={{ textAlign: "left", padding: "var(--spacing-8)" }}>Chiến dịch Accesstrade</th>
+                    <th style={{ textAlign: "left", padding: "var(--spacing-8)" }}>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {candidates.map((c) => (
+                    <tr key={c.id} style={{ borderTop: "1px solid var(--color-border-default)" }}>
+                      <td style={{ padding: "var(--spacing-8)" }}>{c.text}</td>
+                      <td style={{ padding: "var(--spacing-8)" }}>{c.searchCount} lượt tìm</td>
+                      <td style={{ padding: "var(--spacing-8)" }}>{formatDate(c.firstSeenAt)}</td>
+                      <td style={{ padding: "var(--spacing-8)" }}>
+                        <Input
+                          aria-label={`Chiến dịch Accesstrade cho từ khóa ${c.text}`}
+                          placeholder="Ví dụ: lazada"
+                          value={campaignDrafts[c.id] ?? ""}
+                          onChange={(e) => setCampaignDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))}
+                          maxLength={100}
+                        />
+                      </td>
+                      <td style={{ padding: "var(--spacing-8)" }}>
+                        <div style={{ display: "flex", gap: "var(--spacing-8)" }}>
+                          <Button
+                            disabled={candidateBusyId === c.id || (campaignDrafts[c.id] ?? "").trim().length === 0}
+                            onClick={() => onApproveCandidate(c)}
+                          >
+                            Duyệt
+                          </Button>
+                          <Button variant="destructive" disabled={candidateBusyId === c.id} onClick={() => onRejectCandidate(c)}>
+                            Từ chối
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <h2
+          style={{
+            fontSize: "var(--font-size-h3)",
+            fontWeight: "var(--font-weight-h3)",
+            lineHeight: "var(--line-height-h3)",
+            marginTop: "var(--spacing-24)",
+            marginBottom: "var(--spacing-12)",
+          }}
+        >
+          Danh sách từ khóa
+        </h2>
 
         <div style={{ marginTop: "var(--spacing-16)" }}>
           {!keywords && !error && <Skeleton />}
