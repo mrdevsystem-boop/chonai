@@ -5255,3 +5255,277 @@ left behind for `+84900000001` (read-only Deal Radar check, no writes). No
 `git add`/commit/push performed; `apps/api/src/families/families.service.spec.ts`
 untouched (confirmed via `git diff --stat` that its 80-insertion diff is identical
 to what Backend's entry already described as pre-existing).
+
+## Backend
+
+### Backend — `trending-keywords`: search-query logging + aggregation + Admin approval (2026-09-18)
+
+**Task:** Implement `docs/features/trending-keywords/ARCHITECTURE.md` (Decisions
+1-3) — log every real AI-chat product search, periodically aggregate them into
+candidate "trending" terms, and let a `PLATFORM_ADMIN` approve (assign a campaign,
+create a real `ai_search_keywords` row) or reject each candidate. Followed the
+architecture doc as written; nothing in it proved impractical during
+implementation.
+
+**Files added:**
+- `apps/api/src/database/entities/product-search-query.entity.ts` — `product_search_queries`
+  (`queryText`, `queryNormalized` indexed with `createdAt`, nullable `userId`, no FK/cascade).
+- `apps/api/src/database/entities/trending-keyword-candidate.entity.ts` —
+  `trending_keyword_candidates` (`text`, unique `normalizedText`, `searchCount`, enum
+  `status` PENDING/APPROVED/REJECTED, `firstSeenAt`/`lastComputedAt`,
+  `decidedByAdminId`/`decidedAt`, nullable `createdAiSearchKeywordId`).
+- `apps/api/src/database/migrations/1755900000000-TrendingKeywordsSchema.ts` — both
+  tables, matching the existing migration file's raw-SQL/naming style exactly (next
+  free slot after `1755800000000-ProductDiscoverySchema.ts`).
+- `apps/api/src/product-discovery/dto/approve-trending-candidate.dto.ts` — `{ campaign }`,
+  same validation shape as `CreateProductKeywordDto.campaign`.
+- `apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.ts` —
+  `TrendingKeywordAggregationScheduler`. Deliberately mirrors `DbCacheHealthCollector`'s
+  INLINE `OnModuleInit`/`setInterval` pattern (no BullMQ queue/processor split) rather
+  than `ProductKeywordRefreshScheduler`'s producer/processor split — this job has no
+  per-item work that benefits from independent job isolation/retry, it's one rolling-
+  window aggregation query (raw SQL: group by `query_normalized`, count, `HAVING
+  count >= trendingMinSearchCount`, `ORDER BY count DESC LIMIT trendingTopN`, plus a
+  per-group subquery for the most-frequent raw `query_text`) followed by a bounded
+  batch of inserts. Skips any normalized text already covering an `ai_search_keywords`
+  row (any campaign, active or not) or an existing PENDING/APPROVED candidate; also
+  catches a unique-constraint race on insert (e.g. a REJECTED row already occupying
+  that `normalized_text`) and skips that one term without failing the tick.
+- `apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.spec.ts`.
+
+**Files changed:**
+- `apps/api/src/product-discovery/product-discovery.service.ts` — new
+  `recordSearchQuery(query, userId)` (best-effort, truncates to 200 chars, normalizes
+  via the existing `accesstrade.provider.ts` `normalize()`); new
+  `listTrendingCandidates(status)`, `approveTrendingCandidate(id, dto, ctx)` (reuses
+  `create()` verbatim — the exact same call the manual add-keyword form already uses,
+  never duplicated), `rejectTrendingCandidate(id, ctx)`. New `ADMIN_TRENDING_CANDIDATE_APPROVE`/
+  `_REJECT` audit actions, same `AuditService.record` call shape as every other admin
+  mutation in this service.
+- `apps/api/src/ai/ai.service.ts` — `handleSearchProductsTool` now calls
+  `productDiscovery.recordSearchQuery(trimmedQuery, userId)` for a non-blank query
+  (the ONE real call site — `getProductsForYou`'s internal `searchCachedProducts`
+  calls are untouched, since those replay past memory entries, not a fresh user
+  search). `handleToolCall`/`handleSearchProductsTool` now thread `userId` through.
+- `apps/api/src/product-discovery/admin-product-keywords.controller.ts` — 3 new
+  routes: `GET trending-candidates` (`PLATFORM_VIEWER`, defaults `?status=PENDING`),
+  `POST trending-candidates/:id/approve`, `POST trending-candidates/:id/reject` (both
+  `PLATFORM_ADMIN`, matching the existing create/toggle/delete routes' role gate
+  exactly).
+- `apps/api/src/product-discovery/product-discovery.module.ts` — registers the two
+  new entities + `TrendingKeywordAggregationScheduler`.
+- `apps/api/src/app.module.ts` — registers the two new entities in the global
+  TypeORM `entities` array.
+- `apps/api/src/config/configuration.ts` — 4 new keys under the existing
+  `productDiscovery` block: `trendingAggregationIntervalSeconds` (env
+  `TRENDING_AGGREGATION_INTERVAL_SECONDS`, default 21600 = 6h), `trendingWindowDays`
+  (`TRENDING_WINDOW_DAYS`, default 7), `trendingMinSearchCount`
+  (`TRENDING_MIN_SEARCH_COUNT`, default 3), `trendingTopN` (`TRENDING_TOP_N`, default 20).
+- `apps/api/src/ai/ai.service.spec.ts` — mock gains `recordSearchQuery`; new tests:
+  logs the real search with the calling user's id, skips a blank query, and
+  `getProductsForYou` never calls `recordSearchQuery` (explicit negative test for the
+  double-counting concern the architecture doc raises).
+- `apps/api/src/product-discovery/product-discovery.service.spec.ts` — mock gains
+  `searchQueries`/`trendingCandidates` repos; new `recordSearchQuery` tests (saves
+  raw+normalized text, null userId accepted, blank query is a no-op, save failure
+  never throws) and new `trending candidates (admin review)` tests (list filters by
+  status, approve 404/400/success incl. reusing `create()`, reject 404/400/success).
+
+**Migration applied for real:** `TrendingKeywordsSchema1755900000000` run against the
+live local Postgres (`chonai_dev`, port 5433) via `npx typeorm-ts-node-commonjs
+migration:run -d src/database/data-source.ts` — confirmed applied via a direct
+`information_schema.columns`/`pg_indexes` query (not assumed): both tables' columns,
+the `trending_keyword_candidate_status_enum`, the unique index on `normalized_text`,
+and the composite index on `product_search_queries(query_normalized, created_at)`
+all present exactly as designed.
+
+**Real verification performed (not mocked-only):**
+- `npx tsc --noEmit` clean; full `apps/api` Jest suite: **38 suites / 429 tests
+  passing** (up from the prior 37/398 baseline).
+- **Live end-to-end proof against the real running API** (port 3000, `nest --watch`,
+  Postgres 5433 + Redis 6379 live): registered a throwaway real user via `POST
+  /api/v1/auth/register`, created a real family + AI conversation, then sent
+  `"tìm sản phẩm tủ lạnh thông minh"` (a made-up term, not one of the 50 seeded
+  keywords) through the real `/api/v1/ai/conversations/:id/messages` endpoint 3
+  times — the real DeepSeek-compatible LLM genuinely called `search_products` each
+  time with the same `query`, and all 3 calls landed in `product_search_queries`
+  (confirmed via direct SQL) with identical `query_normalized = "tu lanh thong
+  minh"` and the real `user_id`.
+- Triggered `TrendingKeywordAggregationScheduler.runOnce()` for real (via
+  `NestFactory.createApplicationContext(AppModule)` against the same live DB/Redis —
+  the real wired service, not a mock) — a real `trending_keyword_candidates` row
+  appeared, `status=PENDING`, `search_count=3`, `text="tủ lạnh thông minh"`.
+  Confirmed (via direct SQL) it correctly did NOT fire for any of the 50 real seeded
+  keywords already in `ai_search_keywords` — the min-count floor and existing-keyword/
+  existing-candidate dedup are exercised by the scheduler's own unit tests (top-N
+  wiring, floor wiring, skip-if-already-a-keyword incl. inactive, skip-if-already-
+  PENDING/APPROVED, unique-constraint race handled without crashing the tick).
+- Logged in as the real seeded `admin@chonai.dev` via `POST /api/v1/admin/auth/login`
+  with `ADMIN_BOOTSTRAP_PASSWORD` read directly from `apps/api/.env` (never typed into
+  any UI), then called the real `POST /api/v1/admin/product-keywords/trending-candidates/:id/approve`
+  with `{"campaign":"dmx"}` — got back `status: "APPROVED"` and a real
+  `createdAiSearchKeywordId`; confirmed via `GET /api/v1/admin/product-keywords` that
+  a genuine new `ai_search_keywords` row now exists with `campaign: "dmx"`,
+  `isActive: true`; confirmed the pending-candidates list is now empty.
+- **Confirmed a normal refresh cycle resolves it like any other keyword:** triggered
+  `ProductKeywordRefreshScheduler.runOnce()` for real (same `createApplicationContext`
+  approach) and polled the real DB — within ~24s the new keyword's `lastResolvedAt`
+  was set (real Accesstrade Pub2 call, `lastResolvedProductCount: 0` — a genuine
+  zero-match result for this made-up term under the `dmx` campaign, not an error).
+
+**Fixture hygiene:** all of the above was fixture data created for this pass — the 3
+`product_search_queries` rows, the 1 `trending_keyword_candidates` row, the 1
+`ai_search_keywords` row it produced (0 cached products, so nothing in
+`discovered_product_cache`), the 1 AI conversation + its 6 messages, the 1 family +
+membership, and the 1 throwaway registered user (plus its `audit_logs` rows). All
+deleted via direct SQL after verification; a follow-up `SELECT count(*)` on every one
+of those tables/predicates confirmed **zero rows remain**. Nothing was left behind as
+a "clean demo example" — the one keyword this pass produced resolved to zero real
+products, so it would have been clutter, not a useful Owner-facing demo.
+
+No `git add`/commit/push performed. `git status --short` at hand-off:
+```
+ M apps/api/src/ai/ai.service.spec.ts
+ M apps/api/src/ai/ai.service.ts
+ M apps/api/src/app.module.ts
+ M apps/api/src/config/configuration.ts
+ M apps/api/src/families/families.service.spec.ts
+ M apps/api/src/product-discovery/admin-product-keywords.controller.ts
+ M apps/api/src/product-discovery/product-discovery.module.ts
+ M apps/api/src/product-discovery/product-discovery.service.spec.ts
+ M apps/api/src/product-discovery/product-discovery.service.ts
+?? apps/api/src/database/entities/product-search-query.entity.ts
+?? apps/api/src/database/entities/trending-keyword-candidate.entity.ts
+?? apps/api/src/database/migrations/1755900000000-TrendingKeywordsSchema.ts
+?? apps/api/src/product-discovery/dto/approve-trending-candidate.dto.ts
+?? apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.spec.ts
+?? apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.ts
+?? docs/features/trending-keywords/
+```
+`apps/api/src/families/families.service.spec.ts` was NOT touched by this pass — its
+diff is the same pre-existing, separately-approved change already documented above;
+confirmed by never opening that file during this task.
+
+## Frontend
+
+**2026-09-18 — trending-keywords, Decision 3 Admin review UI (ARCHITECTURE.md)**
+
+Files changed: `apps/admin/app/product-keywords/page.tsx` only (reused the existing
+`ai-product-keywords` screen per ARCHITECTURE.md's own file list — no new route). No
+backend file touched.
+
+Added a "Từ khóa hot chờ duyệt" section between the existing manual "add keyword" form
+and the existing "Danh sách từ khóa" list (retitled with its own `<h2>` for clarity now
+that the page has two lists). For each `PENDING` `trending_keyword_candidates` row:
+text, "`N` lượt tìm", first-seen date (dd/mm/yyyy), an inline free-text campaign
+`<Input>` (same component/pattern as the manual form's campaign field — no `<select>`,
+Accesstrade owns the catalog, same as `create-product-keyword.dto.ts`), a "Duyệt"
+button (disabled until the campaign input is non-empty — matches
+`ApproveTrendingCandidateDto`'s `IsNotEmpty({message: "Chiến dịch không được để trống"})`
+client-side), and a "Từ chối" button (native `confirm()`, same UX as the existing
+`onDelete` on this page). Approve/Reject both optimistically remove the row from local
+state and Approve also re-runs the manual list's `load()` so the newly-created
+`ai_search_keywords` row appears immediately without a page refresh. Empty state uses
+the existing `EmptyState` component with exactly the copy the SA spec asked for:
+"Không có từ khóa nào đang chờ duyệt." Used the existing `overflowX: auto` wrapper on
+the new table (the earlier session-wide 375px column-loss bug is not repeated here).
+
+**Real verification (no LLM/chat turn needed or used):** API (:3000) and Admin (:3001)
+were already running. Confirmed via `netstat` before touching anything. Got a real
+admin session via `POST /admin/auth/login` with `admin@chonai.dev` +
+`ADMIN_BOOTSTRAP_PASSWORD` read from `apps/api/.env` (never typed into a login form),
+injected the access token into `localStorage["chonai_admin_access_token"]` (confirmed
+that's the real key `apps/admin/lib/api.ts` reads) via the Chrome devtools console, and
+loaded the real `/product-keywords` page.
+
+To get real `PENDING` candidates without waiting 6h for the real scheduler interval or
+routing a real message through the LLM (no OpenAI key needed for this — Decision 1's
+`recordSearchQuery` and the scheduler's own `runOnce()` are both plain, directly
+callable service methods, not chat/LLM-gated), wrote a short-lived
+`apps/api/scratch-seed-trending.ts` using `NestFactory.createApplicationContext` (same
+approach the prior Backend agent's own report described using) to call
+`ProductDiscoveryService.recordSearchQuery("bàn ủi hơi nước test qa", null)` and
+`recordSearchQuery("máy hút bụi robot test qa", null)` 3x each (crossing the real
+`TRENDING_MIN_SEARCH_COUNT=3` floor confirmed in `configuration.ts`, not assumed), then
+`TrendingKeywordAggregationScheduler.runOnce()` directly — both real inserts into real
+Postgres, no mocking. This produced two real `PENDING` rows, confirmed via
+`GET /admin/product-keywords/trending-candidates?status=PENDING`.
+
+In the real browser: the section rendered both rows with the correct text/search
+count/date. Typed "lazada" into the first row's campaign input — the "Duyệt" button
+visibly went from the disabled (light) to enabled (solid) button style, confirming the
+client-side required-campaign gating works. Clicked it: a real
+`POST .../approve` → `201 Created` fired, the row disappeared from the pending table,
+and a real new row ("bàn ủi hơi nước test qa", campaign `lazada`, order 51, "Đang hoạt
+động", "Chưa cập nhật — đang chờ làm mới") appeared in the manual keyword list below it
+— proof the real `ai_search_keywords` row was created via the same `create()` path the
+manual form uses, not a separate/duplicate code path.
+
+For the second row, clicking "Từ chối" fired the existing `confirm()` dialog; this
+automated browser auto-dismisses native `confirm()` as Cancel (same as it would for the
+page's pre-existing `onDelete` confirm — not a defect introduced here), so `window.confirm`
+was monkey-patched to `() => true` via devtools purely to drive the same click through
+for this one verification step, not a code change. With that, the click fired a real
+`POST .../reject` → `201 Created`, the row disappeared, and the pending table correctly
+fell back to the `EmptyState` message "Không có từ khóa nào đang chờ duyệt."
+
+Cross-checked both outcomes directly against the API (not just the UI):
+`GET .../trending-candidates?status=APPROVED` showed the first candidate with
+`decidedByAdminId` set to the real admin's id and `createdAiSearchKeywordId` pointing at
+the real new keyword row; `GET .../trending-candidates?status=REJECTED` showed the
+second candidate `decidedByAdminId`-stamped with no `createdAiSearchKeywordId`. Re-ran
+the seed script (3 more searches each) and `runOnce()` again afterward:
+`GET .../trending-candidates?status=PENDING` still came back `[]` — confirmed neither
+term is ever re-suggested (the approved one is now a real keyword the scheduler's own
+`loadExistingKeywordNormalizedTexts` check skips; the rejected one is blocked by the
+`normalized_text` unique constraint, exactly per Decision 3's design comment).
+
+Cleanup: deleted the created `ai_search_keywords` row via the real
+`DELETE /admin/product-keywords/:id` endpoint; deleted both `trending_keyword_candidates`
+rows and all 15 `product_search_queries` rows created across both seed-script runs via a
+second short-lived script (`apps/api/scratch-cleanup-trending.ts`, direct TypeORM
+delete by `normalized_text`). Re-queried all three candidate statuses
+(`PENDING`/`APPROVED`/`REJECTED`) afterward — all `[]` — and re-fetched the manual
+keyword list to confirm the test keyword is gone. Both scratch scripts were then
+deleted from the working tree; they never touched anything outside this feature's own
+test fixtures, and no test user/family/conversation was created (no LLM chat turn was
+needed for this verification path).
+
+`npx tsc --noEmit -p apps/admin/tsconfig.json` and `npx eslint app/product-keywords/page.tsx`
+(from `apps/admin`) both clean.
+
+**Deviation from ARCHITECTURE.md, noted explicitly:** the doc's own "Files expected to
+change" list says "add a second tab/section" and separately says "campaign `<select>`
+(or text input, matching...)" — went with the text input (not a `<select>`) per the
+doc's own parenthetical and per `create-product-keyword.dto.ts`'s already-established
+rule that Accesstrade's campaign catalog isn't enumerable locally; no `<select>` option
+list exists anywhere in this codebase for it. No other deviation — the API contract
+(`GET .../trending-candidates`, `POST .../approve` with `{campaign}`, `POST
+.../reject`) matched the live backend exactly as documented, including the array
+(not `{items: ...}`) response shape from `listTrendingCandidates`, which differs from
+the manual list endpoint's `{items, accesstradeConfigured}` shape — handled correctly
+in the new `loadCandidates()` (typed as `TrendingCandidateRow[]`, not `{items: [...]}`).
+
+No `git add`/commit/push performed. `git status --short` at hand-off (only this pass's
+own file changed; every other entry below is the pre-existing Backend pass, untouched):
+```
+ M apps/admin/app/product-keywords/page.tsx
+ M apps/api/src/ai/ai.service.spec.ts
+ M apps/api/src/ai/ai.service.ts
+ M apps/api/src/app.module.ts
+ M apps/api/src/config/configuration.ts
+ M apps/api/src/families/families.service.spec.ts
+ M apps/api/src/product-discovery/admin-product-keywords.controller.ts
+ M apps/api/src/product-discovery/product-discovery.module.ts
+ M apps/api/src/product-discovery/product-discovery.service.spec.ts
+ M apps/api/src/product-discovery/product-discovery.service.ts
+?? apps/api/src/database/entities/product-search-query.entity.ts
+?? apps/api/src/database/entities/trending-keyword-candidate.entity.ts
+?? apps/api/src/database/migrations/1755900000000-TrendingKeywordsSchema.ts
+?? apps/api/src/product-discovery/dto/approve-trending-candidate.dto.ts
+?? apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.spec.ts
+?? apps/api/src/product-discovery/queue/trending-keyword-aggregation.scheduler.ts
+?? docs/features/trending-keywords/
+```
+`apps/api/src/families/families.service.spec.ts` was NOT touched by this pass either —
+confirmed by never opening that file during this task.
