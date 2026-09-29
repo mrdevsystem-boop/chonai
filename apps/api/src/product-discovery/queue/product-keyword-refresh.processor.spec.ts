@@ -3,6 +3,19 @@ import { DiscoveredProductCache } from "../../database/entities/discovered-produ
 import { AiSearchKeyword } from "../../database/entities/ai-search-keyword.entity";
 import { FakeProductDiscoveryProvider, fakeProduct } from "../testing/fake-product-discovery.provider";
 import { PUBLIC_FEATURED_CACHE_KEY } from "../product-discovery.service";
+import * as accesstradeProvider from "../providers/accesstrade.provider";
+
+/**
+ * `isAffiliateLinkHealthy` does a real network `fetch` in production — mocked
+ * here (default: healthy) so this suite never makes a real HTTP call.
+ * `normalize`/`matchesKeyword` are left as the real implementation
+ * (`jest.requireActual`) since `filterToDistinctProducts`'s own tests below
+ * depend on real Vietnamese-diacritic normalization behavior.
+ */
+jest.mock("../providers/accesstrade.provider", () => ({
+  ...jest.requireActual("../providers/accesstrade.provider"),
+  isAffiliateLinkHealthy: jest.fn(async () => true),
+}));
 
 /**
  * Feature: ai-product-keywords (ARCHITECTURE.md §K1). Proves the success
@@ -33,6 +46,7 @@ describe("ProductKeywordRefreshProcessor", () => {
     cache = { invalidate: jest.fn() };
     config = { get: jest.fn(() => ({ productsPerKeyword: 4 })) };
     processor = new ProductKeywordRefreshProcessor(keywords, dataSource, provider, cache, config);
+    (accesstradeProvider.isAffiliateLinkHealthy as jest.Mock).mockClear().mockResolvedValue(true);
   });
 
   it("does nothing when the keyword no longer exists (deleted after enqueue)", async () => {
@@ -107,6 +121,30 @@ describe("ProductKeywordRefreshProcessor", () => {
       DiscoveredProductCache,
       [expect.objectContaining({ externalId: "dup-1" }), expect.objectContaining({ externalId: "real-1" })]
     );
+  });
+
+  it("Owner instruction 2026-09-29: an unhealthy affiliate link clears the cache instead of serving dead links, still checks in every cycle", async () => {
+    provider.setNextResult([fakeProduct({ externalId: "dead-1" }), fakeProduct({ externalId: "dead-2", imageUrl: "https://cdn/other.png" })]);
+    (accesstradeProvider.isAffiliateLinkHealthy as jest.Mock).mockResolvedValueOnce(false);
+
+    await processor.process({ data: { keywordId } } as any);
+
+    expect(accesstradeProvider.isAffiliateLinkHealthy).toHaveBeenCalledWith(expect.stringContaining("go.isclix.com"));
+    expect(trx.insert).not.toHaveBeenCalled();
+    expect(trx.update).toHaveBeenCalledWith(AiSearchKeyword, { id: keywordId }, expect.objectContaining({ lastResolvedProductCount: 0 }));
+    expect(cache.invalidate).toHaveBeenCalledWith(PUBLIC_FEATURED_CACHE_KEY);
+  });
+
+  it("only checks link health once per refresh (first candidate is representative of the whole campaign)", async () => {
+    provider.setNextResult([
+      fakeProduct({ externalId: "p-1", imageUrl: "https://cdn/1.png" }),
+      fakeProduct({ externalId: "p-2", imageUrl: "https://cdn/2.png" }),
+      fakeProduct({ externalId: "p-3", imageUrl: "https://cdn/3.png" }),
+    ]);
+
+    await processor.process({ data: { keywordId } } as any);
+
+    expect(accesstradeProvider.isAffiliateLinkHealthy).toHaveBeenCalledTimes(1);
   });
 
   it("UC-09: genuine zero matches -> writes lastResolvedProductCount 0 (distinguishable from never-resolved), still invalidates cache", async () => {

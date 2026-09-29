@@ -11,7 +11,7 @@ import { AppConfig } from "../../config/configuration";
 import { DiscoveredProduct, PRODUCT_DISCOVERY_PORT, ProductDiscoveryPort } from "../product-discovery.port";
 import { PUBLIC_FEATURED_CACHE_KEY } from "../product-discovery.service";
 import { PRODUCT_KEYWORD_REFRESH_QUEUE, ProductKeywordRefreshJob } from "./product-keyword-refresh.constants";
-import { normalize } from "../providers/accesstrade.provider";
+import { normalize, isAffiliateLinkHealthy } from "../providers/accesstrade.provider";
 
 /**
  * Owner finding, 2026-09-17: seeding real keywords surfaced the "iPhone"
@@ -117,7 +117,28 @@ export class ProductKeywordRefreshProcessor extends WorkerHost {
       return;
     }
 
-    const capped = filterToDistinctProducts(products).slice(0, this.productsPerKeyword);
+    let capped = filterToDistinctProducts(products).slice(0, this.productsPerKeyword);
+
+    // Owner finding + explicit instruction, 2026-09-29: a whole campaign's
+    // affiliate links can go dead at Accesstrade's own redirect layer while
+    // the datafeed API itself keeps returning normal-looking data (confirmed
+    // live for "cellphones_cps" — every product's aff_link 500'd). Checking
+    // every candidate would be wasteful; every product in a campaign shares
+    // the same underlying redirect mechanism (confirmed live: identical
+    // deep_link ID across unrelated products in the same campaign), so one
+    // check on the first candidate is representative of the whole batch.
+    // An unhealthy result clears the cache (capped = []) rather than
+    // preserving last-known-good — those cached links are the exact broken
+    // ones the Owner reported, not something worth keeping around. This
+    // re-runs every refresh cycle, so a campaign Accesstrade fixes later is
+    // picked back up automatically — nothing here is a permanent blacklist.
+    if (capped.length > 0 && !(await isAffiliateLinkHealthy(capped[0].affiliateUrl))) {
+      this.logger.warn(
+        `Affiliate link health check failed for keyword ${keywordId} (campaign=${keyword.campaign}) — clearing cache rather than serving dead links`
+      );
+      capped = [];
+    }
+
     await this.dataSource.transaction(async (trx) => {
       await trx.delete(DiscoveredProductCache, { keywordId });
       if (capped.length > 0) {

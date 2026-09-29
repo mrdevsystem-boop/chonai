@@ -42,6 +42,45 @@ export function matchesKeyword(name: string, keyword: string): boolean {
 }
 
 /**
+ * Owner finding, 2026-09-29 (live-reproduced): a whole Accesstrade campaign's
+ * `aff_link` can go dead at Accesstrade's OWN redirect layer
+ * (`go.isclix.com`) while the real merchant page it points to is perfectly
+ * fine — confirmed live: every `cellphones_cps` product's link 500'd at the
+ * very first hop, while `dmx`/`shopee`/`tikivn` links all returned a normal
+ * 302 there. Deliberately checks ONLY that first hop, with
+ * `redirect: "manual"` — following redirects through to the real merchant
+ * page was tried first and rejected: merchant sites (confirmed live for
+ * dienmayxanh.com) return their own bot-detection error codes to a
+ * server-side fetch even for a genuinely healthy link, which would make
+ * this check produce false positives and hide perfectly good products.
+ * Checking only Accesstrade's own first response avoids that entirely — a
+ * 3xx there means Accesstrade itself is passing the click through
+ * correctly, which is the only thing actually within this vendor
+ * relationship's control to detect.
+ *
+ * Owner's explicit instruction: "nếu thấy lỗi nhà cung cấp thì bỏ ra,
+ * không theo nhà cung cấp đó nữa" (if you see a vendor error, drop it,
+ * don't keep using that vendor) — this check re-runs on every refresh
+ * cycle, so a campaign that recovers on Accesstrade's side is picked back
+ * up automatically on the next cycle; nothing is permanently blacklisted.
+ */
+export async function isAffiliateLinkHealthy(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "manual",
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" },
+    });
+    return res.status >= 300 && res.status < 400;
+  } catch {
+    // Network/timeout failure on the health check itself is treated as
+    // unhealthy — same fail-safe direction as every other vendor-failure
+    // path in this provider (never assume good on an inconclusive check).
+    return false;
+  }
+}
+
+/**
  * Some Accesstrade merchants (confirmed live for "shopee"/"tgdd", 2026-09-17)
  * emit a bare `NaN` as a numeric field's value (e.g. `"desc": NaN`) — valid
  * JS, invalid JSON, so `Response.json()` throws `SyntaxError` and the whole
