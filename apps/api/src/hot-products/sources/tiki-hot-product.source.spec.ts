@@ -152,6 +152,16 @@ describe("TikiHotProductSource.fetchHot", () => {
     }
   });
 
+  it("drops off-topic items per the category's excludeNamePattern (desk phones under Điện thoại, monitors/Mac mini under Laptop)", async () => {
+    mockFetch([[base({ id: 1, name: "Điện thoại bàn Panasonic KX-TS500", quantity_sold: { value: 900 }, thumbnail_url: "https://x/1.jpg" }), base({ id: 2, name: "Điện thoại Oppo A5x", quantity_sold: { value: 5 }, thumbnail_url: "https://x/2.jpg" }), base({ id: 3, name: "Máy tính bảng iPad Gen 11", quantity_sold: { value: 4 }, thumbnail_url: "https://x/3.jpg" })]]);
+    const phones = await new TikiHotProductSource().fetchHot(category, 20);
+    expect(phones.map((p) => p.externalId)).toEqual(["2", "3"]);
+
+    mockFetch([[base({ id: 1, name: "Màn hình LG 32MP60G-B", thumbnail_url: "https://x/1.jpg" }), base({ id: 2, name: "Mac Mini 2024 M4", thumbnail_url: "https://x/2.jpg" }), base({ id: 3, name: "Laptop HP ProBook 440", thumbnail_url: "https://x/3.jpg" })]]);
+    const laptops = await new TikiHotProductSource().fetchHot(findHotCategory("laptop")!, 20);
+    expect(laptops.map((p) => p.externalId)).toEqual(["3"]);
+  });
+
   it("ranks across pages by sold, dedupes by image, and caps to the limit", async () => {
     mockFetch([
       [base({ id: 1, quantity_sold: { value: 10 }, thumbnail_url: "https://x/1.jpg?v=1" }), base({ id: 2, quantity_sold: { value: 500 }, thumbnail_url: "https://x/2.jpg" })],

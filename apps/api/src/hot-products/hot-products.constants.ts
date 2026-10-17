@@ -17,3 +17,7 @@ export const HOT_COMPARE_MAX = 4;
 /** Hard cap for `limit` on the public list. */
 export const HOT_LIST_LIMIT_MAX = 60;
 export const HOT_LIST_LIMIT_DEFAULT = 20;
+
+/** Public `/hot/*` per-IP fixed-window limit (a human browsing/comparing makes a handful of calls; this only stops scraping/abuse). */
+export const HOT_PUBLIC_RATE_LIMIT = 120;
+export const HOT_PUBLIC_RATE_WINDOW_SECONDS = 60;

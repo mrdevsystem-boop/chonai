@@ -1,4 +1,5 @@
-import { Controller, Get, Query } from "@nestjs/common";
+import { Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { HotPublicRateLimitGuard } from "./hot-public-rate-limit.guard";
 import { HotProductsService } from "./hot-products.service";
 import { HotProductListQueryDto } from "./dto/hot-product-list-query.dto";
 
@@ -9,12 +10,10 @@ import { HotProductListQueryDto } from "./dto/hot-product-list-query.dto";
  * app; every controller opts in with `@UseGuards`). Public showcase, no PII,
  * reads only from Postgres(+Redis cache) — NEVER calls Tiki per request.
  *
- * Rate limiting: no public/IP-keyed limiter exists in `common/` (the
- * existing `MutationRateLimitGuard` is per authenticated user and no-ops on
- * GET), so none is applied here. Left as an OPEN ITEM rather than inventing
- * one (per ARCHITECTURE.md); the short Redis cache bounds DB load.
+ * Rate limiting: per-IP via `HotPublicRateLimitGuard` (Redis, fails open).
  */
 @Controller("hot")
+@UseGuards(HotPublicRateLimitGuard)
 export class PublicHotProductsController {
   constructor(private readonly service: HotProductsService) {}
 

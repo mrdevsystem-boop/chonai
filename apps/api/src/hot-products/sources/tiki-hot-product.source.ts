@@ -132,7 +132,10 @@ export class TikiHotProductSource implements HotProductSource {
       raw.push(...(await this.fetchPage(category, page)));
     }
 
-    const mapped = raw.map(mapTikiItem).filter((c): c is HotProductCandidate => c !== null);
+    const mapped = raw
+      .map(mapTikiItem)
+      .filter((c): c is HotProductCandidate => c !== null)
+      .filter((c) => !category.excludeNamePattern?.test(c.name));
     if (mapped.length === 0) {
       // An empty/unusable result is indistinguishable from "endpoint changed" — fail so the caller keeps last-known-good.
       throw new Error(`Tiki returned no usable products for category ${category.slug} (${raw.length} raw items)`);

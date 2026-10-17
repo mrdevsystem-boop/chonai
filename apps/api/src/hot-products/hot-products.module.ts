@@ -9,6 +9,7 @@ import { AdminHotProductsController } from "./admin-hot-products.controller";
 import { PublicHotProductsController } from "./public-hot-products.controller";
 import { HotProductsService } from "./hot-products.service";
 import { HotProductRefreshScheduler } from "./hot-product-refresh.scheduler";
+import { HotPublicRateLimitGuard } from "./hot-public-rate-limit.guard";
 import { HotLinkState } from "./hot-link-state";
 import { HOT_PRODUCT_SOURCE } from "./hot-product-source.port";
 import { TikiHotProductSource } from "./sources/tiki-hot-product.source";
@@ -32,6 +33,6 @@ import { TikiHotProductSource } from "./sources/tiki-hot-product.source";
     }),
   ],
   controllers: [AdminHotProductsController, PublicHotProductsController],
-  providers: [HotProductsService, HotProductRefreshScheduler, HotLinkState, AdminAuthGuard, TikiHotProductSource, { provide: HOT_PRODUCT_SOURCE, useExisting: TikiHotProductSource }],
+  providers: [HotProductsService, HotPublicRateLimitGuard, HotProductRefreshScheduler, HotLinkState, AdminAuthGuard, TikiHotProductSource, { provide: HOT_PRODUCT_SOURCE, useExisting: TikiHotProductSource }],
 })
 export class HotProductsModule {}

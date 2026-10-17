@@ -11,16 +11,18 @@ export interface HotCategory {
   slug: string;
   label: string;
   tikiCategoryId: number;
+  /** Tiki parent categories contain off-topic items (desk phones under "Điện thoại", monitors under "Laptop"); names matching this are dropped at fetch time. */
+  excludeNamePattern?: RegExp;
 }
 
 export const HOT_CATEGORIES: readonly HotCategory[] = [
-  { slug: "dien-thoai", label: "Điện thoại - Máy tính bảng", tikiCategoryId: 1789 },
+  { slug: "dien-thoai", label: "Điện thoại - Máy tính bảng", tikiCategoryId: 1789, excludeNamePattern: /điện\s+thoại\s+(bàn|cố\s+định|không\s+dây|treo\s+tường)/i },
   // Tiki's parent category 1846 ("Laptop - Máy vi tính - Linh kiện") ranks by
   // sales to routers/printers/Microsoft 365 licences, not laptops (verified
   // live 2026-10-17: cheap accessories outsell laptops). Its child 8095
   // ("Laptop") returns real laptops/MacBooks — thin (~13 items on Tiki) but
   // honest, so the tab is not filled with non-laptops.
-  { slug: "laptop", label: "Laptop", tikiCategoryId: 8095 },
+  { slug: "laptop", label: "Laptop", tikiCategoryId: 8095, excludeNamePattern: /màn\s+hình|monitor|mac\s?mini/i },
   { slug: "thiet-bi-so", label: "Thiết bị số - Phụ kiện số", tikiCategoryId: 1815 },
   { slug: "dien-gia-dung", label: "Điện gia dụng", tikiCategoryId: 1882 },
   { slug: "dien-tu-dien-lanh", label: "Điện tử - Điện lạnh", tikiCategoryId: 4221 },
