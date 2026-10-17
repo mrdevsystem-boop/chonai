@@ -5529,3 +5529,217 @@ own file changed; every other entry below is the pre-existing Backend pass, unto
 ```
 `apps/api/src/families/families.service.spec.ts` was NOT touched by this pass either —
 confirmed by never opening that file during this task.
+
+## Backend — hot-products (2026-10-17)
+
+**Task:** Implement the BACKEND half of `docs/features/hot-products/ARCHITECTURE.md`
+(public `/hot` showcase API + Admin API + Tiki refresh job + SSRF-hardened URL
+preview). Web `/hot`, Admin screen and Home changes are separate frontend work and
+were not touched. **Owner decision recorded explicitly:** this feature deliberately
+deviates from canonical `FINAL_AI_CODING_HANDOFF.md` §10 ("User Web Shopping
+dedicated product browse/detail is DEFERRED / NOT MVP") — it is an Owner-requested
+change (AskUserQuestion, 2026-10-17), not conformance.
+
+**Files added:**
+- `apps/api/src/database/entities/hot-product.entity.ts`,
+  `apps/api/src/database/migrations/1756000000000-HotProductsSchema.ts` — table
+  `hot_products` exactly per the doc (unique `(source, external_id, category_slug)`,
+  index `(category_slug, is_hidden, rank)`).
+- `apps/api/src/hot-products/` — `hot-categories.ts` (8 static categories),
+  `hot-product-source.port.ts` (`HotProductSource` + `HOT_PRODUCT_SOURCE`),
+  `sources/tiki-hot-product.source.ts` (+spec), `hot-product-refresh.scheduler.ts`
+  (+spec; inline `OnModuleInit`/`setInterval`, public `runOnce()`),
+  `hot-link.util.ts` (+spec; override -> wrap -> direct), `hot-link-state.ts` (in-memory
+  health-gate flag), `hot-products.service.ts` (+spec), `ssrf-guard.ts` (+spec),
+  `safe-html-fetch.ts` (+spec), `product-page-parser.ts` (+spec),
+  `public-hot-products.controller.ts`, `admin-hot-products.controller.ts`,
+  `hot-products.module.ts`, `hot-products.constants.ts`, `dto/*` (+`hot-products.dto.spec.ts`).
+
+**Files changed:** `apps/api/src/app.module.ts` (entity + module), `apps/api/src/config/configuration.ts`
+(new `hotProducts` block; `PRODUCT_DISCOVERY_FEATURED_KEYWORDS_MAX` default 4 -> 50 for the
+Home "12 + Xem thêm" change, so the API returns every group and the client collapses),
+`apps/api/.env.example` (new keys, FEATURED max 50). Local `apps/api/.env` (gitignored) got
+`ACCESSTRADE_DEEPLINK_BASE=<Accesstrade deep_link prefix>`.
+
+**Routes** (all under `/api/v1`, standard `{data, meta}` / `{error}` envelopes):
+- Public, NO auth: `GET /hot/categories`, `GET /hot/products?category=&sort=hot|discount|price_asc|price_desc&limit=<=60`,
+  `GET /hot/products?ids=<uuid,...<=4>` (category OR ids required, else 400).
+- Admin (`AdminAuthGuard`; PLATFORM_VIEWER read / PLATFORM_ADMIN write): `GET /admin/hot-products?category=&includeHidden=true`,
+  `PATCH /admin/hot-products/:id`, `POST /admin/hot-products`, `DELETE /admin/hot-products/:id` (manual only),
+  `POST /admin/hot-products/preview-url`, `POST /admin/hot-products/refresh`. Every admin action writes an audit row
+  (`ADMIN_HOT_PRODUCT(S)_*`); preview-url audits host+outcome only (never the full URL).
+
+**Migration applied:** `HotProductsSchema1756000000000` against the real local Postgres (:5433);
+`information_schema` confirmed 22 columns, the unique constraint and the index.
+
+**Real verification (live Tiki + local Postgres/Redis + running API):**
+- Boot run + `POST /admin/hot-products/refresh` against LIVE Tiki: 8/8 categories ok, 20 rows each (160), ranks
+  1..20, top `sold_count` per category 15321 / 8521 / 552 / 587647 / 13225 / 45718 / 32915 / 3544; top phone is Oppo A5x
+  (8521 sold) then Galaxy A17 (6207) then iPhone 17 Pro Max (6201) — i.e. our own `quantity_sold` ranking, not `top_seller`.
+- Public endpoints with NO auth header: categories (8, counts), every sort, `?ids=` (requested order kept), invalid
+  category / sort / limit / ids -> 400 with Vietnamese messages. Wrapped Tiki links: first hop `HTTP 302` at go.isclix.com;
+  a bogus account id returns `500` there (what makes the gate fall back); in-process runs of the real classes proved
+  bogus base -> `healthy:false` -> `linkType:"direct"`, empty base -> direct, real base -> `affiliate`.
+- Override set via admin PATCH -> public `url` = override, `linkType:"affiliate"`, raw override field absent from public JSON;
+  survived a SECOND (and a third) refresh; clear with `null` works; `javascript:`/`ftp:`/garbage rejected (400, Vietnamese).
+- Hide/pin: hidden row vanished from list/categories count/`?ids=`, pinned row sorted first; both survived a refresh.
+  Staleness: forcing `last_seen_at` 60h old hid an unpinned row (admin `isStale:true`) but a pinned stale row stayed visible.
+- Manual product: create (rank 1000+, discount derived from list price, `sourceLabel` from host), with/without override,
+  edit (incl. category move), delete; delete of a tiki row -> 400 "hãy dùng chức năng Ẩn".
+- preview-url: real Tiki product page -> name/image/price 33350000/brand; Lazada/Shopee/example.com return little/nothing
+  (`empty:true`), thegioididong timed out at 5s with a clear Vietnamese message. SSRF rejected (400, `URL_NOT_ALLOWED`,
+  Vietnamese): 127.0.0.1, localhost, 169.254.169.254, 192.168.1.1, 10.x, `[::1]`, decimal-IP 2130706433, `file://`, `ftp://`,
+  `gopher://`, `javascript:`, userinfo, non-80/443 ports, metadata.google.internal, DNS names resolving to loopback
+  (`localtest.me`, `127.0.0.1.nip.io`, `169.254.169.254.nip.io`), and a REAL public redirector
+  (`httpbin.org/redirect-to`) pointing at 169.254.169.254 and at 127.0.0.1:3000 (blocked on the redirect hop); a redirect to
+  example.com was followed normally.
+- RBAC: no token 401; `viewer@chonai.dev` GET 200, PATCH/POST/DELETE/refresh/preview-url all 403.
+- Fixtures: manual products, overrides, hide/pin, SQL-inserted drop-out/30-day-cleanup fixtures all removed; final
+  query: 160 tiki rows (the feature's real data, left in place), 0 manual, 0 overrides, 0 hidden, 0 pinned, 0 `ZZ*` rows.
+  (Audit log rows from these actions remain — audit_logs is append-only by design.)
+- `npx tsc --noEmit -p apps/api/tsconfig.json` clean; `eslint src/hot-products` clean;
+  `npx jest --runInBand` 46 suites / 623 tests pass (was 38 / 431; +8 suites / +192 tests).
+
+**Deviations / findings (all reported, none silent):**
+1. Tiki `list_price` is 0 on EVERY item seen; the real pre-discount price is `original_price` (consistent with
+   `discount_rate`). Mapping uses `list_price` if > price, else `original_price` if > price, else null.
+2. Tiki `seller` is null on every item (only `seller_id`, no name) -> `sellerName` is null for all Tiki rows. Manual rows can set it.
+3. On a successful category refresh, unflagged tiki rows that dropped out of the new top list are deleted immediately
+   (instead of lingering until stale/30d) so the list never exceeds `perCategoryLimit` or mixes stale ranks. Rows with an
+   override, pin or hide are kept. The 30-day cleanup (no override/pin) is implemented as written.
+4. `GET /hot/products` requires `category` or `ids` (a bare call is 400); the doc's contract did not define the bare case.
+5. Public rate limiting: no IP-keyed limiter exists in `common/` (`MutationRateLimitGuard` is per authenticated user and
+   skips GET) — none applied, left as an OPEN ITEM per the doc; 30s Redis cache bounds DB load.
+6. Tiki category 1846 ("Laptop - Máy vi tính - Linh kiện") ranks by sales as routers/printers/software, not laptops, because
+   `sort=default` + `quantity_sold` favours cheap accessories. Real data, not a bug — an Owner/UX call whether to retitle or swap id.
+7. preview-url only allows ports 80/443 (added hardening beyond the doc's list).
+Known risk (also in code comments): Tiki's endpoint is the website's own, unofficial one and may change without notice.
+
+No `git add`/commit/push performed. `apps/api/src/families/families.service.spec.ts` was not touched by this pass
+(its ` M` in `git status` pre-dates it).
+
+### Frontend (Admin) — hot-products (2026-10-17)
+
+Admin half of `hot-products` per `docs/features/hot-products/ARCHITECTURE.md` ("Admin (`apps/admin`)" + "Admin API"). Backend untouched.
+
+**Files:** NEW `apps/admin/app/hot-products/page.tsx`; EDIT `apps/admin/components/NavShell.tsx` (one `links` entry `{ href: "/hot-products", label: "Sản phẩm hot" }` — shared by desktop sidebar and mobile drawer). No new components; reuses `Button`/`Card`/`Input`/`EmptyState`/`ErrorState`/`Skeleton`, `adminApiFetch`/`ApiClientError`, tokens only.
+
+**What it does:** status line from `affiliate` (plain Vietnamese: not configured / on + healthy / on + unhealthy → direct links / unchecked) + "Làm mới ngay" (disabled + "Đang làm mới…" while running, then per-category Vietnamese result list); category select + "Hiện cả sản phẩm đã ẩn" (`?category=&includeHidden=true`, stale-response guard); table in an `overflow-x:auto` wrapper (min-width 1100) with thumb, name link (`target=_blank rel="noopener noreferrer"`, only http/https rendered), category, source, price (+ strike list price/discount), sold, "Có link aff"/"Link trực tiếp", Ẩn/Hiện + Ghim/Bỏ ghim, inline "Link affiliate" input + Lưu (empty + Lưu clears; client check for http(s) with Vietnamese message), Xóa only on `source==="manual"` (native `confirm()`), badges Đã ẩn / Đã ghim / Đã quá hạn / Thêm thủ công; collapsible "Thêm sản phẩm thủ công" Card (URL + "Lấy thông tin" prefill, neutral note on `empty:true`, server Vietnamese `message` shown on 400s, manual fields, optional affiliate field with hint "Điền sau khi có link affiliate"). After create, the list switches to the new product's category so it is visible. Refetch after every mutation.
+**Viewer/RBAC:** `product-keywords` has no viewer handling (relies on the backend 403). Here the write controls are additionally disabled (and a "Bạn chỉ có quyền xem…" note shown) when the decoded token role (`getCurrentAdminRole()`, display-only hint — the backend remains the authority) is not `PLATFORM_ADMIN`; role is read after mount to avoid a hydration mismatch.
+
+**Live verification (real Chrome pane, real admin JWT from `POST /admin/auth/login` injected into `localStorage.chonai_admin_access_token`, no password typed in any UI):**
+- List renders every real Tiki row (153 at test time: 7 categories x 20 + Laptop 13 — Tiki only returns 13 purchasable laptop items; the earlier "160" figure was pre-filter). Status line: "Đã bật bọc link affiliate Accesstrade … hoạt động bình thường".
+- Filter Laptop -> `GET /admin/hot-products?category=laptop`, 13 rows, all "Laptop".
+- Hide (real click) -> row vanished (13->12); tick "Hiện cả…" -> row back with "Đã ẩn" badge, "Hiện" button; Hiện -> restored (13). Pin (real click) -> "Đã ghim" + button "Bỏ ghim"; pinned MSI row (4th) jumped to first in both the Admin list AND public `GET /hot/products?category=laptop`; Bỏ ghim restored.
+- Override: `ftp://bad` + Lưu -> client error "Link affiliate phải bắt đầu bằng http:// hoặc https://", no request. `https://example.com/zz-test-aff` + Lưu -> public API `url` = that, `linkType:"affiliate"`; emptied + Lưu -> public `url` back to the `go.isclix.com/deep_link/…?url=…` wrap.
+- "Lấy thông tin": real Tiki iPhone 17 Pro Max URL -> name/image/price 33350000/brand Apple/productUrl prefilled (+ "Đã điền sẵn…" note); `http://127.0.0.1` -> alert "Địa chỉ này không được phép truy cập (địa chỉ nội bộ hoặc không hợp lệ)."; a Lazada URL -> server alert "Trang không cho phép lấy thông tin tự động (HTTP 404). Vui lòng nhập thông tin thủ công."; `https://httpbin.org/html` (200, no data) -> neutral note "Không lấy được thông tin tự động…" with NO error alert and earlier-filled values kept.
+- Manual create (`ZZ-TEST …`, thiet-bi-so, price 123000, list 200000, override) -> `thiet-bi-so` public API shows it (`source:manual`, `sourceLabel:"Lazada"` from host, `discountPercent:39`, url = override, affiliate); in Admin only that row had Xóa (tiki rows have none — checked over all rows). Second create without override -> "Link trực tiếp", success note names the category and the filter switched to it.
+- Delete: native `confirm()` can block the browser tool, so `window.confirm` was stubbed to return true (and capture the message: `Xóa sản phẩm "ZZ-TEST …"? Thao tác này không thể hoàn tác.`); the real Xóa button handler then ran the real DELETE; row gone and list refetched. (Tooling limit; the confirm text itself was captured, the native dialog was not clicked.)
+- "Làm mới ngay": real click; button disabled + label "Đang làm mới…" + status text during; finished with all 8 categories "thành công, lấy N sản phẩm, gỡ 0 …", list refetched (153).
+- Nav: "Sản phẩm hot" highlighted in the 1440 sidebar and present + active in the 375px drawer (screenshot). 375px: document scrollWidth 375 (no page scroll), table wrapper 343 wide vs 1100 content (scrolls inside); the open add-form also fits. 768px: sidebar tier, doc 753<=768, wrapper scrolls.
+- Viewer (`viewer@chonai.dev` via API login): page loads all 153 rows, note shown, 0 enabled write controls, "Làm mới ngay" disabled (backend 403s already proven by the Backend entry).
+- `npx tsc --noEmit -p apps/admin/tsconfig.json` clean; `eslint` on page.tsx + NavShell.tsx clean. `next build` NOT run (would corrupt the running Admin dev server's `.next`; not requested for this pass).
+- Fixture hygiene: final psql — `hot_products`: only `tiki` 153 rows, 0 overrides, 0 hidden, 0 pinned, 0 manual rows.
+
+**Findings (not fixed here — outside Admin scope):** (1) Tiki names contain HTML entities (e.g. `Lock&amp;Lock` on some rows, plain `Lock&Lock` on others) stored as-is, so Admin (and Web `/hot`) display a literal `&amp;` — backend should decode entities at ingest. (2) `preview-url` `name` for Tiki is the page `<title>`-style string ("Mua Apple iPhone 17 Pro Max - Cam Vũ Trụ - 256GB tại Tiki Trading") — admin should trim before saving. (3) The shared browser pane was also navigated by the concurrent Web agent; Admin checks were done in a dedicated tab.
+No `git add`/commit/push; `families.service.spec.ts` untouched.
+
+### Frontend (Web) — hot-products (2026-10-17)
+
+Web half of `hot-products` per `docs/features/hot-products/ARCHITECTURE.md` "Web (`apps/web`)". Owner-requested deviation from
+canonical (User Web product browse was DEFERRED) — recorded in the Backend entry above; not conformance.
+
+**Files (all `apps/web`):**
+- NEW `app/hot/page.tsx` — public `/hot`: title/subtitle, category chips (`/hot/categories`), sort `<select>`, responsive grid of
+  `ProductCard`, per-card "So sánh" checkbox (max 4, inline `role="status"` hint on the 5th, no modal), sticky compare bar
+  ("So sánh (n)" / "Xóa" / "Xem so sánh", the last disabled until 2 products are loaded), comparison section, `Skeleton` /
+  `EmptyState` / `ErrorState`+retry. Only calls the two public `/hot/*` endpoints via `apiFetch`; does NOT use `useCurrentFamily`.
+  `category` + `compareIds` are React state mirrored to `/hot?category=..&compare=id1,id2` with `router.replace` (state is the source
+  of truth so rapid clicks never race the router; a `pendingWrites` set stops the echo from re-initialising state; re-clicking the nav
+  link to bare `/hot` resets). Missing selected ids are loaded with `?ids=` (cross-category; ids the API no longer returns are dropped
+  from the URL). A shared link with >= 2 ids opens the comparison directly. `useSearchParams` is inside `<Suspense>`.
+  Every `url` goes through `isSafeHttpUrl` before rendering; unsafe rows are dropped. Nulls render nothing.
+- `components/ProductCard.tsx` — 4 new OPTIONAL canonical props: `listPrice` (struck through), `reviewCount` (rating becomes
+  "★ 4.8 (123)" only when given), `soldLabel`, `sourceLabel`. Legacy shape and existing canonical callers are byte-identical.
+- `components/ComparisonTable.tsx` — new sibling export `ComparisonGrid` (see deviation 1); `ComparisonTable` untouched.
+- `components/NavShell.tsx` — `hot` flame icon + "Sản phẩm hot" link (`/hot`) in the shared `topLinks` block right after Deal, so desktop
+  sidebar, tablet icon rail (`title` tooltip) and mobile drawer all get it; active highlight via the shared `navLinkStyle`.
+- `app/home/page.tsx` — "Sản phẩm Hot" block: first 12 keyword groups + "Xem thêm (N nhóm)" / "Thu gọn" (`aria-expanded`) button;
+  header link "Xem tất cả sản phẩm hot →" to `/hot` (44px min-height). Authenticated "Sản phẩm dành cho bạn" and everything else untouched.
+
+**Real verification (real browser pane, dedicated tab `seed`, live API :3000 with 160 real Tiki rows, dev server :3002, guest = empty localStorage):**
+- Guest `/hot`: loaded, default tab "Điện thoại - Máy tính bảng", 20 cards. First card text "Điện thoại Oppo A5x (4GB/128GB) - Hàng chính hãng /
+  4.690.000 ₫ / Đã bán 8,5k / Tiki" (API soldCount 8521). First card is a real `<a target="_blank" rel="noopener noreferrer nofollow sponsored">`
+  to `https://go.isclix.com/deep_link/…?url=<tiki url>` (linkType affiliate); not clicked through. All `/hot/*` calls 200, no token in
+  localStorage, no console errors, no redirect, no 401.
+- Categories: real click on Laptop (URL became `?category=laptop`, 13 cards). Sort: real `form_input` to "Giá cao → thấp" gave
+  39.100.000 / 35.200.000 / 34.990.000 / 32.500.000 …; "Giá thấp → cao" cross-checked against `GET /hot/products?…sort=price_asc` (same count 13, same
+  first/last names+prices). NOTE: with `price_asc` the first card was MacBook Neo 18.99M then the LG monitor 5.79M — the API sorts pinned rows first
+  (documented) and a row was pinned by the concurrent Admin agent's testing; not a Web bug.
+- Compare: real clicks selected 1, 2, 3, 4 (URL gained each id; bar "So sánh (4)"); the 5th attempt left the checkbox unchecked and showed
+  "Chỉ so sánh tối đa 4 sản phẩm. Hãy bỏ bớt một sản phẩm để chọn thêm." (auto-clears after 4s). "Xem so sánh" opened the table with 4 columns; the lowest
+  price column (5.790.000 ₫) carried the text "Giá thấp nhất" + tint. With these 4 laptops the "Giá gốc", "Giảm" and "Người bán" rows were OMITTED (all empty);
+  Đánh giá/Lượt bán showed "—" only for cells without data. A second comparison (Galaxy A17 from Điện thoại + Mac Mini from Laptop, picked in different
+  tabs) showed Giá gốc 6.990.000/24.990.000 and Giảm -24%/-4% rows (data present) — cross-category selection survives tab switches.
+- Reload: navigated fresh to the copied 4-id URL -> comparison table with 4 columns, bar "So sánh (4)", 4 checkboxes checked, one `?ids=` call.
+  "Bỏ" in a column dropped to 1 -> table closed, bar showed "Chọn thêm ít nhất 1 sản phẩm để so sánh.". Rapid synchronous clicks (on,on,on,off) ended with
+  URL, bar and checkboxes all agreeing (2). Clicking the nav link to bare `/hot` while selections existed reset state to `?category=dien-thoai`, bar gone.
+  (Found + fixed during testing: the first version used `history.replaceState`, which Next's `useSearchParams` did not see, so that nav click did nothing; switched to `router.replace`.)
+- 375px: `scrollWidth == clientWidth == 375` with the table open; table 448px inside a 309px `overflow-x:auto` wrapper (scrolled `scrollLeft` independently, page
+  `scrollX` stayed 0; the sticky label column covers scrolled cells); grid = 2 columns of 165.5px; chips wrap (no horizontal scroll); sticky bar pinned at
+  viewport bottom (bottom 812) and sits in normal flow at the end of the page so it never permanently covers content; hamburger drawer lists "Sản phẩm hot"
+  (44px high, active tint on /hot). 900px: icon rail (72px) shows the flame icon with title "Sản phẩm hot", active; no overflow.
+- ErrorState: monkey-patched `fetch` to 500 for `/hot/products` and clicked a chip -> "Lỗi máy chủ thử nghiệm" + "Thử lại"; restored fetch, clicked Thử lại -> 13 cards back.
+- Home (guest): API returns 18 groups; page shows 12 + "Xem thêm (6 nhóm)"; click -> 18 + "Thu gọn"; click -> 12. Header link "Xem tất cả sản phẩm hot →" -> `/hot`, 44px high.
+- `/deal` (legacy ProductCard users), logged in by injecting tokens for seeded `+84900000001` (OTP via redis-cli; no password typed): renders "Deal Radar … AirPods Pro 2
+  / Mục tiêu: 5.000.000đ / Deal Score 80 / Nồi chiên không dầu 5L / Deal Score 75" (2 legacy cards). localStorage cleared afterwards.
+- `npx tsc --noEmit -p apps/web/tsconfig.json` clean. `eslint` on the 5 touched files: 0 errors; only the existing-style `@next/next/no-img-element` warning
+  (also on `ProductCard`'s own `<img>`). `next build` into a throwaway `distDir` (temporary `next.config.js` tweak, reverted; the dev server's `.next` untouched):
+  success, `/hot` prerendered static (5.82 kB), `/home`, `/deal` fine; next rewrote `tsconfig.json` formatting — reverted with `git checkout`.
+
+**Deviations / findings (reported, none silent):**
+1. Existing `ComparisonTable` is typed to the Business module's `ComparisonSolution` (fixed rows: vendor/category/priceFrom/aiFitScore…) and has no `highlightColumn`; it
+   cannot show product facts. Added sibling `ComparisonGrid` in the same file (same tokens/markup, caller-supplied columns+rows, omits all-empty rows, `highlightColumn`
+   accepts one id or several so ties are all highlighted, sticky row-label column, "Giá thấp nhất" text label). `ComparisonTable` and its Business-page caller are unchanged.
+2. No `Chip` component exists in `components/`; used a small local pill-button group (44px touch target, `aria-pressed`), tokens only.
+3. `ProductCard` renders an `<a>`; the "So sánh" checkbox is a SIBLING under the card (a checkbox inside an anchor is invalid/unclickable). Equal-height cards via a flex wrapper.
+4. "Xem thêm" button text includes the hidden-group count ("Xem thêm (6 nhóm)").
+5. The shared browser pane was also driven by the concurrent Admin agent (shared network log, tab switching); all Web checks used the dedicated `seed` tab with explicit `tabId`.
+   Screenshots of a hidden pane time out/stale — DOM reads (`getBoundingClientRect`, `scrollWidth`, `elementFromPoint`) were used where a frame was unavailable.
+6. Dev-only: React StrictMode double-invokes effects, so `/hot/categories` appears twice in the network log; production fetches once.
+Not touched: `apps/api`, `apps/admin`, `docs/CHONAI_CODING_PACK/`, `families.service.spec.ts`. No `git add`/commit/push.
+
+## Tester — hot-products (2026-10-17)
+
+Independent verification (did not rely on the Backend/Frontend entries above; every number below was re-derived). No separate TEST_PLAN.md was written for this pass; this entry is the record. Stack was already up (PG :5433, Redis :6379, API :3000, Web :3002, Admin :3001); real browser pane (dedicated tab), real Postgres/Redis, live Tiki-backed data.
+
+**Verdicts:** Code review PASS (3 low findings) · Live API PASS (1 low bug) · Live UI Web/Admin PASS · Regression PASS · Suites PASS. No blocking bug.
+
+**Suites:** `npx jest --runInBand` 46 suites / 626 tests green (the brief expected ~48; the actual count is 46). `tsc --noEmit` clean for api/web/admin. `eslint` clean on `src/hot-products` and the admin page + NavShell; web: 0 errors, only the 2 existing-style `@next/next/no-img-element` warnings.
+
+**Code review highlights:** effective link = override > Tiki-only Accesstrade wrap iff base set AND in-memory gate healthy (starts false, set once per refresh run) > direct; manual rows never wrapped. Public items carry only the resolved `url` (raw override never serialised; verified in the JSON). Upsert update-set excludes override/hidden/pinned/created_at; per-category try/catch + last-known-good; a concurrent refresh returns `skipped:true` (verified live). Public controller has no guard; admin controller has `PLATFORM_VIEWER` at class level + `PLATFORM_ADMIN` on every mutating route (incl. preview-url, refresh). SSRF: the only DNS resolution happens in the socket `lookup` hook (all A/AAAA checked, any private address rejects), so the address connected to is the address validated: NO check-then-connect (TOCTOU / DNS-rebinding) gap; redirects are manual, re-validated per hop (max 3), 5 s total budget, 1 MB cap, no cookies, ports 80/443 only. Web `/hot`: no `dangerouslySetInnerHTML`, `isSafeHttpUrl` on every list/`?ids=` result (unsafe rows dropped), only the two public endpoints are called, links carry `rel="noopener noreferrer nofollow sponsored"`.
+
+**Live API (no auth):** categories 8 (counts match DB: 153 tiki rows). All 8 categories x 4 sorts: identical product set across sorts, `hot` is sold_count-desc, price_asc/desc and discount monotonic, 0 HTML entities in any name/brand (decode fix confirmed; DB `name ~ '&(amp|...);'` = 0), listPrice > price whenever present, discountPercent never present without listPrice, top items equal the DB rows. `?ids=`: requested order kept, duplicates collapsed, unknown id silently dropped, 5 ids -> 400, malformed uuid -> 400, empty -> 400. Bare call / bad sort / limit 0, 61, abc, 1.5 / bad category -> 400 (Vietnamese). Cache invalidation: an admin PATCH is visible on the public category read in about 0.5 s; hide/pin/override/create/delete all reflected immediately; hide drops the category count 20 -> 19. Override, hide and pin survived two live refreshes. RBAC: no token 401, a user JWT 401 "Invalid token type", viewer GET 200 and 403 on PATCH/POST/DELETE/refresh/preview-url.
+SSRF live via preview-url (all blocked with URL_NOT_ALLOWED): 127.0.0.1, `[::ffff:7f00:1]`, decimal/hex/octal/short IPv4, `localhost.`, localtest.me, 127.0.0.1.nip.io, 169.254.169.254, file/gopher/ftp, userinfo, :8080, and httpbin redirect-to hops to 169.254.169.254 / `[::ffff:7f00:1]` / localtest.me. A real Tiki product page returns name/image/price (201).
+
+**Live UI (real browser):** Web `/hot` as guest (empty localStorage): only `/hot/categories` + `/hot/products` called (200), no 401/redirect, console clean; 8 chips with `aria-pressed`; sort select re-sorts (price_asc verified); compare 1..4 ticked, the 5th refused with the one-line `role=status` hint; table rows Giá/Giá gốc/Giảm/Đánh giá/Lượt bán/Nguồn/Liên kết, the lowest-price column (4.690.000) carries "Giá thấp nhất"; values equal the API; selection mirrored in the URL, a fresh navigation to the 4-id URL restores 4 columns + 4 checked boxes; selection survives a category-tab switch. 375px: `scrollWidth==clientWidth==375`, table 784px inside a 309px `overflow-x:auto` wrapper, grid 2 cols, burger drawer lists "Sản phẩm hot" (active). Forced 500 -> ErrorState "Thử lại" -> recovers. Keyboard: Tab reaches the chips, select, each card link and each "So sánh" checkbox with a focus ring; checkboxes have accessible names ("So sánh <name>"); Space toggles, and the 5th-selection hint fires. XSS probe: a manual product named `ZZTEST <img src=x onerror=alert(1)>` rendered as literal text (0 injected `<img>`). The web app has no dark theme at all (no `prefers-color-scheme`/`data-theme`), so dark mode is N/A. Home guest: API 18 groups -> 12 shown + "Xem thêm (6 nhóm)" -> 18 + "Thu gọn" (`aria-expanded`) -> 12; "Xem tất cả sản phẩm hot →" -> `/hot`, 44px high; authed Home shows "Sản phẩm dành cho bạn" + the same block.
+Admin `/hot-products` (admin JWT injected from `POST /admin/auth/login`, no password typed anywhere): 154 rows; category filter (Laptop 14 incl. my manual row); real clicks: Ẩn -> gone from public API/count, "Hiện cả…" + Hiện restored; Ghim -> row first in Admin and the public API; override Lưu -> public `url`=override/`linkType:affiliate`, raw field absent; emptied + Lưu -> back to the go.isclix.com wrap; "Lấy thông tin": `169.254.169.254` -> inline Vietnamese error, real Tiki URL -> name (store boilerplate trimmed)/image/price/brand prefilled; manual create (native `required` blocks a missing category; after choosing one it created the ZZ-TEST UI row, visible in the public API with discount 15%) -> delete (native `confirm()` stubbed via `window.confirm`, text captured; the real handler ran the real DELETE) -> gone from public; "Làm mới ngay" real click: button disabled/"Đang làm mới…", then 8/8 categories ok. Viewer (`viewer@chonai.dev`, API token): 154 rows, "chỉ có quyền xem" note, 0 enabled write controls; refresh/Lấy thông tin/Thêm sản phẩm disabled. Admin at a narrow pane: burger layout, no document-level horizontal overflow.
+
+**Regression:** `/deal` (token-injected `+84900000001`) renders 2 legacy ProductCard deals; `/home/featured-products` 18 groups (the cap 4 -> 50 only affects `getFeatured`); AI chat `search_products` returned 4 real robot-vacuum products, the read-tasks tool still answered correctly, `/ai/products/for-you` and `/ai/suggestions` fine; Admin product-keywords page loads 50 rows.
+
+**Bugs (none blocking):**
+1. LOW — Admin PATCH with explicit `null` on non-nullable fields returns 500 (no data corruption; DB NOT NULL rejects). Repro: PATCH `/admin/hot-products/<manual id>` body `{"name":null}` (also `imageUrl`, `productUrl`, `categorySlug`, `reviewCount`, `isHidden`, `isPinned`) -> 500 INTERNAL_ERROR; `{"price":null}` -> 400 "Invalid identifier" (leaks a TypeORM message). `{"isHidden":null}` on a Tiki row -> 500 too. Root cause: `@IsOptional()` in `dto/update-hot-product.dto.ts` skips validation for `null`, and `HotProductsService.adminUpdate` tests `!== undefined`, so null reaches `row.<field> = null`. Fix: validate those fields with `@ValidateIf((_, v) => v !== undefined)` (or treat null as not provided).
+2. LOW (cosmetic) — `sourceLabelFor` returns the raw host `tiki.vn` for a manual product whose URL is on tiki.vn (Tiki rows show "Tiki"). Cause: the host lookup filters `k.includes(".")`, so the plain `"tiki"` key never matches. Repro: create a manual product with `productUrl=https://tiki.vn/...` -> public `sourceLabel:"tiki.vn"`.
+3. LOW (defence in depth, not exploitable on this stack) — `ssrf-guard.ts` lets IPv4-compatible `[::127.0.0.1]` (= `::7f00:1`), 6to4 `2002::/16` (e.g. `[2002:7f00:1::]`, `[2002:a9fe:a9fe::]`) and `64:ff9b:1::/48` through `assertSafeHttpUrl` (a live call returned PREVIEW_FETCH_FAILED rather than URL_NOT_ALLOWED). On this Windows host both `::7f00:1` and `2002:7f00:1::` fail with ENETUNREACH; I could not test a Linux production kernel. Suggest adding `::/96` (except `::1`), `2002::/16` and `64:ff9b:1::/48` to the BlockList.
+4. LOW/UX — data quality, not code: the "Laptop" tab (Tiki category 8095) holds 13 items including 1 monitor (LG 32MP60G-B, rank 5) and a Mac Mini; "Điện thoại" includes desk phones/tablets. Real Tiki data; an Owner call.
+
+**Design deviations — my opinion:** `ComparisonGrid` as a sibling of `ComparisonTable`: agree (the existing table is typed to Business solutions). Tiki `sellerName` always null: agree (Tiki gives only seller_id; nothing invented). Deleting dropped-out unflagged Tiki rows immediately: agree (keeps the list at perCategoryLimit; rows with override/pin/hide are kept; `removed:0` stable across refreshes). `/hot` bare call = 400: acceptable (the web never makes one). No public rate limit: I disagree with the "none fits" reasoning — `RateLimitService.checkAndIncrement(key, limit, window)` is a generic Redis fixed-window limiter (auth keys it by email/phone) and could be keyed `hot:rl:<req.ip>`; the uncached `?ids=` path hits Postgres on every call (300 concurrent calls finished in 0.7 s locally, so no incident today). Treat as an open item before wide public exposure, not a blocker.
+
+**Could not verify:** (a) the unhealthy-gate fallback (bogus base -> direct links) live — it needs an `.env` change + restart of the shared API; covered only by the unit tests (`hot-link.util.spec.ts`, scheduler spec) which I read. (b) The real native `confirm()` dialog (tool limit; `window.confirm` stubbed, text captured). (c) Production Linux behaviour for IPv4-compatible/6to4 IPv6 addresses. (d) A real mobile device; the pane's "375" emulation reported a 453px layout width in the Admin tab (no horizontal overflow at that width; Web was measured at exactly 375).
+
+**Fixtures:** removed every manual product (API deletes), overrides, hide/pin (one residual pin cleared by SQL), the AI conversation + 4 messages I created, and the one `product_search_queries` row my chat produced. Final SQL: `hot_products` = `tiki|153|0 overrides|0 hidden|0 pinned`, 0 manual rows, 0 `ZZ%` rows. (Audit-log rows from these actions remain; audit_logs is append-only.) No `git add`/commit/push; `families.service.spec.ts` untouched (its ` M` pre-dates this work).
+
+## Orchestrator — hot-products Tester findings fixed (2026-10-17)
+Fixed the three low-severity Tester findings: (1) admin PATCH explicit `null` on non-nullable fields now 400 (`@ValidateIf(notUndefined)` in `update-hot-product.dto.ts`; verified live: name/imageUrl/price/isHidden/categorySlug → 400); (2) manual `tiki.vn` rows now labelled "Tiki" (`SOURCE_LABELS["tiki.vn"]`); (3) SSRF BlockList extended with `::/96`, `2002::/16`, `64:ff9b:1::/48`. Tests added; api suite 46 suites / 639 tests green, `tsc` clean.
+Owner decision recorded: `/hot` public product-comparison page is a deliberate Owner-requested deviation from the canonical pack's "User Web Shopping deferred / not MVP".
+Open (not fixed): no rate limit on public `/hot/*` (`?ids=` path is uncached) — recommend `RateLimitService` keyed by IP before wide public exposure. Laptop tab thin (13 Tiki items, includes 1 monitor); Điện thoại includes desk phones/tablets — data-quality, Owner call.
