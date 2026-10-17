@@ -39,6 +39,7 @@ import { AiSearchKeyword } from "./database/entities/ai-search-keyword.entity";
 import { DiscoveredProductCache } from "./database/entities/discovered-product-cache.entity";
 import { ProductSearchQuery } from "./database/entities/product-search-query.entity";
 import { TrendingKeywordCandidate } from "./database/entities/trending-keyword-candidate.entity";
+import { HotProduct } from "./database/entities/hot-product.entity";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { FamiliesModule } from "./families/families.module";
@@ -56,6 +57,7 @@ import { AiMemoryModule } from "./ai-memory/ai-memory.module";
 import { AiModule } from "./ai/ai.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { ProductDiscoveryModule } from "./product-discovery/product-discovery.module";
+import { HotProductsModule } from "./hot-products/hot-products.module";
 
 @Module({
   imports: [
@@ -104,6 +106,7 @@ import { ProductDiscoveryModule } from "./product-discovery/product-discovery.mo
             DiscoveredProductCache,
             ProductSearchQuery,
             TrendingKeywordCandidate,
+            HotProduct,
           ],
           synchronize: false, // schema changes only via versioned migrations (§12)
           autoLoadEntities: false,
@@ -137,6 +140,7 @@ import { ProductDiscoveryModule } from "./product-discovery/product-discovery.mo
     AiMemoryModule,
     AiModule,
     ProductDiscoveryModule,
+    HotProductsModule,
   ],
 })
 export class AppModule implements NestModule {

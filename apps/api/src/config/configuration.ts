@@ -191,6 +191,20 @@ export interface AppConfig {
     /** Cap on how many top-N normalized queries are considered per aggregation tick. */
     trendingTopN: number;
   };
+  /**
+   * Feature: hot-products (docs/features/hot-products/ARCHITECTURE.md).
+   * Documented technical defaults — no canonical document specifies these
+   * numbers. `deeplinkBase` is the Accesstrade deep-link prefix
+   * (e.g. https://go.isclix.com/deep_link/<ACCOUNT_ID>) used to wrap Tiki
+   * product URLs as affiliate links; empty = serve direct links. Config, not
+   * a secret, but never hardcoded.
+   */
+  hotProducts: {
+    refreshIntervalSeconds: number;
+    perCategoryLimit: number;
+    staleHours: number;
+    deeplinkBase: string;
+  };
 }
 
 export default (): AppConfig => ({
@@ -273,7 +287,7 @@ export default (): AppConfig => ({
     accesstradeApiKey: process.env.ACCESSTRADE_API_KEY ?? "",
     refreshIntervalSeconds: parseInt(process.env.PRODUCT_DISCOVERY_REFRESH_INTERVAL_SECONDS ?? "18000", 10),
     productsPerKeyword: parseInt(process.env.PRODUCT_DISCOVERY_PRODUCTS_PER_KEYWORD ?? "4", 10),
-    featuredKeywordsMax: parseInt(process.env.PRODUCT_DISCOVERY_FEATURED_KEYWORDS_MAX ?? "4", 10),
+    featuredKeywordsMax: parseInt(process.env.PRODUCT_DISCOVERY_FEATURED_KEYWORDS_MAX ?? "50", 10),
     staleHours: parseInt(process.env.PRODUCT_DISCOVERY_STALE_HOURS ?? "48", 10),
     maxPagesScanned: parseInt(process.env.PRODUCT_DISCOVERY_MAX_PAGES_SCANNED ?? "5", 10),
     pageSize: parseInt(process.env.PRODUCT_DISCOVERY_PAGE_SIZE ?? "200", 10),
@@ -281,5 +295,11 @@ export default (): AppConfig => ({
     trendingWindowDays: parseInt(process.env.TRENDING_WINDOW_DAYS ?? "7", 10),
     trendingMinSearchCount: parseInt(process.env.TRENDING_MIN_SEARCH_COUNT ?? "3", 10),
     trendingTopN: parseInt(process.env.TRENDING_TOP_N ?? "20", 10),
+  },
+  hotProducts: {
+    refreshIntervalSeconds: parseInt(process.env.HOT_PRODUCTS_REFRESH_INTERVAL_SECONDS ?? "21600", 10),
+    perCategoryLimit: parseInt(process.env.HOT_PRODUCTS_PER_CATEGORY_LIMIT ?? "20", 10),
+    staleHours: parseInt(process.env.HOT_PRODUCTS_STALE_HOURS ?? "48", 10),
+    deeplinkBase: (process.env.ACCESSTRADE_DEEPLINK_BASE ?? "").trim().replace(/\/+$/, ""),
   },
 });
