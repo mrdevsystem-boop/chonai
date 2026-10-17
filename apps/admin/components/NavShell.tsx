@@ -111,6 +111,7 @@ export function NavShell({ children }: { children: ReactNode }) {
     { href: "/checklists", label: "Checklist" },
     { href: "/shopping", label: "Mua sắm" },
     { href: "/product-keywords", label: "Từ khóa sản phẩm AI" },
+    { href: "/hot-products", label: "Sản phẩm hot" },
     { href: "/notifications", label: "Thông báo" },
     { href: "/ai", label: "AI" },
     { href: "/audit-logs", label: "Nhật ký hoạt động" },
