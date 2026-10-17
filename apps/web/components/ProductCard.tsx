@@ -51,6 +51,19 @@ interface CanonicalProps {
   brand?: string | null;
   rating?: number;
   /**
+   * Optional extras (feature: hot-products, `/hot`) — all render nothing
+   * when absent, so every existing caller is byte-identical. Strings are
+   * caller-formatted (same rule as `price`); never fabricated.
+   */
+  /** Pre-discount price, already formatted — shown struck through next to `price`. */
+  listPrice?: string;
+  /** When given with `rating`, the rating renders as "★ 4.8 (123)" instead of "4.8★". */
+  reviewCount?: number;
+  /** e.g. "Đã bán 6,2k". */
+  soldLabel?: string;
+  /** Source/merchant name, e.g. "Tiki" — small tertiary text. */
+  sourceLabel?: string;
+  /**
    * Real outbound link (e.g. an Accesstrade `affiliateUrl`) — renders a real
    * `<a href rel="noopener noreferrer nofollow sponsored">`, not a
    * JS-driven `window.open()`. Bug fix (found by Tester, 2026-09-17): an
@@ -109,7 +122,7 @@ export function ProductCard(props: LegacyProps | CanonicalProps) {
     );
   }
 
-  const { image, name, price, discountPercent, dealScore, brand, rating, href, onPress, variant = "default", state = "default" } = props;
+  const { image, name, price, listPrice, discountPercent, dealScore, brand, rating, reviewCount, soldLabel, sourceLabel, href, onPress, variant = "default", state = "default" } = props;
   const compact = variant === "compact";
   const Wrapper = href ? "a" : "div";
   const wrapperInteractionProps = href
@@ -195,6 +208,9 @@ export function ProductCard(props: LegacyProps | CanonicalProps) {
           {name}
         </span>
         <span style={{ fontWeight: 700, fontSize: compact ? 13 : 14 }}>{price}</span>
+        {listPrice && (
+          <span style={{ fontSize: 12, color: "var(--color-text-tertiary)", textDecoration: "line-through" }}>{listPrice}</span>
+        )}
         {typeof discountPercent === "number" && (
           <span style={{ fontSize: 12, color: "var(--color-status-error)", fontWeight: 600 }}>-{discountPercent}%</span>
         )}
@@ -204,7 +220,13 @@ export function ProductCard(props: LegacyProps | CanonicalProps) {
           </div>
         )}
         {brand && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{brand}</span>}
-        {typeof rating === "number" && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{rating.toFixed(1)}★</span>}
+        {typeof rating === "number" && (
+          <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>
+            {typeof reviewCount === "number" ? `★ ${rating.toFixed(1)} (${reviewCount.toLocaleString("vi-VN")})` : `${rating.toFixed(1)}★`}
+          </span>
+        )}
+        {soldLabel && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{soldLabel}</span>}
+        {sourceLabel && <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{sourceLabel}</span>}
         {state === "error" && <span style={{ fontSize: 12, color: "var(--color-status-error)" }}>Không tải được sản phẩm</span>}
       </div>
     </Wrapper>

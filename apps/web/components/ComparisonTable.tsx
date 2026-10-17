@@ -81,3 +81,92 @@ export function ComparisonTable({ items }: { items: ComparisonSolution[] }) {
     </div>
   );
 }
+
+/**
+ * Feature: hot-products (`/hot`). `ComparisonTable` above is typed to the
+ * Business module's `ComparisonSolution` shape (fixed attribute rows), so it
+ * cannot show product facts without a wrongly-shaped adapter. This sibling
+ * export keeps the SAME markup/tokens (real <table>, th scope="row", the
+ * `overflow-x:auto` wrapper) but takes caller-built columns/rows. Existing
+ * `ComparisonTable` callers are untouched.
+ *
+ * - A row whose every cell is `null`/`undefined` is omitted entirely (never
+ *   a blank row); a single empty cell in an otherwise filled row renders "—".
+ * - `highlightColumn` (one id or several, e.g. tied lowest price) tints the
+ *   column AND shows `highlightLabel` as text in the header — never colour only.
+ * - The row-label column is sticky-left so it stays visible while the table
+ *   scrolls horizontally inside its own wrapper at 375px.
+ */
+export interface ComparisonGridColumn {
+  id: string;
+  header: React.ReactNode;
+}
+export interface ComparisonGridRow {
+  label: string;
+  cells: Array<React.ReactNode | null | undefined>;
+}
+
+export function ComparisonGrid({
+  columns,
+  rows,
+  highlightColumn,
+  highlightLabel,
+  caption,
+}: {
+  columns: ComparisonGridColumn[];
+  rows: ComparisonGridRow[];
+  highlightColumn?: string | string[];
+  highlightLabel?: string;
+  caption?: string;
+}) {
+  const highlighted = new Set(Array.isArray(highlightColumn) ? highlightColumn : highlightColumn ? [highlightColumn] : []);
+  const visibleRows = rows.filter((r) => r.cells.some((c) => c !== null && c !== undefined && c !== ""));
+  const tint = "var(--color-action-secondary)";
+
+  return (
+    <div style={{ overflowX: "auto", maxWidth: "100%" }}>
+      <table style={{ minWidth: 112 + columns.length * 168 }}>
+        {caption && <caption style={{ textAlign: "left", position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{caption}</caption>}
+        <thead>
+          <tr>
+            <th style={{ width: 112, position: "sticky", left: 0, background: "var(--color-background-surface)", zIndex: 1 }}></th>
+            {columns.map((c) => (
+              <th
+                key={c.id}
+                style={{
+                  color: "var(--color-text-primary)",
+                  fontSize: "var(--font-size-body)",
+                  fontWeight: 600,
+                  verticalAlign: "top",
+                  background: highlighted.has(c.id) ? tint : undefined,
+                }}
+              >
+                {highlighted.has(c.id) && highlightLabel && (
+                  <div style={{ fontSize: "var(--font-size-caption)", color: "var(--color-action-primary)", marginBottom: "var(--spacing-4)" }}>{highlightLabel}</div>
+                )}
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visibleRows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row" style={{ position: "sticky", left: 0, background: "var(--color-background-surface)", zIndex: 1 }}>
+                {row.label}
+              </th>
+              {columns.map((c, i) => {
+                const cell = row.cells[i];
+                return (
+                  <td key={c.id} style={{ background: highlighted.has(c.id) ? tint : undefined }}>
+                    {cell === null || cell === undefined || cell === "" ? "—" : cell}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

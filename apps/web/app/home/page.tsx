@@ -9,7 +9,7 @@ import { TaskRow, TaskRowData } from "../../components/TaskRow";
 import { EventRow, EventRowData } from "../../components/EventRow";
 import { AISuggestion } from "../../components/AISuggestion";
 import { ProductCard } from "../../components/ProductCard";
-import { EmptyState, ErrorState, Skeleton, Card } from "../../components/ui";
+import { Button, EmptyState, ErrorState, Skeleton, Card } from "../../components/ui";
 import { NavShell } from "../../components/NavShell";
 
 /**
@@ -52,6 +52,8 @@ interface FeaturedKeywordProducts {
   products: FeaturedProduct[];
 }
 
+const FEATURED_GROUPS_COLLAPSED = 12;
+
 export default function HomePage() {
   const router = useRouter();
   const { family, loading: familyLoading, error: familyError, isAuthenticated } = useCurrentFamily({ allowGuest: true });
@@ -63,6 +65,10 @@ export default function HomePage() {
   const [pendingInvitations, setPendingInvitations] = useState<MineInvitation[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<FeaturedKeywordProducts[]>([]);
   const [forYouProducts, setForYouProducts] = useState<FeaturedProduct[]>([]);
+  // Feature: hot-products — the API now returns every keyword group (cap
+  // raised server-side); the block shows the first FEATURED_GROUPS_COLLAPSED
+  // and reveals the rest on "Xem thêm".
+  const [showAllFeatured, setShowAllFeatured] = useState(false);
 
   useEffect(() => {
     if (!family) return;
@@ -415,10 +421,27 @@ export default function HomePage() {
       */}
       {featuredProducts.length > 0 && (
         <div style={{ padding: "0 var(--spacing-16) var(--spacing-16)" }}>
-          <div style={{ fontSize: "var(--font-size-h3)", fontWeight: "var(--font-weight-h3)", lineHeight: "var(--line-height-h3)", marginBottom: "var(--spacing-8)" }}>
-            Sản phẩm Hot
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--spacing-8)",
+              marginBottom: "var(--spacing-8)",
+            }}
+          >
+            <div style={{ fontSize: "var(--font-size-h3)", fontWeight: "var(--font-weight-h3)", lineHeight: "var(--line-height-h3)" }}>
+              Sản phẩm Hot
+            </div>
+            <Link
+              href="/hot"
+              style={{ display: "inline-flex", alignItems: "center", minHeight: "var(--touch-target-min)", color: "var(--color-action-primary)", fontWeight: 500 }}
+            >
+              Xem tất cả sản phẩm hot →
+            </Link>
           </div>
-          {featuredProducts.map((group) => (
+          {(showAllFeatured ? featuredProducts : featuredProducts.slice(0, FEATURED_GROUPS_COLLAPSED)).map((group) => (
             <div key={group.keywordId} style={{ marginBottom: "var(--spacing-16)" }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text-tertiary)" }}>
                 {group.keywordText.toUpperCase()}
@@ -443,6 +466,11 @@ export default function HomePage() {
               </div>
             </div>
           ))}
+          {featuredProducts.length > FEATURED_GROUPS_COLLAPSED && (
+            <Button variant="secondary" onClick={() => setShowAllFeatured((v) => !v)} aria-expanded={showAllFeatured}>
+              {showAllFeatured ? "Thu gọn" : `Xem thêm (${featuredProducts.length - FEATURED_GROUPS_COLLAPSED} nhóm)`}
+            </Button>
+          )}
         </div>
       )}
     </NavShell>

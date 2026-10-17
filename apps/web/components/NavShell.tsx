@@ -125,6 +125,8 @@ const icons: Record<string, ReactNode> = {
       <circle cx="7.5" cy="7.5" r="1.5" />
     </>
   ),
+  // Feature: hot-products — flame outline, same 24x24 stroke style as the rest.
+  hot: <path d="M12 2c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.4.9 2.2 1.7 2.7C10.4 8 10.8 4.6 12 2z" />,
   family: (
     <>
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -247,6 +249,9 @@ export function NavShell({ children, unreadCount = 0 }: { children: ReactNode; u
       </Link>
       <Link href="/deal" title="Deal" style={navLinkStyle(pathname === "/deal")}>
         <Icon path={icons.deal} /> {showLabels && "Deal"}
+      </Link>
+      <Link href="/hot" title="Sản phẩm hot" style={navLinkStyle(pathname === "/hot")}>
+        <Icon path={icons.hot} /> {showLabels && "Sản phẩm hot"}
       </Link>
     </>
   );
